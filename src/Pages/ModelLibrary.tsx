@@ -1,5 +1,4 @@
 'use client'
-import { useState } from 'react';
 import tempImage from '../assets/tempImage.png'
 import LibraryContainers from "../Components/LibraryContainers"
 
@@ -13,7 +12,7 @@ export default function ModelLibraryPage() {
         <div className="modelLibraryContents flex-col h-[94svh] w-full flex">
             <div className="RecentlyUsed flex flex-col items-start pl-24 pt-4 w-full h-[40%] bg-secondary-bg text-text">
                 <div>
-                    <h2 className="sticky top-0 left-0 text-xl font-bold mb-4 text-text">Recently Used Models</h2>
+                    <h2 className="sticky top-0 left-0 text-l ml-4 mb-4 text-text">Recently Used Models</h2>
                 </div>
                 <div className="max-h-60">
                     <div className="snap-x snap-proximity flex gap-4 max-h-full overflow-x-auto overflow-y-hidden">
@@ -32,7 +31,7 @@ export default function ModelLibraryPage() {
 
             <div className="modelLists flex flex-col items-start pl-24 pt-4 grow-3 w-full bg-primary-bg text-gray-800">
                 <div>
-                    <h2 className="text-2xl font-bold mb-4">All Models</h2>
+                    <h2 className="text-l font-regular ml-4 mb-4">All Models</h2>
                 </div>
                 <div>
                     <div className="snap-x snap-proximity flex gap-4 overflow-x-auto">

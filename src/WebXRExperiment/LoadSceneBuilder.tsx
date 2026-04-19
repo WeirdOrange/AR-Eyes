@@ -1,33 +1,71 @@
 'use client'
 
 import { useEffect, useRef, useState } from "react";
-import { FreeCamera, Vector3, HemisphericLight, MeshBuilder, Engine, Scene } from "@babylonjs/core";
+import { FreeCamera, FlyCamera, ArcRotateCamera,
+  Vector3,
+  HemisphericLight, 
+  MeshBuilder, Mesh, 
+  Engine, Scene, 
+  ActionManager,
+  ExecuteCodeAction} from "@babylonjs/core";
+import type { Nullable } from "@babylonjs/core/types";
+
+export type objectProps = {
+  itemID: string;
+  type: string;
+  width: number;
+  height: number;
+  depth?: number;
+};
 
 export default function App() {
   const reactCanvas = useRef(null);
+  const sceneRef = useRef<Nullable<Scene>>(null);
 
   const value = "2.00";
   const [widthValue, setWidthValue] = useState(String(value));
   const [heightValue, setHeightValue] = useState(String(value));
   const [depthValue, setDepthValue] = useState(String(value));
+  const [positionValue, setPositionValue] = useState(1);
+
+  const selectedObject = useRef<Nullable<Mesh>>(null);
+
+  // List of Objects created in scene
+  const [objectCount, setObjectCount] = useState(1);
+  const [allSceneObjects, setAllSceneObjects] = useState<Nullable<Mesh>[]>([]);
+    
+  // Setup click behavior for meshes
+  const behaviorClick = (object: Mesh) => {
+    object.actionManager = new ActionManager(object.getScene());
+    object.actionManager.registerAction(
+      new ExecuteCodeAction(ActionManager.OnPickTrigger, function () {
+        console.log("Mesh clicked:", object.name);
+        selectedObject.current = object;
+      })
+    );
+    
+    // Example: Change color on click
+    object.material?.dispose();
+  };
 
   // Setup Basic Babylon Scene and Engine
   useEffect(() => {
-    const { current: canvas } = reactCanvas;
+    if (!reactCanvas.current) return;
 
-    const engine = new Engine(canvas, true);
+    const engine = new Engine(reactCanvas.current, true);
     const scene = new Scene(engine);
+    // Store scene in ref for access in other functions
+    sceneRef.current = scene;
 
-    const camera = new FreeCamera("camera1", new Vector3(0, 5, -10), scene);
+    const camera = new FlyCamera("camera1", new Vector3(0, 5, -10), scene);
     camera.setTarget(Vector3.Zero());
-    camera.attachControl(canvas, true);
+    camera.attachControl(reactCanvas.current);
 
     const light = new HemisphericLight("light1", new Vector3(0, 1, 0), scene);
     light.intensity = 0.7;
 
-    const box = MeshBuilder.CreateBox("box", { width: parseFloat(widthValue), height: parseFloat(heightValue), depth: parseFloat(depthValue) }, scene);
-    console.log("Created box with size:", { width: parseFloat(widthValue), height: parseFloat(heightValue), depth: parseFloat(depthValue) });
-    box.position.y = 1;
+    const ground = MeshBuilder.CreateGround("ground1", { width: 20, height: 20 }, scene);
+    ground.position.y = -0.5;
 
     engine.runRenderLoop(() => {
       scene.render();
@@ -36,7 +74,32 @@ export default function App() {
     return () => {
       engine.dispose();
     };
-  }, [widthValue, heightValue, depthValue]);
+  }, []);
+
+  const handleAddObject = () => {
+    if (sceneRef.current) {
+      const newID = (objectCount + 1).toString();
+
+      // Create new objects
+      const newObject = MeshBuilder.CreateBox(
+        `box-${newID}`,
+        {
+          width: parseFloat(widthValue), 
+          height: parseFloat(heightValue), 
+          depth: parseFloat(depthValue) 
+        }, sceneRef.current
+      );
+
+      setPositionValue(positionValue * 2);
+      newObject.position.y = positionValue;
+
+      behaviorClick(newObject);
+
+      setAllSceneObjects([...allSceneObjects, newObject]);
+      setObjectCount(objectCount + 1);
+      console.log(`Created Object: box-${newID}`, newObject);
+    };
+  };
 
   return (
     <>
@@ -70,6 +133,14 @@ export default function App() {
         onChange={(e) => setDepthValue(e.target.value || "0.00")}
         className='w-full rounded-lg border-2 border-border bg-container-bg 
         text-text px-4 py-2 mb-4' />
+        
+        <input type="button" value="add" 
+        onClick={() => {
+          console.log("add button clicked");
+          handleAddObject();
+        }}
+        className='w-full rounded-lg bg-green-500
+        text-accent px-4 py-2 mb-4' />
       </div>
     </div>
 
