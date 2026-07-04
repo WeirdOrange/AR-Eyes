@@ -3,7 +3,7 @@
 import "./App.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 
-import ModelLibraryPage from "./Pages/ModelLibrary.tsx";
+import ModelLibraryPage from "./app/Pages/ModelLibrary.tsx";
 import LoadSceneBuilder from "./WebXRExperiment/LoadSceneBuilder.tsx";
 
 export default function App() {
