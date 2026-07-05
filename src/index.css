@@ -15,6 +15,7 @@
   --color-purple: #5A3E88;
 
   --color-blue-periwinkle: #B3B7EE;
+  --color-moody-blue: #797FCF;
   --color-blue-purple: #9197E4;
   --color-blue: #5A6DE0;
 
@@ -27,7 +28,6 @@
   
   --color-container-partial-transparent-bg: rgba(237, 235, 255, 0.85);
 
-  
   --color-accent: #EEEFFF;
   --accent-bg: rgba(170, 59, 255, 0.1);
   --accent-border: rgba(170, 59, 255, 0.5);
@@ -35,6 +35,7 @@
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
+  --font-barlow: 'Barlow Condensed', 'sans-serif';
 }
 
 /* @theme light {
