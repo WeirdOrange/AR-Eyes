@@ -167,7 +167,7 @@ export default function App() {
         placeholder='e.g 0, 10, 12...' 
         value={widthValue}
         onChange={(e) => setWidthValue(e.target.value || "0.00")}
-        className='w-full rounded-lg border-2 border-border bg-container-bg 
+        className='w-full rounded-lg border-2 border-blue-periwinkle bg-blue-lavender
         text-text px-4 py-2 mb-4' />
         <input 
         type="text" 
@@ -177,7 +177,7 @@ export default function App() {
         placeholder='e.g 0, 10, 12...' 
         value={heightValue}
         onChange={(e) => setHeightValue(e.target.value || "0.00")}
-        className='w-full rounded-lg border-2 border-border bg-container-bg 
+        className='w-full rounded-lg border-2 border-blue-periwinkle bg-blue-lavender
         text-text px-4 py-2 mb-4' />
         <input 
         type="text" 
@@ -187,14 +187,14 @@ export default function App() {
         placeholder='e.g 0, 10, 12...' 
         value={depthValue}
         onChange={(e) => setDepthValue(e.target.value || "0.00")}
-        className='w-full rounded-lg border-2 border-border bg-container-bg 
+        className='w-full rounded-lg border-2 border-blue-periwinkle bg-blue-lavender
         text-text px-4 py-2 mb-4' />
         
         <input type="button" 
         value="add" 
         onClick={handleAddObject}
         className='w-full rounded-lg bg-green-500
-        text-accent px-4 py-2 mb-4' />
+        text-light-white px-4 py-2 mb-4' />
       </div>
     </div>
 

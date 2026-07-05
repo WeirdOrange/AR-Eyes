@@ -1,22 +1,40 @@
 @import 'tailwindcss';
 
 /* Temporary theme definitions */
-@theme {
+@theme {  
+  --color-dark-black: #000807;
+  --color-dark-purple: #272139;
+  --color-dark-gray: #36333E;
+
+  --color-purple-gray: #A2A3BB;
+  --color-normal-gray: #B7B8D5;
+  --color-light-gray: #DCDEFF;
+
+  --color-blue-lavender: #EDEBFF;
+  --color-soft-purple: #AB89E2;
+  --color-purple: #5A3E88;
+
+  --color-blue-periwinkle: #B3B7EE;
+  --color-blue-purple: #9197E4;
+  --color-blue: #5A6DE0;
+
+  --color-light-white: #FBF9FF;
+  --color-light-purple: #EDE4FF;
+  --color-light-blue: #DCDEFF;
+
   --color-text: #6E719C;
   --color-text-h: #08060d;
-  --color-primary-bg: #F9FBFF;
-  --color-secondary-bg: #EEEFFF;
-  --color-tertiary-bg: #B3B7EE;
-  --color-container-bg: #DFE1FF;
-  --color-container-partial-transparent-bg: rgba(243, 243, 255, 0.85);
-  --color-border: #B3B7EE;
-  --color-code-bg: #f4f3ec;
+  
+  --color-container-partial-transparent-bg: rgba(237, 235, 255, 0.85);
+
+  
   --color-accent: #EEEFFF;
   --accent-bg: rgba(170, 59, 255, 0.1);
   --accent-border: rgba(170, 59, 255, 0.5);
   --social-bg: rgba(244, 243, 236, 0.5);
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+
 }
 
 /* @theme light {
