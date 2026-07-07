@@ -3,9 +3,9 @@
 import "./App.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 
-import ModelLibraryPage from "./app/(frontend)/ModelLibrary.tsx";
-import LoadSceneBuilder from "./app/Components/WebXRExperiment/LoadSceneBuilder.tsx";
-import ModelCreation from "./app/(frontend)/ModelCreation.tsx";
+import ModelLibraryPage from "./app/(frontend)/SceneLibrary.tsx";
+import LoadSceneBuilder from "./app/Components/WebXRComponents/LoadSceneBuilder.tsx";
+import ModelCreation from "./app/(frontend)/ModelLibrary.tsx";
 
 export default function App() {
   return (

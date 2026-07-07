@@ -17,13 +17,21 @@ export default function LibraryContainers({ name, imageSrc, ref }: LibraryContai
     }
 
     return (
-        <div className="relative w-40 min-h-48 rounded-2xl bg-blue-lavender border-blue-periwinkle border-4 overflow-hidden
-        cursor-pointer" onClick={handleClick}>
+        <div className="relative w-full aspect-[4/3] rounded-2xl bg-blue-lavender border-blue-periwinkle border-4 overflow-hidden
+        cursor-pointer shadow-sm transition-transform hover:scale-[1.02]" onClick={handleClick}>
             <div className="w-full h-full relative">
                 <img src={imageSrc} alt={name} className='w-full h-full object-cover'/>
             </div>
-            <div className="z-2 w-full h-16 bg-container-partial-transparent-bg relative left-0 bottom-16">
-                {name}
+            <div className="absolute bottom-0 left-0 w-full h-[30%] bg-container-partial-transparent-bg px-4 flex flex-col justify-center">
+                <h3 className="text-gray-800 text-sm font-semibold">{name}</h3>
+                
+                {/* Assuming you want to pass the date in as a prop based on the image */}
+                <p className="text-gray-400 text-[10px] mt-0.5">Created on: {name}</p>
+
+                {/* The dark blue circle seen on some of the active cards */}
+                
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 bg-[#5A639C] rounded-full shadow-inner" />
+                
             </div>
         </div>
     )
