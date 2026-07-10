@@ -4,23 +4,23 @@ import LibraryContainers from "../Components/LibraryContainers"
 
 import tempImage from '../assets/tempImage.png'
 
-export default function ModelLibraryPage() {
+export default function SceneLibraryPage() {
     return (
         <>
         <div className="navigation flex w-full h-[6vh] bg-light-white text-white flex items-center justify-center">
             <NavigationBar />
         </div>
 
-        <div className="modelLibraryContents flex-col  min-h-screen w-full flex">
-            <div className="RecentlyUsed flex flex-col items-start pl-24 pt-4 w-full h-[40%] bg-blue-lavender text-text">
+        <div className="sceneLibraryContents flex-col  min-h-screen w-full flex">
+            <div className="RecentlyUsed flex flex-col items-start pl-24 pt-4 w-full h-[40%] bg-titan-white text-text">
                 <div>
-                    <h2 className="sticky top-0 left-0 text-l ml-4 mb-4 text-text">Recently Used Models</h2>
+                    <h2 className="sticky top-0 left-0 text-l ml-4 mb-4 text-text">Recently Used Scenes</h2>
                 </div>
                 <div className="max-h-60">
                     <div className="snap-x snap-proximity flex gap-4 max-h-full overflow-x-auto overflow-y-hidden">
                         
-                        <div className="relative w-40 min-h-48 rounded-2xl bg-blue-lavender border-blue-periwinkle border-8 overflow-hidden">
-                            <div className="w-full h-full relative p-12 justify-center items-center flex" onClick={() => window.location.href = "/model-creation"}>
+                        <div className="relative w-40 min-h-48 rounded-2xl bg-titan-white border-blue-periwinkle border-8 overflow-hidden">
+                            <div className="w-full h-full relative p-12 justify-center items-center flex" onClick={() => window.location.href = "/model-library"}>
                                 <p className='font-bold text-text'>Create New Model</p>
                             </div>
                         </div>

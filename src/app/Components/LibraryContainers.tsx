@@ -17,7 +17,7 @@ export default function LibraryContainers({ name, imageSrc, ref }: LibraryContai
     }
 
     return (
-        <div className="relative w-full aspect-[4/3] rounded-2xl bg-blue-lavender border-blue-periwinkle border-4 overflow-hidden
+        <div className="relative w-full aspect-[4/3] rounded-2xl bg-titan-white border-blue-periwinkle border-4 overflow-hidden
         cursor-pointer shadow-sm transition-transform hover:scale-[1.02]" onClick={handleClick}>
             <div className="w-full h-full relative">
                 <img src={imageSrc} alt={name} className='w-full h-full object-cover'/>

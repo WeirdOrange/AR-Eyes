@@ -9,15 +9,19 @@
 
   --color-purple-gray: #A2A3BB;
   --color-normal-gray: #B7B8D5;
-  --color-light-gray: #DCDEFF;
+  --color-light-gray: #C2C5EC;
+  --color-titan-white: #EDEBFF;
 
-  --color-blue-lavender: #EDEBFF;
+  --color-blue-lavender: #9395D3;
+  --color-comfort-navy: #4D6A8C;
   --color-soft-purple: #AB89E2;
   --color-purple: #5A3E88;
 
   --color-blue-periwinkle: #B3B7EE;
+  --color-mooder-blue: #6365B3;
   --color-moody-blue: #797FCF;
-  --color-blue-purple: #9197E4;
+  --color-purple: #9197E4;
+  --color-trendy-blue: #575B99;
   --color-blue: #5A6DE0;
 
   --color-light-white: #FBF9FF;
@@ -28,6 +32,7 @@
   --color-text-h: #08060d;
   
   --color-container-partial-transparent-bg: rgba(237, 235, 255, 0.85);
+  --color-container-transparent-bg: rgba(87, 91, 153, 0.25);
 
   --color-accent: #EEEFFF;
   --accent-bg: rgba(170, 59, 255, 0.1);
@@ -37,6 +42,14 @@
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
   --font-barlow: 'Barlow Condensed', 'sans-serif';
+  --font-dm: 'DM Mono', 'monospace';
+}
+
+.octagon {
+  clip-path: polygon(
+    30% 0%, 70% 0%, 100% 30%, 100% 70%, 
+    70% 100%, 30% 100%, 0% 70%, 0% 30%
+  );
 }
 
 /* @theme light {

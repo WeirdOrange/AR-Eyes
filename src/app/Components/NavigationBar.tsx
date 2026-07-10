@@ -5,26 +5,26 @@ export default function NavigationBar() {
         <>
         <div className="navigation flex w-full h-[6vh] bg-moody-blue text-black items-center justify-between">
             <div className="">
-                <h4 className="text-lg text-light-white font-barlow font-bold italic tracking-wider pl-8">
+                <h4 className="text-sm md:text-base text-light-white font-barlow font-bold italic tracking-wider pl-8">
                     AR-EYES
                 </h4>
             </div>
-            <div className="pr-8 gap-8 flex">
-                <div className="pr-4 gap-4 flex">
-                    <button className="bg-transparent text-sm text-light-white px-4 py-2 rounded-md hover:bg-soft-purple">
+            <div className="pr-4 gap-4 md:pr-8 md:gap-8 flex">
+                <div className="md:pr-4 gap-1 flex">
+                    <button className="bg-transparent text-xs md:text-sm text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold">
                         Home
                     </button>
-                    <button className="bg-transparent text-sm text-light-white px-4 py-2 rounded-md hover:bg-soft-purple">
+                    <button className="bg-transparent text-xs md:text-sm text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold">
                         Models
                     </button>
-                    <button className="bg-transparent text-sm text-light-white px-4 py-2 rounded-md hover:bg-soft-purple">
+                    <button className="bg-transparent text-xs md:text-sm  text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold">
                         Scenes
                     </button>
-                    <button className="bg-transparent text-sm text-light-white px-4 py-2 rounded-md hover:bg-soft-purple">
+                    <button className="bg-transparent text-xs md:text-sm  text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold">
                         Help
                     </button>
                 </div>
-                <button className="bg-purple text-light-white px-2 rounded-full hover:bg-soft-purple">
+                <button className="bg-purple text-light-white px-2 rounded-full hover:bg-dark-purple">
                     <UserIcon className="h-6 w-6 m-0 p-0" />
                 </button>
             </div>
