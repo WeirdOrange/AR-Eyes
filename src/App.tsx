@@ -7,6 +7,7 @@ import SceneLibraryPage from "./app/(frontend)/SceneLibrary.tsx";
 import LoadSceneBuilder from "./app/Components/WebXRComponents/LoadSceneBuilder.tsx";
 import ModelLibraryPage from "./app/(frontend)/ModelLibrary.tsx";
 import ModelCreationPage from "./app/(frontend)/ModelCreation.tsx";
+import ConnectCameraPage from "./app/(frontend)/ConnectCamera.tsx";
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
             <Route path="/load-scene-builder" element={<LoadSceneBuilder />} />
             <Route path="/model-library" element={<ModelLibraryPage />} />
             <Route path="/model-creation" element={<ModelCreationPage />} />
+            <Route path="/camera" element={<ConnectCameraPage />} />
         </Routes>
       </Router>
     </>
