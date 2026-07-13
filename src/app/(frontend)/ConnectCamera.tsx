@@ -1,18 +1,31 @@
 'use client'
-import { useRef, useState, useCallback, useEffect } from "react";
-import Webcam from 'react-webcam';
+import { useRef, useState, useCallback, useEffect, useMemo } from "react";
 
 import NavigationBar from "../Components/NavigationBar.tsx";
 import placeholder from "../assets/placeholderIMG.png"
+import { CameraNormalMode } from "../Components/CameraTypes/NormalMode.tsx";
+import { getCameraConstraints } from "../Components/CameraTypes/CameraTypes.tsx";
 
 export default function ConnectCameraPage() {
     const [deviceId, setDeviceId] = useState('');
     const [devices, setDevices] = useState([]);
+    const [cameraMode, setCameraMode] = useState<'normal' | 'manual' | 'preset-close' | 'preset-far' | 'ar'>('normal');
+    const [focusDistance, setFocusDistance] = useState(0.5); // Only used if mode === 'manual'
 
     const webcamRef = useRef(null);
     const [image, setImage] = useState(null);
     const [hasCamera, setHasCamera] = useState(true);
     const [facingMode, setFacingMode] = useState('user'); // 'user' for front, 'environment' for back
+
+    // ONLY Re-fetch when one of these 4 things changes
+    const videoConstraints = useMemo(() => {
+        return getCameraConstraints(
+            cameraMode, 
+            deviceId, 
+            facingMode, 
+            focusDistance
+        );
+    }, [cameraMode, deviceId, facingMode, focusDistance]);
 
     const handleDevices = useCallback(
         (mediaDevices) => {
@@ -47,32 +60,6 @@ export default function ConnectCameraPage() {
     const clearPreview = () => {
         setImage(null);
     };
-
-    // Photogrammetry demands high resolution; request ideal 4K/1080p dimensions
-    const videoConstraints = {
-        // Force the highest practical resolution
-        width: { ideal: 3840 }, 
-        height: { ideal: 2160 },
-        
-        // Limit frame rate to save processing power
-        frameRate: { ideal: 30, max: 30 },
-
-        advanced: [
-            {
-                focusMode: "manual",
-                focusDistance: 0.1
-            },
-            {whiteBalanceMode: "manual"}, // Highly experimental in web browsers
-        ]
-    };
-
-    if (deviceId) {
-        // If a specific camera is selected from the dropdown, force the browser to use it
-        videoConstraints.deviceId = { exact: deviceId };
-    } else {
-        // Fallback to facingMode if no specific device is selected yet
-        videoConstraints.facingMode = facingMode;
-    }
 
     useEffect(() => {
         navigator.mediaDevices.enumerateDevices().then(handleDevices);
@@ -109,18 +96,20 @@ export default function ConnectCameraPage() {
         <div className="relative bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
             <div className="absolute top-0 z-12 w-full h-full">
                 <NavigationBar />
-                <div className="header w-full h-12 bg-camera-bg">
-                    <select 
-                        value={deviceId} 
-                        onChange={(e) => setDeviceId(e.target.value)}
-                        style={{ padding: '8px', fontSize: '16px' }}
-                    >
-                        {devices.map((device, key) => (
-                        <option key={device.deviceId} value={device.deviceId}>
-                            {device.label || `Camera ${key + 1}`}
-                        </option>
-                        ))}
-                    </select>
+                <div className="header flex justify-between w-full h-12 bg-camera-bg">
+                    <div><button>Back</button></div>
+
+                    <div>
+                        <button onClick={() => setCameraMode('manual')} className={cameraMode === 'manual' ? 'font-bold text-blue-400' : ''}>Manual</button>
+                        <button onClick={() => setCameraMode('normal')} className={cameraMode === 'normal' ? 'font-bold text-blue-400' : ''}>Normal</button>
+                        <button onClick={() => setCameraMode('preset-close')} className={cameraMode === 'preset-close' ? 'font-bold text-blue-400' : ''}>Preset1</button>
+                        <button onClick={() => setCameraMode('preset-far')} className={cameraMode === 'preset-far' ? 'font-bold text-blue-400' : ''}>Preset2</button>
+                        <button onClick={() => setCameraMode('ar')} className={cameraMode === 'ar' ? 'font-bold text-blue-400' : ''}>AR Guided</button>
+                    </div>
+                    
+                    <div>
+                        <h3>12 Images Taken</h3>
+                    </div>
                 </div>
             </div>
 
@@ -128,51 +117,63 @@ export default function ConnectCameraPage() {
                 {/* Main Camera Feed */}
                 <div className="relative grow bg-dark-blue w-full h-full items-center justify-center">
                     {hasCamera ? (
-                        <>
-                        <Webcam
-                            key={facingMode}
-                            audio={false}
-                            ref={webcamRef}
-                            screenshotFormat="image/jpeg"
-                            screenshotQuality={1} // Force maximum quality for JPEG
-                            onUserMediaError={handleCameraError} 
-                            videoConstraints={videoConstraints}
-                            className="w-full h-full object-cover"
-                        />
-                        <h2 className="text-black">{deviceId}</h2>
-                        </>
+                        <CameraNormalMode webcamRef={webcamRef} baseConstraints={videoConstraints} mediaError={handleCameraError} />
                     ): (
-                        <div className="items-center justify-center w-full h-full">
-                            <h1>AHA! I DID IT</h1>
+                        <div className="relative items-center justify-center w-full h-full">
                             <img src={placeholder} alt='No camera detected' className='w-full h-full object-cover'/>
+                            
+                            <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+                            
+                            {/* The Button */}
                             <button 
-                                onClick={() => setHasCamera(true)} // Tries to mount the webcam again
-                                className="px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition"
+                                className="pointer-events-auto bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-2xl transition duration-200"
+                                onClick={() => setHasCamera(true)}
                             >
-                                Retry Camera Connection
+                                Click Me
                             </button>
+
+                            </div>
                         </div>
                     )}
                 </div>
 
-                    <div className="footbar absolute z-20 w-full h-24 bottom-0 bg-camera-bg bg-opacity-90 flex justify-center items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
+                    <div className="footbar absolute z-20 w-full h-24 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
+                        <div className="w-full"></div>
+                        
+                        <div className="w-full">
                         {/* Bottom Controls */}
                         {hasCamera && !image && (
-                            <>
-                            <button
-                                onClick={switchCamera}
-                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                            >
-                                Flip Camera
-                            </button>
-                            <button
-                                onClick={capturePhoto}
-                                className="px-8 py-2 bg-green-600 text-white rounded-full shadow-lg hover:bg-green-700 transition font-bold text-lg"
-                            >
-                                Snap
-                            </button>
-                            </>
+                            <div className="w-full flex justify-evenly items-center">
+                                <button
+                                    onClick={switchCamera}
+                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                                >
+                                    Flip Camera
+                                </button>
+                                <button
+                                    onClick={capturePhoto}
+                                    className="px-8 py-2 bg-green-600 text-white rounded-full shadow-lg hover:bg-green-700 transition font-bold text-lg"
+                                >
+                                    Snap
+                                </button>
+                            </div>
                         )}
+                        </div>
+
+                        <div className="w-full text-right p-4">
+                            <select 
+                                value={deviceId} 
+                                onChange={(e) => setDeviceId(e.target.value)}
+                                className="font-barlow p-2 font-sm bg-camera-bg"
+                            >
+                                {devices.map((device, key) => (
+                                <option key={device.deviceId} value={device.deviceId}
+                                className="font-barlow text-black bg-white">
+                                    {device.label || `Camera ${key + 1}`}
+                                </option>
+                                ))}
+                            </select>
+                        </div>
                     </div>
             </div>
             
