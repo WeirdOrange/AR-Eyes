@@ -38,45 +38,6 @@ export default function ModelLibraryPage() {
         <div className="bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
             <NavigationBar />
 
-
-            <div className="flex flex-col items-center justify-center p-6 space-y-4">
-                <label className="flex items-center gap-2 px-6 py-3 text-white bg-blue-600 rounded-lg shadow-lg cursor-pointer hover:bg-blue-700 active:scale-95 transition-transform duration-150">
-                    <svg 
-                    className="w-6 h-6" 
-                    fill="none" 
-                    stroke="currentColor" 
-                    viewBox="0 0 24 24"
-                    >
-                    <path 
-                        strokeLinecap="round" 
-                        strokeLinejoin="round" 
-                        strokeWidth={2} 
-                        d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" 
-                    />
-                    <path 
-                        strokeLinecap="round" 
-                        strokeLinejoin="round" 
-                        strokeWidth={2} 
-                        d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" 
-                    />
-                    </svg>
-                    <span>Take Photo</span>
-                    <input
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={handleCapture}
-                    className="hidden"
-                    />
-                </label>
-
-                {photo && (
-                    <div className="mt-4 max-w-sm rounded-lg overflow-hidden shadow-md border p-2 bg-white">
-                    <img src={photo} alt="Captured" className="w-full h-auto rounded" />
-                    </div>
-                )}
-            </div>
-
             
             <div className="relative flex-col w-full h-full pb-4 overflow-hidden">
                 <div className="octagon absolute w-80 h-80 -left-12 top-8 bg-light-gray opacity-90 blur-3xl z-0 rotate-24">
@@ -111,10 +72,24 @@ export default function ModelLibraryPage() {
                             <MaskedPng src={upload} color="bg-light-blue"/>
                         </div>
 
-                        <button className="absolute bottom-4 right-4 w-[80%] h-10 bg-purple text-titan-white font-barlow font-bold rounded-xl text-left pl-8 hover:bg-dark-purple"
-                          onClick={() => window.location.href = "/camera"}>
+                        <label className="absolute bottom-4 right-4 w-[80%] h-10 bg-purple text-titan-white font-barlow font-bold rounded-xl text-left pl-8 content-center hover:bg-dark-purple"
+                          >
                             Upload Photos →
-                        </button>
+                            <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            onChange={handleCapture}
+                            className="hidden"
+                            />
+                        </label>
+
+                        {/* TODO: MAKE CENTRALIZED IMAGE HANDLER */}
+                        {photo && (
+                            <div className="mt-4 max-w-sm rounded-lg overflow-hidden shadow-md border p-2 bg-white">
+                            <img src={photo} alt="Captured" className="w-full h-auto rounded" />
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

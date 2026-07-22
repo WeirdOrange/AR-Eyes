@@ -14,7 +14,7 @@ export default function App() {
     <>
       <Router>
         <Routes>
-            <Route path="" element={<SceneLibraryPage />} />
+            <Route path="/scene-library" element={<SceneLibraryPage />} />
             <Route path="/load-scene-builder" element={<LoadSceneBuilder />} />
             <Route path="/model-library" element={<ModelLibraryPage />} />
             <Route path="/model-creation" element={<ModelCreationPage />} />

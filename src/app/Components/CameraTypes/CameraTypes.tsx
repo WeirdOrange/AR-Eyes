@@ -19,7 +19,7 @@ export const getCameraConstraints = (
     facingMode : string,
     manualFocusDistance: number = 0.5
 ) : ExtendedMediaTrackConstraints => {
-
+    
     const baseConstraints : ExtendedMediaTrackConstraints = {
         // Force the highest practical resolution
         width: { ideal: 3840 }, 

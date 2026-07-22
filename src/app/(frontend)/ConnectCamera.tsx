@@ -1,15 +1,16 @@
 'use client'
 import { useRef, useState, useCallback, useEffect, useMemo } from "react";
+import { ArrowLeftIcon, PhotoIcon } from '@heroicons/react/24/solid'
 
-import NavigationBar from "../Components/NavigationBar.tsx";
 import placeholder from "../assets/placeholderIMG.png"
-import { CameraNormalMode } from "../Components/CameraTypes/NormalMode.tsx";
+import { CameraNormalMode } from "../Components/CameraTypes/SetupCamera.tsx";
 import { getCameraConstraints } from "../Components/CameraTypes/CameraTypes.tsx";
 
 export default function ConnectCameraPage() {
     const [deviceId, setDeviceId] = useState('');
     const [devices, setDevices] = useState([]);
     const [cameraMode, setCameraMode] = useState<'normal' | 'manual' | 'preset-close' | 'preset-far' | 'ar'>('normal');
+    const [isCameraOpened, setIsCameraOpened] = useState(false);
     const [focusDistance, setFocusDistance] = useState(0.5); // Only used if mode === 'manual'
 
     const webcamRef = useRef(null);
@@ -95,20 +96,53 @@ export default function ConnectCameraPage() {
     return (
         <div className="relative bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
             <div className="absolute top-0 z-12 w-full h-full">
-                <NavigationBar />
-                <div className="header flex justify-between w-full h-12 bg-camera-bg">
-                    <div><button>Back</button></div>
+                {/* <NavigationBar /> */}
+                <div className="header flex justify-between w-full h-12 items-center bg-camera-bg">
+                    <div className="pl-4">
+                        <button className="flex px-4 py-1 text-purple-gray hover:font-bold hover:text-light-white"
+                        onClick={() => window.location.href = "/model-creation"}>
+                            <ArrowLeftIcon className="w-4 mr-2" />
+                            <p className="text-sm">Back</p>
+                        </button>
+                    </div>
 
-                    <div>
-                        <button onClick={() => setCameraMode('manual')} className={cameraMode === 'manual' ? 'font-bold text-blue-400' : ''}>Manual</button>
-                        <button onClick={() => setCameraMode('normal')} className={cameraMode === 'normal' ? 'font-bold text-blue-400' : ''}>Normal</button>
-                        <button onClick={() => setCameraMode('preset-close')} className={cameraMode === 'preset-close' ? 'font-bold text-blue-400' : ''}>Preset1</button>
-                        <button onClick={() => setCameraMode('preset-far')} className={cameraMode === 'preset-far' ? 'font-bold text-blue-400' : ''}>Preset2</button>
-                        <button onClick={() => setCameraMode('ar')} className={cameraMode === 'ar' ? 'font-bold text-blue-400' : ''}>AR Guided</button>
+                    <div className="flex snap-x snap-mandatory">
+                        <button onClick={() => setCameraMode('manual')} className={cameraMode === 'manual' ? 
+                            'snap-center shrink-0 font-bold text-light-purple p-4 transition-all' : 
+                            'font-light shrink-0 text-xs text-purple-gray p-2'}>
+                                Manual
+                        </button>
+                        <button onClick={() => setCameraMode('normal')} className={cameraMode === 'normal' ? 
+                            'snap-center shrink-0 font-bold text-light-purple p-4 transition-all' : 
+                            'font-light shrink-0 text-xs text-purple-gray p-2'}>
+                                Normal
+                        </button>
+                        <button onClick={() => setCameraMode('preset-close')} className={cameraMode === 'preset-close' ?
+                             'snap-center shrink-0 font-bold text-light-purple p-4 transition-all' : 
+                             'font-light shrink-0 text-xs text-purple-gray p-2'}>
+                                Macro
+                        </button>
+                        <button onClick={() => setCameraMode('preset-far')} className={cameraMode === 'preset-far' ?
+                            'snap-center shrink-0 font-bold text-light-purple p-4 transition-all' : 
+                            'font-light shrink-0 text-xs text-purple-gray p-2'}>
+                                Landscape
+                        </button>
+                        <button onClick={() => setCameraMode('ar')} className={cameraMode === 'ar' ? 
+                            'snap-center shrink-0 font-bold text-light-white p-4 transition-all' : 
+                            'font-light shrink-0 text-xs text-purple-gray p-2'}>
+                                AR Guided
+                        </button>
+                        <button onClick={() => setIsCameraOpened(false)} className={isCameraOpened === false ? 
+                            'snap-center shrink-0 font-bold text-light-purple transition-all' : 
+                            'font-light shrink-0 text-xs text-purple-gray p-2'}>
+                                Closed
+                        </button>
                     </div>
                     
-                    <div>
-                        <h3>12 Images Taken</h3>
+                    <div className="pr-8">
+                        <h4 className="text-xs md:text-base text-purple-gray font-barlow font-bold italic tracking-wider pl-8">
+                            AR-EYES
+                        </h4>
                     </div>
                 </div>
             </div>
@@ -116,7 +150,7 @@ export default function ConnectCameraPage() {
             <div className="h-screen">
                 {/* Main Camera Feed */}
                 <div className="relative grow bg-dark-blue w-full h-full items-center justify-center">
-                    {hasCamera ? (
+                    {hasCamera && isCameraOpened ? (
                         <CameraNormalMode webcamRef={webcamRef} baseConstraints={videoConstraints} mediaError={handleCameraError} />
                     ): (
                         <div className="relative items-center justify-center w-full h-full">
@@ -127,9 +161,9 @@ export default function ConnectCameraPage() {
                             {/* The Button */}
                             <button 
                                 className="pointer-events-auto bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-2xl transition duration-200"
-                                onClick={() => setHasCamera(true)}
+                                onClick={() => {setHasCamera(true); setIsCameraOpened(true)}}
                             >
-                                Click Me
+                                Refresh Camera
                             </button>
 
                             </div>
@@ -137,8 +171,13 @@ export default function ConnectCameraPage() {
                     )}
                 </div>
 
-                    <div className="footbar absolute z-20 w-full h-24 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
-                        <div className="w-full"></div>
+                    <div className="footbar absolute z-20 w-full h-20 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
+                        <div className="w-full text-left m-4">
+                            <button type="button" className="flex p-4 hover:bg-comfort-navy items-center">
+                                <PhotoIcon className="w-6 mr-2" />
+                                <h3 className="font-light shrink-0 text-xs text-light-purple">12 Images Taken</h3>
+                            </button>
+                        </div>
                         
                         <div className="w-full">
                         {/* Bottom Controls */}
