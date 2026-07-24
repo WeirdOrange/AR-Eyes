@@ -8,6 +8,7 @@ import LoadSceneBuilder from "./app/Components/WebXRComponents/LoadSceneBuilder.
 import ModelLibraryPage from "./app/(frontend)/ModelLibrary.tsx";
 import ModelCreationPage from "./app/(frontend)/ModelCreation.tsx";
 import ConnectCameraPage from "./app/(frontend)/ConnectCamera.tsx";
+import DragAndDrop from "./app/Components/DragDrop.tsx";
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
             <Route path="/model-library" element={<ModelLibraryPage />} />
             <Route path="/model-creation" element={<ModelCreationPage />} />
             <Route path="/camera" element={<ConnectCameraPage />} />
+            <Route path="/DragAndDrop" element={<DragAndDrop />} />
         </Routes>
       </Router>
     </>
