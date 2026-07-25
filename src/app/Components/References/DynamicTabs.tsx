@@ -3,7 +3,6 @@ import { Rnd } from "react-rnd";
 
 export default function DynamicTabs () {
     const [active, setActive] = useState<string>("viewer");
-    
     const focusWindow = (windowName:string) => {
         setActive(windowName);
     };
@@ -11,15 +10,16 @@ export default function DynamicTabs () {
     const getZIndex = (windowName:string) => (active === windowName ? 50 : 10);
 
     return (
-        <div className="bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
+        <div className="relative bg-light-white w-full min-h-screen max-h-screen items-center justify-center overflow-hidden">
+        
             <Rnd
-                default={{x: 20, y: 20, width: 600, height: 400}}
+                default={{x: 0, y: 0, width: "70vw", height: "70vh"}}
                 minWidth={300}
                 minHeight={200}
                 bounds="parent"
                 onMouseDown={() => focusWindow("viewer")}
                 style={{zIndex: getZIndex("viewer")}}
-                className="flex flex-col rounded shadow-2xl border border-neutral-700 overflow-hidden"
+                className="flex flex-col  border border-neutral-700 overflow-hidden"
             >
                 {/* Custom Drag Handle */}
                 <div className="bg-neutral-800 p-2 cursor-grab active:cursor-grabbing text-neutral-400 text-xs flex items-center">
@@ -33,13 +33,13 @@ export default function DynamicTabs () {
             </Rnd>
 
             {/* 2. PROPERTIES PANEL */}
-            {/* <Rnd
-                default={{ x: 650, y: 20, width: 350, height: 600 }}
+            <Rnd
+                default={{ x: 650, y: 20, width: "30vw", height: "70vh"}}
                 minWidth={250}
                 bounds="parent"
                 onMouseDown={() => focusWindow("properties")}
                 style={{ zIndex: getZIndex("properties") }}
-                className="flex flex-col rounded shadow-2xl overflow-hidden border border-neutral-700"
+                className="flex flex-col overflow-hidden border border-neutral-700"
             >
                 <div className="bg-[#4a4f87] p-2 cursor-grab active:cursor-grabbing text-white/70 text-xs text-center font-bold">
                     Properties
@@ -70,29 +70,29 @@ export default function DynamicTabs () {
                         Create Model Now
                     </button>
                 </div>
-            </Rnd> */}
+            </Rnd>
 
             {/* 3. SELECTED IMAGES GALLERY */}
-            {/* <Rnd
-                default={{ x: 20, y: 450, width: 800, height: 250 }}
+            <Rnd
+                default={{ x: 0, y: 100, width: "100vw", height: "30vh" }}
                 minWidth={400}
                 minHeight={150}
                 bounds="parent"
                 onMouseDown={() => focusWindow("gallery")}
                 style={{ zIndex: getZIndex("gallery") }}
-                className="flex flex-col rounded shadow-2xl overflow-hidden border border-neutral-300"
+                className="flex flex-col overflow-hidden border border-neutral-300"
             >
                 <div className="bg-neutral-200 p-2 cursor-grab active:cursor-grabbing text-neutral-700 text-xs font-bold">
                     Selected Images
                 </div>
                 <div className="flex-1 bg-white p-4 flex gap-4 overflow-x-auto items-center">
-                     */}
+                    
                     {/* Placeholder for the robot images */}
-                    {/* {[1, 2, 3, 4, 5].map((item) => (
+                    {[1, 2, 3, 4, 5].map((item) => (
                         <div key={item} className="h-full min-w-[120px] bg-neutral-400 rounded shrink-0"></div>
                     ))}
                 </div>
-            </Rnd> */}
+            </Rnd>
         </div>
     )
 }
