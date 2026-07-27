@@ -7,7 +7,7 @@ import tempImage from '../assets/tempImage.png'
 export default function SceneLibraryPage() {
     return (
         <>
-        <div className="navigation flex w-full h-[6vh] bg-light-white text-white flex items-center justify-center">
+        <div className="navigation flex w-full h-[6vh] bg-light-white text-white items-center justify-center">
             <NavigationBar />
         </div>
 
