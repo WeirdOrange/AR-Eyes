@@ -53,6 +53,10 @@
   );
 }
 
+@utility no-scrollbar {
+  @apply [scrollbar-width:none] [&::-webkit-scrollbar]:hidden;
+}
+
 /* @theme light {
   --color-text: #A2A3BB;
   --color-text-h: #08060d;
