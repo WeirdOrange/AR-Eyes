@@ -5,6 +5,7 @@ import ShortNavBar from "../Components/ShortNavBar.tsx"
 import { useEffect, useState } from "react";
 import { Rnd } from "react-rnd";
 import ImageEditing from "../Components/ModelComponents/ImageEditing.tsx";
+import ImportedGallery from "../Components/ModelComponents/ImportedGallery.tsx";
 
 //TEMPORARY DATA
 const context = import.meta.glob('../assets/*.{png,jpg,jpeg,svg}',{eager:true})
@@ -20,7 +21,7 @@ const imageDataset = Object.entries(context).map(([path,module], index) => {
 })
 
 export default function InputGallery() {
-    const [isPropOpen, setIsPropOpen] = useState(false);
+    const [isPropOpen, setIsPropOpen] = useState(true);
     const togglePropDrawer = () => {
         setIsPropOpen(!isPropOpen);
     };
@@ -33,14 +34,20 @@ export default function InputGallery() {
     const getZIndex = (windowName:string) => (active === windowName ? 50 : 0);
     const [startY, setStartY] = useState<number>(0);
 
+    // Temp Data Handling
+    const [childData, SetChildData] = useState('');
+    const handleFromChild = (data) => {
+        SetChildData(data);
+        console.log(childData);
+    }
+
     useEffect(() => {
         const setInitialPosition = () => {
             const screenHeight = window.innerHeight;
-            setStartY(screenHeight * 0.8);
+            setStartY(screenHeight * 0.8005);
         };
         setInitialPosition();
     }, []);
-    console.log(imageDataset)
     
     return (
         <div className="relative bg-light-white w-full h-screen items-center justify-center overflow-hidden">
@@ -54,16 +61,7 @@ export default function InputGallery() {
                     onMouseDown={() => focusWindow("gallery")}
                     style={{ zIndex: getZIndex("gallery"), }}
                 >
-                    <div className="window-drag-handle bg-neutral-200 p-2 cursor-grab active:cursor-grabbing text-neutral-700 text-xs font-bold">
-                        Selected Images
-                    </div>
-                    <div className="flex bg-white p-4 w-full h-full gap-4 overflow-auto">
-                        {imageDataset.map((item) => (
-                            <div key={item.id} className="h-[90%] aspect-square bg-neutral-400 rounded">
-                                <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
-                            </div>
-                        ))}
-                    </div>
+                    <ImportedGallery initialImages={imageDataset} onDataSubmit={handleFromChild}/>
                 </Rnd>
             )}
 

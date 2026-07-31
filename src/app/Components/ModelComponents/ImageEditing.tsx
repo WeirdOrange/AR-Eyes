@@ -61,20 +61,19 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
             </div>
         </button>
 
-        <div className={isEditOpen ? 
-            "fixed top-0 left-0 w-[25vw] h-full bg-titan-white transition-transform transform translate-x-0" : 
-            "fixed top-0 -left-8 w-[25vw] h-full bg-titan-white transition-transform transform -translate-x-full"}
+        <div className={`fixed top-0 left-0 w-[20vw] h-full bg-titan-white transition-transform transform"
+        ${isEditOpen ? 
+             "translate-x-0" :  "-translate-x-full"}`}
             >
             <button onClick={toggleEditDrawer}
-                className="fixed left-[25vw] h-full bg-titan-white text-mooder-blue border-r-2 hover:bg-blue-periwinkle transition-colors"
+                className="fixed left-[20vw] h-full bg-titan-white text-mooder-blue border-r-2 hover:bg-blue-periwinkle transition-colors"
             >
                 <CiEdit className="w-8 h-8 -scale-x-100"/>
             </button>
 
-            <div className="w-80 h-full pt-4 pl-6 pb-4 flex flex-col space-y-4">
+            <div className="w-[90%] h-full pt-4 pl-6 pb-4 flex flex-col space-y-4">
                 <div className="overflow-auto no-scrollbar">
-                    <h2 className="text-xl font-bold text-dark-purple">NodeODM Preprocessing</h2>
-                    <p className="text-sm text-dark-gray">Optimize dataset for feature matching.</p>
+                    <h2 className="text-sm font-bold text-dark-purple">Image Preprocessing</h2>
                 
                     <div className="flex flex-col gap-4 mt-4">
                         <div>
