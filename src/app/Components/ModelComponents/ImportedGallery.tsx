@@ -1,9 +1,9 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { DatasetImage } from "./ImageEditing";
 
-export interface gallery {
+interface gallery {
     initialImages: DatasetImage[],
-    onDataSubmit: () => void
+    onDataSubmit: (id:number) => void
 }
 
 export default function ImportedGallery ({initialImages,onDataSubmit}:gallery,) {    
