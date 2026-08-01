@@ -81,35 +81,13 @@ export default function InputGallery() {
         console.log("File: ", tabs[fileData]);
     }
     
-    const toggleDropdown = (key:string, data:string) => {
-        if (key === "quality") {
-            console.log("Quality: ", data);
-            setQualityOpen(true);
-            setPolyCountOpen(false);
-            setResolutionOpen(false);
-            setVisibilityOpen(false);
-
-        } else if (key === "polyCount") {
-            console.log("Poly Count: ", data);
-            setQualityOpen(false);
-            setPolyCountOpen(true);
-            setResolutionOpen(false);
-            setVisibilityOpen(false);
-
-        } else if (key === "Resolution") {
-            console.log("Resolution: ", data);
-            setQualityOpen(false);
-            setPolyCountOpen(false);
-            setResolutionOpen(true);
-            setVisibilityOpen(false);
-
-        } else if (key === "Visibility") {
-            console.log("Visibility: ", data);
-            setQualityOpen(false);
-            setPolyCountOpen(false);
-            setResolutionOpen(false);
-            setVisibilityOpen(true);
-        }
+    const [activeDropdown, setActiveDropdown] = useState<string>("");
+    const toggleDropdown = (data:string) => {
+        setActiveDropdown((prev) => (prev === data ? "" : data));
+        console.log("Dropdown: ", activeDropdown);
+    }
+    const closeDropdown = () => {
+        setActiveDropdown("");
     }
 
     useEffect(() => {
@@ -118,6 +96,7 @@ export default function InputGallery() {
             setStartY(screenHeight * 0.7505);
         };
         setInitialPosition();
+        
     }, []);
     
     return (
@@ -193,12 +172,12 @@ export default function InputGallery() {
                             
                             <div className="w-full flex justify-between items-center">
                                 <label className="block text-xs mb-1 font-mono">Object Quality:</label>
-                                <StaggeredDropDown options={options} selectedItem={options[0].text} handleToggle={toggleDropdown} />
+                                <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "quality"} onToggle={() => toggleDropdown("quality")} onClose={closeDropdown} />
                             </div>
                             
                             <div className="w-full flex justify-between items-center">
                                 <label className="block text-xs mb-1 font-mono">Poly Counts:</label>
-                                <StaggeredDropDown options={options} selectedItem={options[0].text} handleToggle={toggleDropdown} />
+                                <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "polyCounts"} onToggle={() => toggleDropdown("polyCounts")} onClose={closeDropdown} />
                             </div>
                             
                             <div className="w-full flex justify-between items-center">
@@ -208,12 +187,12 @@ export default function InputGallery() {
                             
                             <div className="w-full flex justify-between items-center">
                                 <label className="block text-xs mb-1 font-mono">Texture Resolution:</label>
-                                <StaggeredDropDown options={options} selectedItem={options[0].text} handleToggle={toggleDropdown} />
+                                <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "resolution"} onToggle={() => toggleDropdown("resolution")} onClose={closeDropdown} />
                             </div>
 
                             <div className="w-full flex justify-between items-center">
                                 <label className="block text-xs mb-1 font-mono">Visibility:</label>
-                                <StaggeredDropDown options={options} selectedItem={options[0].text} handleToggle={toggleDropdown} />
+                                <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "visibility"} onToggle={() => toggleDropdown("visibility")} onClose={closeDropdown} />
                             </div>
 
                         </div>

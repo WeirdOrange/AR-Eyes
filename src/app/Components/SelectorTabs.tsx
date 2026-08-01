@@ -25,8 +25,6 @@ export default function TabSelect({items, selectedItem}:tabs) {
         return;
         }
 
-        console.log(items[activeTabIndex]);
-
     }, [activeTabIndex, items]);
 
     return (
@@ -35,7 +33,7 @@ export default function TabSelect({items, selectedItem}:tabs) {
                 const isActive = activeTabIndex === index;
 
                 return (
-                    <div className="border-light-gray border h-fit w-full text-center">
+                    <div key={index} className="border-light-gray border h-fit w-full text-center">
                         <AnimatePresence key={index} initial={false}>
                             {isActive ? (
                                 <motion.button
