@@ -1,0 +1,85 @@
+import { useRef, useState } from "react";
+
+export default function ImageSlider({ imageUrl }: { imageUrl: string }) {
+  const containerRef = useRef(null);
+  const [position, setPosition] = useState(50);
+
+  const handleMove = (clientX) => {
+    const bounds = containerRef.current.getBoundingClientRect();
+
+    const x = clientX - bounds.left;
+    let percentage = (x / bounds.width) * 100;
+
+    if (percentage < 0) percentage = 0;
+    if (percentage > 100) percentage = 100;
+
+    setPosition(percentage);
+  };
+
+  const startDrag = () => {
+    const stopDrag = () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", stopDrag);
+    };
+
+    const onMouseMove = (e) => {
+      handleMove(e.clientX);
+    };
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", stopDrag);
+  };
+
+  const startTouch = () => {
+    const stopTouch = () => {
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", stopTouch);
+    };
+
+    const onTouchMove = (e) => {
+      handleMove(e.touches[0].clientX);
+    };
+    window.addEventListener("touchmove", onTouchMove);
+    window.addEventListener("touchend", stopTouch);
+  };
+
+  return (
+    <div className="relative w-full min-h-screen flex justify-center items-center">
+      <div
+        ref={containerRef}
+        onClick={(e) => handleMove(e.clientX)}
+        className="relative w-full max-w-[90vw] h-[90vh] rounded-xl shadow-2xl overflow-hidden select-none"
+      >
+        <img
+          src={imageUrl}
+          alt="Grayscale"
+          className="absolute inset-0 w-full h-full object-cover filter grayscale pointer-events-none"
+        />
+
+        <div
+          className="relative top-0 left-0 w-full h-full overflow-hidden"
+          style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
+        >
+          <img
+            src={imageUrl}
+            alt="Color"
+            className="absolute w-full h-full object-cover pointer-events-none"
+          />
+        </div>
+        <div
+          onMouseDown={startDrag}
+          onTouchStart={startTouch}
+          className="absolute top-0 h-full w-1 bg-white shadow-lg"
+          style={{ left: `${position}%`, transform: "translateX(-50%)" }}
+        >
+          <div className="absolute top-1/2 left-1/2 w-10 h-10 bg-blue-900 border-4 border-blue-500 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+        </div>
+        <div className="absolute top-4 left-4 bg-black/50 text-white px-3 py-1 rounded-lg text-sm backdrop-blur-sm">
+          Original
+        </div>
+        <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-lg text-sm backdrop-blur-sm">
+          Edited
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -24,15 +24,16 @@ export default function ImportedGallery ({initialImages,onDataSubmit}:gallery,) 
         <div className="window-drag-handle bg-neutral-200 p-2 cursor-grab active:cursor-grabbing text-neutral-700 text-xs font-bold">
             Selected Images
         </div>
-        <div className="flex bg-white p-4 w-full h-[80%] gap-4 overflow-x-scroll">
+        <div className="flex flex-col bg-white p-4 w-full h-full gap-4 overflow-y-scroll">
             {initialImages.map((item) => (
                 <div key={item.id} className={`
-                            h-full aspect-square cursor-pointer rounded transition-all relative bg-purple-gray
+                            w-full h-[40%] cursor-pointer rounded transition-all flex bg-purple-gray justify-between items-center p-1
                             ${selectedIds.has(item.id) ? ' border-2 border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.5)]' : ''}
                             `}
                 onClick={() => toggleSelection(item.name)}
                 >
-                    <img src={item.url} alt={item.name} className="w-full h-full object-cover" />
+                    <img src={item.url} alt={item.name} className="w-[12%] aspect-square object-cover" />
+                    <p className="w-full text-right truncate text-sm font-barlow text-black">{item.name}</p>
                 </div>
             ))}
         </div>

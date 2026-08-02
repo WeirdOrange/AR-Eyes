@@ -12,6 +12,7 @@ import InputGallery from "./app/(frontend)/inputGallery.tsx";
 
 import DragAndDrop from "./app/Components/References/DragDrop.tsx";
 import DynamicTabs from "./app/Components/References/DynamicTabs.tsx";
+import ImageSlider from "./app/Components/ImageSlider.tsx";
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
 
             <Route path="/DragAndDrop" element={<DragAndDrop />} />
             <Route path="/DynamicTabs" element={<DynamicTabs />} />
+            <Route path="/ImageSlider" element={<ImageSlider />} />
         </Routes>
       </Router>
     </>
