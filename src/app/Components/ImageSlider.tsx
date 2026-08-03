@@ -52,7 +52,7 @@ export default function ImageSlider({ imageUrl }: { imageUrl: string }) {
         <img
           src={imageUrl}
           alt="Grayscale"
-          className="absolute inset-0 w-full h-full object-cover filter grayscale pointer-events-none"
+          className="absolute inset-0 w-full h-full object-contain filter grayscale pointer-events-none"
         />
 
         <div
@@ -62,7 +62,7 @@ export default function ImageSlider({ imageUrl }: { imageUrl: string }) {
           <img
             src={imageUrl}
             alt="Color"
-            className="absolute w-full h-full object-cover pointer-events-none"
+            className="absolute w-full h-full object-contain pointer-events-none"
           />
         </div>
         <div

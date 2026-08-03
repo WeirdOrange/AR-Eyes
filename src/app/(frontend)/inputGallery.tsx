@@ -30,6 +30,17 @@ const imageDataset = Object.entries(context).map(([path,module], index) => {
 })
 
 const tabs = [
+    {
+        id: "Properties",
+        name: "Properties",
+    },
+    {
+        id: "Images",
+        name: "Images",
+    }
+]
+
+const fileTypes = [
   {
     id: "OBJ",
     name: "OBJ",
@@ -61,6 +72,14 @@ export default function InputGallery() {
     const togglePropDrawer = () => {
         setIsPropOpen(!isPropOpen);
     };
+    const [isGallerySelected, setIsGallerySelected] = useState(false);
+    const handleTabChange = (tabId:number) => {
+        if (tabId === 0) {
+            setIsGallerySelected(false);
+        } else if (tabId === 1) {
+            setIsGallerySelected(true);
+        }
+    }
     
     const [active, setActive] = useState<string>("gallery");
     const focusWindow = (windowName:string) => {
@@ -68,9 +87,7 @@ export default function InputGallery() {
     };
 
     const getZIndex = (windowName:string) => (active === windowName ? 50 : 0);
-    const [startY, setStartY] = useState<number>(0);
-    const [startX, setStartX] = useState<number>(0);
-
+    
     // Temp Data Handling
     const [childData, setChildData] = useState('');
     const handleFromChild = (data) => {
@@ -91,22 +108,13 @@ export default function InputGallery() {
         setActiveDropdown("");
     }
 
-    useEffect(() => {
-        const setInitialPosition = () => {
-            const screenHeight = window.innerHeight;
-            setStartY(screenHeight * 0.7505);
-            setStartX(window.innerWidth * 0.7505);
-        };
-        setInitialPosition();
-        
-    }, []);
     
     return (
         <div className="relative bg-light-white w-full h-screen items-center justify-center overflow-hidden">
             <ShortNavBar />
             
             <div className="Main-Image-Viewer">
-                <ImageSlider imageUrl="https://images.unsplash.com/photo-1765206685652-da5e0873327e?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" />
+                <ImageSlider imageUrl={imageDataset[childData-1]?.url} />
             </div>
 
             <div className="Editing"
@@ -122,11 +130,11 @@ export default function InputGallery() {
                 style={{ zIndex: getZIndex("properties") }}>
 
                 <button onClick={togglePropDrawer}
-                    className="fixed top-0 bottom-0 -right-26 h-[75%] bg-blue-lavender text-light-white hover:bg-mooder-blue hover:right-0 transition-colors"
+                    className="fixed top-0 bottom-0 -right-20 h-full bg-blue-lavender text-light-white hover:bg-mooder-blue hover:right-0 transition-colors"
                 >
                     <div className="flex items-center pr-2">
                         <MdKeyboardDoubleArrowLeft className="w-8 h-8"/>
-                        Create Model   
+                        Properties  
                     </div>
                 </button>
 
@@ -142,70 +150,63 @@ export default function InputGallery() {
 
                     <div className="w-full h-full flex flex-col space-y-4">
                         <div className="p-2 text-light-white text-xs text-center font-bold">
-                            Properties
+                            <TabSelect items={tabs} selectedItem={handleTabChange} bg_primary="bg-trendy-blue" bg_selected="bg-blue-lavender" bg_hover="bg-blue-lavender-hover" border_color="border-blue-lavender" text_color="text-purple-gray" selected_text_color="text-light-white"/>
                         </div>
                         
-                        <div className="w-full h-full pl-6 pr-6 text-white overflow-y-auto overflow-x-hidden flex flex-col text-left gap-4">
-                            <div>
-                                <label className="block text-xs mb-1 font-mono">Name:</label>
-                                {/* TODO: ADD MAX CHARACTER AMOUNT */}
-                                <input type="text" className="w-full p-2 bg-[#e6e6e6] text-black text-xs outline-none" />
-                            </div>
-                            <div>
-                                <label className="block text-xs mb-1 font-mono">Description:</label>
-                                <textarea className="w-full h-15 pt-1 pb-1 pl-2 pr-2 bg-[#e6e6e6] text-black text-xs outline-none resize-none"></textarea>
-                            </div>
-                            <div>
-                                <label className="block text-xs mb-1 font-mono">File Type:</label>
-                                <TabSelect items={tabs} selectedItem={handleFromFile}/>
-                            </div>
-                            
-                            <div className="w-full flex justify-between items-center">
-                                <label className="block text-xs mb-1 font-mono">Object Quality:</label>
-                                <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "quality"} onToggle={() => toggleDropdown("quality")} onClose={closeDropdown} />
-                            </div>
-                            
-                            <div className="w-full flex justify-between items-center">
-                                <label className="block text-xs mb-1 font-mono">Poly Counts:</label>
-                                <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "polyCounts"} onToggle={() => toggleDropdown("polyCounts")} onClose={closeDropdown} />
-                            </div>
-                            
-                            <div className="w-full flex justify-between items-center">
-                                <label className="block text-xs mb-1 font-mono">Number of Images:</label>
-                                <p className="text-sm font-mono">90/200</p>
-                            </div>
-                            
-                            <div className="w-full flex justify-between items-center">
-                                <label className="block text-xs mb-1 font-mono">Texture Resolution:</label>
-                                <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "resolution"} onToggle={() => toggleDropdown("resolution")} onClose={closeDropdown} />
-                            </div>
-
-                            <div className="w-full flex justify-between items-center">
-                                <label className="block text-xs mb-1 font-mono">Visibility:</label>
-                                <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "visibility"} onToggle={() => toggleDropdown("visibility")} onClose={closeDropdown} />
-                            </div>
-
-                        </div>
-
-                        <div className="mt-auto h-[20%]">
-                            <button className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors">
-                                Create Model Now
-                            </button>
-                        </div>
-                    </div>
-                    
-                        {startY !== 0 && (
-                            <Rnd
-                                default={{ x: 0, y: startY, width: "25vw", height: "25vh" }}
-                                bounds="parent"
-                                dragHandleClassName="window-drag-handle"
-                                className="relative flex-col overflow-hidden border border-neutral-300"
-                                onMouseDown={() => focusWindow("gallery")}
-                                style={{ zIndex: getZIndex("gallery"), }}
-                            >
+                        {isGallerySelected ? (
+                            <div className="w-full h-full">
                                 <ImportedGallery initialImages={imageDataset} onDataSubmit={handleFromChild}/>
-                            </Rnd>
-                        )}
+                            </div>):(
+                                <>
+                            <div className="w-full h-full pl-6 pr-6 text-white overflow-y-auto overflow-x-hidden flex flex-col text-left gap-4">
+                                <div>
+                                    <label className="block text-xs mb-1 font-mono">Name:</label>
+                                    {/* TODO: ADD MAX CHARACTER AMOUNT */}
+                                    <input type="text" className="w-full p-2 bg-[#e6e6e6] text-black text-xs outline-none" />
+                                </div>
+                                <div>
+                                    <label className="block text-xs mb-1 font-mono">Description:</label>
+                                    <textarea className="w-full h-15 pt-1 pb-1 pl-2 pr-2 bg-[#e6e6e6] text-black text-xs outline-none resize-none"></textarea>
+                                </div>
+                                <div>
+                                    <label className="block text-xs mb-1 font-mono">File Type:</label>
+                                    <TabSelect items={fileTypes} selectedItem={handleFromFile} border_color="border-blue-lavender" text_color="text-light-white" selected_text_color="text-light-white"/>
+                                </div>
+                                
+                                <div className="w-full flex justify-between items-center">
+                                    <label className="block text-xs mb-1 font-mono">Object Quality:</label>
+                                    <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "quality"} onToggle={() => toggleDropdown("quality")} onClose={closeDropdown} />
+                                </div>
+                                
+                                <div className="w-full flex justify-between items-center">
+                                    <label className="block text-xs mb-1 font-mono">Poly Counts:</label>
+                                    <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "polyCounts"} onToggle={() => toggleDropdown("polyCounts")} onClose={closeDropdown} />
+                                </div>
+                                
+                                <div className="w-full flex justify-between items-center">
+                                    <label className="block text-xs mb-1 font-mono">Number of Images:</label>
+                                    <p className="text-sm font-mono">90/200</p>
+                                </div>
+                                
+                                <div className="w-full flex justify-between items-center">
+                                    <label className="block text-xs mb-1 font-mono">Texture Resolution:</label>
+                                    <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "resolution"} onToggle={() => toggleDropdown("resolution")} onClose={closeDropdown} />
+                                </div>
+
+                                <div className="w-full flex justify-between items-center">
+                                    <label className="block text-xs mb-1 font-mono">Visibility:</label>
+                                    <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "visibility"} onToggle={() => toggleDropdown("visibility")} onClose={closeDropdown} />
+                                </div>
+
+                            </div>
+
+                            <div className="mt-auto h-[20%]">
+                                <button className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors">
+                                    Create Model Now
+                                </button>
+                            </div>
+                        </>)}
+                    </div>
                 </div>
             </div>
         </div>

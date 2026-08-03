@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 // NOTEBOOK:
@@ -10,9 +10,15 @@ import { AnimatePresence, motion } from "motion/react";
 export type tabs = {
     items: {id:string, name:string}[],
     selectedItem: (id:number) => void,
+    bg_primary?: string,
+    bg_selected?: string,
+    bg_hover?: string,
+    border_color?: string,
+    text_color?: string,
+    selected_text_color?: string,
 }
 
-export default function TabSelect({items, selectedItem}:tabs) {
+export default function TabSelect({items, selectedItem, bg_primary, bg_selected, bg_hover, border_color, text_color, selected_text_color}:tabs) {
     const [activeTabIndex, setActiveTabIndex] = useState<number>(0);
     const toggleReturn = (index:number) => {
         setActiveTabIndex(index)
@@ -33,7 +39,7 @@ export default function TabSelect({items, selectedItem}:tabs) {
                 const isActive = activeTabIndex === index;
 
                 return (
-                    <div key={index} className="border-light-gray border h-fit w-full text-center">
+                    <div key={index} className={`${border_color || "border-light-gray"} border h-fit w-full text-center`}>
                         <AnimatePresence key={index} initial={false}>
                             {isActive ? (
                                 <motion.button
@@ -41,7 +47,7 @@ export default function TabSelect({items, selectedItem}:tabs) {
                                     initial={{ opacity: 0, scale: 0 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     exit={{ opacity: 0, scale: 0 }}
-                                    className="w-full bg-trendy-blue rounded-md p-2 text-light-blue text-xs"
+                                    className={`w-full ${bg_selected || "bg-trendy-blue"} rounded-md p-2 ${selected_text_color || "text-light-blue"} text-xs`}
                                     onClick={() => toggleReturn(index)}
                                     whileTap={{ y: 1 }}
                                 >
@@ -53,7 +59,7 @@ export default function TabSelect({items, selectedItem}:tabs) {
                                     initial={{ opacity: 0, scale: 0 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     exit={{ opacity: 0, scale: 0 }}
-                                    className="w-full bg-blue-lavender rounded-md p-2 text-black text-xs"
+                                    className={`w-full ${bg_primary || "bg-blue-lavender"} hover:${bg_hover || "bg-blue-lavender-hover"} rounded-md p-2 ${text_color || "text-light-blue"} text-xs`}
                                     onClick={() => toggleReturn(index)}
                                     whileTap={{ y: 1 }}
                                 >

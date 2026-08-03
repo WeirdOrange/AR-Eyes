@@ -30,7 +30,7 @@ export default function ImportedGallery ({initialImages,onDataSubmit}:gallery,) 
                             w-full h-[40%] cursor-pointer rounded transition-all flex bg-purple-gray justify-between items-center p-1
                             ${selectedIds.has(item.id) ? ' border-2 border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.5)]' : ''}
                             `}
-                onClick={() => toggleSelection(item.name)}
+                onClick={() => toggleSelection(item.id)}
                 >
                     <img src={item.url} alt={item.name} className="w-[12%] aspect-square object-cover" />
                     <p className="w-full text-right truncate text-sm font-barlow text-black">{item.name}</p>
