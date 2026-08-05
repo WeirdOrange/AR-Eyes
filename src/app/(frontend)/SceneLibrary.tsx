@@ -1,24 +1,26 @@
 'use client'
-import tempImage from '../assets/tempImage.png'
+import NavigationBar from "../Components/NavigationBar.tsx";
 import LibraryContainers from "../Components/LibraryContainers"
 
-export default function ModelLibraryPage() {
+import tempImage from '../assets/TempImages/tempImage.png'
+
+export default function SceneLibraryPage() {
     return (
         <>
-        <div className="navigation flex w-full h-[6vh] bg-primary-bg text-white flex items-center justify-center">
-            a
+        <div className="navigation flex w-full h-[6vh] bg-light-white text-white items-center justify-center">
+            <NavigationBar />
         </div>
 
-        <div className="modelLibraryContents flex-col h-[94svh] w-full flex">
-            <div className="RecentlyUsed flex flex-col items-start pl-24 pt-4 w-full h-[40%] bg-secondary-bg text-text">
+        <div className="sceneLibraryContents flex-col  min-h-screen w-full flex">
+            <div className="RecentlyUsed flex flex-col items-start pl-24 pt-4 w-full h-[40%] bg-titan-white text-text">
                 <div>
-                    <h2 className="sticky top-0 left-0 text-l ml-4 mb-4 text-text">Recently Used Models</h2>
+                    <h2 className="sticky top-0 left-0 text-l ml-4 mb-4 text-text">Recently Used Scenes</h2>
                 </div>
                 <div className="max-h-60">
                     <div className="snap-x snap-proximity flex gap-4 max-h-full overflow-x-auto overflow-y-hidden">
                         
-                        <div className="relative w-40 min-h-48 rounded-2xl bg-container-bg border-border border-8 overflow-hidden">
-                            <div className="w-full h-full relative p-12 justify-center items-center flex">
+                        <div className="relative w-40 min-h-48 rounded-2xl bg-titan-white border-blue-periwinkle border-8 overflow-hidden">
+                            <div className="w-full h-full relative p-12 justify-center items-center flex" onClick={() => window.location.href = "/model-library"}>
                                 <p className='font-bold text-text'>Create New Model</p>
                             </div>
                         </div>
@@ -29,7 +31,7 @@ export default function ModelLibraryPage() {
                 </div>
             </div>
 
-            <div className="modelLists flex flex-col items-start pl-24 pt-4 grow-3 w-full bg-primary-bg text-gray-800">
+            <div className="modelLists flex flex-col items-start pl-24 pt-4 grow-3 w-full bg-light-white text-gray-800">
                 <div>
                     <h2 className="text-l font-regular ml-4 mb-4">All Models</h2>
                 </div>
