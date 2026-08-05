@@ -11,19 +11,19 @@ export default function NavigationBar() {
             </div>
             <div className="pr-4 gap-4 md:pr-8 md:gap-8 flex">
                 <div className="md:pr-4 gap-1 flex">
-                    <button className="bg-transparent text-xs md:text-sm text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
+                    <button className="bg-transparent text-xs md:text-sm text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
                     onClick={() => window.location.href = "/model-creation"}>
                         Home
                     </button>
-                    <button className="bg-transparent text-xs md:text-sm text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
+                    <button className="bg-transparent text-xs md:text-sm text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
                     onClick={() => window.location.href = "/model-library"}>
                         Models
                     </button>
-                    <button className="bg-transparent text-xs md:text-sm  text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
+                    <button className="bg-transparent text-xs md:text-sm  text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
                     onClick={() => window.location.href = "/scene-library"}>
                         Scenes
                     </button>
-                    <button className="bg-transparent text-xs md:text-sm  text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
+                    <button className="bg-transparent text-xs md:text-sm  text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
                     onClick={() => window.location.href = "/model-creation"}>
                         Help
                     </button>

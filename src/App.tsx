@@ -3,6 +3,7 @@
 import "./App.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 
+import Home from "./app/(frontend)/HomePage.tsx";
 import SceneLibraryPage from "./app/(frontend)/SceneLibrary.tsx";
 import LoadSceneBuilder from "./app/Components/WebXRComponents/LoadSceneBuilder.tsx";
 import ModelLibraryPage from "./app/(frontend)/ModelLibrary.tsx";
@@ -19,6 +20,7 @@ export default function App() {
     <>
       <Router>
         <Routes>
+            <Route path="/Home" element={<Home />} />
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
             <Route path="/Load-Scene-Builder" element={<LoadSceneBuilder />} />
             <Route path="/Model-Library" element={<ModelLibraryPage />} />
@@ -28,7 +30,6 @@ export default function App() {
 
             <Route path="/DragAndDrop" element={<DragAndDrop />} />
             <Route path="/DynamicTabs" element={<DynamicTabs />} />
-            <Route path="/ImageSlider" element={<ImageSlider />} />
         </Routes>
       </Router>
     </>

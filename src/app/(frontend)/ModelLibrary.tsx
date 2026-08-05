@@ -3,7 +3,7 @@ import NavigationBar from "../Components/NavigationBar.tsx";
 import LibraryContainers from "../Components/LibraryContainers.tsx";
 import Footer from "../Components/Footer.tsx";
 
-import tempImage from '../assets/temp2.png'
+import tempImage from '../assets/TempImages/temp2.png'
 
 const tempData = [
     { name: "Model A", imageSrc: tempImage },
