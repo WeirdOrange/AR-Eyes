@@ -17,25 +17,25 @@ export default function ShortNavBar() {
             </div>
             <div className="gap-2 pl-2 pr-2 md:pr-4 flex">
                 <div className={isNavHover ? "flex": "hidden"}>
-                    <button className="bg-transparent text-xs md:text-xs text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/model-creation"}>
+                    <button className="bg-transparent text-xs md:text-xs text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
+                    onClick={() => window.location.href = "/Home"}>
                         Home
                     </button>
-                    <button className="bg-transparent text-xs md:text-xs text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/model-library"}>
+                    <button className="bg-transparent text-xs md:text-xs text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
+                    onClick={() => window.location.href = "/Model-Library"}>
                         Models
                     </button>
-                    <button className="bg-transparent text-xs md:text-xs  text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/scene-library"}>
+                    <button className="bg-transparent text-xs md:text-xs  text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
+                    onClick={() => window.location.href = "/Scene-Library"}>
                         Scenes
                     </button>
-                    <button className="bg-transparent text-xs md:text-xs  text-light-white rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/model-creation"}>
+                    <button className="bg-transparent text-xs md:text-xs  text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
+                    onClick={() => window.location.href = "/Model-Creation"}>
                         Help
                     </button>
                 </div>
                 <button className="bg-purple text-light-white px-2 rounded-full hover:bg-dark-purple"
-                    onClick={() => window.location.href = "/model-creation"}>
+                    onClick={() => window.location.href = "/Model-Creation"}>
                     <UserIcon className="h-6 w-6 m-0 p-0" />
                 </button>
             </div>

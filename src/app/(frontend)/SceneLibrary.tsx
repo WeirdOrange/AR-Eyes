@@ -2,7 +2,7 @@
 import NavigationBar from "../Components/NavigationBar.tsx";
 import LibraryContainers from "../Components/LibraryContainers"
 
-import tempImage from '../assets/tempImage.png'
+import tempImage from '../assets/TempImages/tempImage.png'
 
 export default function SceneLibraryPage() {
     return (
