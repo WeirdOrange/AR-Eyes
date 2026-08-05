@@ -13,7 +13,6 @@ import InputGallery from "./app/(frontend)/inputGallery.tsx";
 
 import DragAndDrop from "./app/Components/References/DragDrop.tsx";
 import DynamicTabs from "./app/Components/References/DynamicTabs.tsx";
-import ImageSlider from "./app/Components/ImageSlider.tsx";
 
 export default function App() {
   return (

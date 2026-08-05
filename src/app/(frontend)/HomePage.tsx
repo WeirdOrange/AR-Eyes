@@ -50,23 +50,23 @@ export default function Home() {
                     <div className="flex items-center text-light-white">
                     </div>
                     <button className="bg-transparent text-sm md:text-md text-light-white font-barlow rounded-md w-full py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/model-creation"}>
+                    onClick={() => window.location.href = "/Home"}>
                         Home
                     </button>
                     <button className="bg-transparent text-sm md:text-md text-light-white font-barlow rounded-md w-full py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/model-library"}>
+                    onClick={() => window.location.href = "/Model-Library"}>
                         Models
                     </button>
                     <button className="bg-transparent text-sm md:text-md  text-light-white font-barlow rounded-md w-full py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/scene-library"}>
+                    onClick={() => window.location.href = "/Scene-Library"}>
                         Scenes
                     </button>
                     <button className="bg-transparent text-sm md:text-md  text-light-white font-barlow rounded-md w-full py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/model-creation"}>
+                    onClick={() => window.location.href = "/Model-Creation"}>
                         Help
                     </button>
                     <button className="bg-purple text-light-white w-full py-2 rounded-full justify-items-center hover:bg-dark-purple"
-                        onClick={() => window.location.href = "/model-creation"}>
+                        onClick={() => window.location.href = "/Model-Creation"}>
                         <UserIcon className="h-6 w-6 m-0 p-0" />
                     </button>
                 </div>
