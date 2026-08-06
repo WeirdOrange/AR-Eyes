@@ -11,8 +11,7 @@ import ModelCreationPage from "./app/(frontend)/ModelCreation.tsx";
 import ConnectCameraPage from "./app/(frontend)/ConnectCamera.tsx";
 import InputGallery from "./app/(frontend)/inputGallery.tsx";
 
-import DragAndDrop from "./app/Components/References/DragDrop.tsx";
-import DynamicTabs from "./app/Components/References/DynamicTabs.tsx";
+import SceneBuilderLoader from "./app/Components/WebXRComponents/LoadSceneBuilder.tsx";
 
 export default function App() {
   return (
@@ -21,14 +20,13 @@ export default function App() {
         <Routes>
             <Route path="/Home" element={<Home />} />
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
-            <Route path="/Load-Scene-Builder" element={<LoadSceneBuilder />} />
+            <Route path="/Scene-Builder" element={<LoadSceneBuilder />} />
             <Route path="/Model-Library" element={<ModelLibraryPage />} />
             <Route path="/Model-Creation" element={<ModelCreationPage />} />
             <Route path="/Camera" element={<ConnectCameraPage />} />
             <Route path="/Input-Gallery" element={<InputGallery />} />
 
-            <Route path="/DragAndDrop" element={<DragAndDrop />} />
-            <Route path="/DynamicTabs" element={<DynamicTabs />} />
+            <Route path="/Test" element={<SceneBuilderLoader />} />
         </Routes>
       </Router>
     </>

@@ -1,5 +1,5 @@
 import { ActionManager, Color3, ExecuteCodeAction, Mesh, PointerDragBehavior, Vector3 } from "@babylonjs/core";
-import ShowObjectProperty from "../ObjectProperty.tsx"
+import ShowObjectProperty from "./ObjectProperty.tsx"
 
 const outlineColor = new Color3(223, 225, 225); // Red outline color
 const outlineWidth = 0.05;

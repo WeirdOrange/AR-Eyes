@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import { 
-  FlyCamera,
   Vector3,
   HemisphericLight, 
   MeshBuilder,
   Engine, Scene, 
   AbstractMesh,
+  UniversalCamera,
 } from "@babylonjs/core";
 import type { Nullable } from "@babylonjs/core/types";
-import { behaviorClick, behaviorDrag, behaviorDoubleClick } from "./InteractionBehaviors/SceneBehaviors";
+import { behaviorClick, behaviorDrag, behaviorDoubleClick } from "./SceneBehaviors";
 import ShowObjectProperty from "./ObjectProperty";
+import { setupCameraControls, CustomCameraKeyboard } from "./BBLCamera";
 
 export type objectProps = {
   itemID: string;
@@ -21,7 +22,7 @@ export type objectProps = {
   depth?: number;
 };
 
-export default function App() {
+export default function SceneBuilderLoader() {
   const reactCanvas = useRef(null);
   const sceneRef = useRef<Nullable<Scene>>(null);
 
@@ -64,7 +65,7 @@ export default function App() {
   const handleCloseProperties = () => {
     if (selectedMesh) {
       selectedMesh.renderOutline = false; // Turn off the outline
-      setSelectedMesh(null); // Clear the React state
+      setSelectedMesh(null);
     }
   };
 
@@ -78,9 +79,9 @@ export default function App() {
     // Store scene in ref for access in other functions
     sceneRef.current = scene;
 
-    const flyCamera = new FlyCamera("camera1", new Vector3(0, 5, -10), scene);
-    flyCamera.setTarget(Vector3.Zero());
-    flyCamera.attachControl(reactCanvas.current);
+    const universalCamera = new UniversalCamera("camera1", new Vector3(0, 5, -10), scene);
+    universalCamera.attachControl(reactCanvas.current);
+    setupCameraControls(universalCamera)
 
     const light = new HemisphericLight("light1", new Vector3(0, 1, 0), scene);
     light.intensity = 0.7;
@@ -102,23 +103,19 @@ export default function App() {
     <div className="relative z-2">
       <div className="w-20 m-4">
         <input 
-        type="text" 
-        inputMode='decimal'
+        type="text" inputMode='decimal'
         placeholder='e.g 0, 10, 12...' 
         value={widthValue}
         onChange={(e) => setWidthValue(e.target.value || "0.00")}
-        className='w-full rounded-lg border-2 border-blue-periwinkle bg-titan-white
-        text-text px-4 py-2 mb-4' />
+        className='w-full rounded-lg border-2 border-blue-periwinkle bg-titan-white text-text px-4 py-2 mb-4' />
         <input 
-        type="text" 
-        inputMode='decimal'
+        type="text" inputMode='decimal'
         pattern='[0-9]*?[.]?[0-9]+'
         step={"0.01"}
         placeholder='e.g 0, 10, 12...' 
         value={heightValue}
         onChange={(e) => setHeightValue(e.target.value || "0.00")}
-        className='w-full rounded-lg border-2 border-blue-periwinkle bg-titan-white
-        text-text px-4 py-2 mb-4' />
+        className='w-full rounded-lg border-2 border-blue-periwinkle bg-titan-white text-text px-4 py-2 mb-4' />
         <input 
         type="text" 
         inputMode='decimal'
@@ -127,8 +124,7 @@ export default function App() {
         placeholder='e.g 0, 10, 12...' 
         value={depthValue}
         onChange={(e) => setDepthValue(e.target.value || "0.00")}
-        className='w-full rounded-lg border-2 border-blue-periwinkle bg-titan-white
-        text-text px-4 py-2 mb-4' />
+        className='w-full rounded-lg border-2 border-blue-periwinkle bg-titan-white text-text px-4 py-2 mb-4' />
         
         <input type="button" 
         value="add" 

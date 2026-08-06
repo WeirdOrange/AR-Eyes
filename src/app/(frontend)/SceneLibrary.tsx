@@ -33,7 +33,8 @@ export default function SceneLibraryPage() {
                     </div>
 
                     <div className="pt-8 max-w-7xl grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                        <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" onClick={() => window.location.href = "/model-creation"}>
+                        <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" 
+                        onClick={() => window.location.href = "/Scene-Builder"}>
                             <div className="text-center text-dark-purple font-bold text-xl leading-tight">
                                 Create<br/>New
                             </div>
