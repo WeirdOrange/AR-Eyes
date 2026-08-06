@@ -1,18 +1,17 @@
 'use client'
 
 import { useEffect, useRef, useState } from "react";
-import { FlyCamera, ArcRotateCamera,
+import { 
+  FlyCamera,
   Vector3,
   HemisphericLight, 
-  MeshBuilder, Mesh, 
+  MeshBuilder,
   Engine, Scene, 
-  ActionManager,
-  ExecuteCodeAction,
-  PointerDragBehavior,
-  Color3,
-  AbstractMesh
+  AbstractMesh,
 } from "@babylonjs/core";
 import type { Nullable } from "@babylonjs/core/types";
+import { behaviorClick, behaviorDrag, behaviorDoubleClick } from "./InteractionBehaviors/SceneBehaviors";
+import ShowObjectProperty from "./ObjectProperty";
 
 export type objectProps = {
   itemID: string;
@@ -26,111 +25,16 @@ export default function App() {
   const reactCanvas = useRef(null);
   const sceneRef = useRef<Nullable<Scene>>(null);
 
-  const isRightMouseDown = useRef(false);
-  const lastMousePosition = useRef({ x: 0, y: 0 });
-  const orbitSpeed = 100;
-
   const value = "2.00";
   const [widthValue, setWidthValue] = useState(String(value));
   const [heightValue, setHeightValue] = useState(String(value));
   const [depthValue, setDepthValue] = useState(String(value));
   const [positionValue, setPositionValue] = useState(1);
 
-  const selectedObject = useRef<Nullable<Mesh>>(null);
-
   // List of Objects created in scene
   const [objectCount, setObjectCount] = useState(1);
-  const [allSceneObjects, setAllSceneObjects] = useState<Nullable<AbstractMesh>[]>([]);
+  const [selectedMesh, setSelectedMesh] = useState<Nullable<AbstractMesh>>(null);
   
-  const outlineColor = new Color3(1, 0, 0); // Red outline color
-  const outlineWidth = 0.05;
-
-  const applyOutlineEffect = (object: Mesh) => {
-    if (selectedObject.current && selectedObject.current.material) {
-      selectedObject.current.renderOutline = false;
-      selectedObject.current.material.alpha = 1;
-    }
-
-    object.renderOutline = true;
-    object.outlineColor = outlineColor;
-    object.outlineWidth = outlineWidth;
-    selectedObject.current = object;
-  }
-
-  // Setup click behavior for meshes
-  const behaviorClick = (object: Mesh) => {
-    object.actionManager = new ActionManager(object.getScene());
-    object.actionManager.registerAction(
-      new ExecuteCodeAction(ActionManager.OnPickTrigger, function () {
-        console.log("Mesh clicked:", object.name);
-        applyOutlineEffect(object);
-      })
-    );
-  };
-
-  const behaviorDrag = (object: Mesh) => {
-    const pointerDragBehavior = new PointerDragBehavior({ dragAxis: new Vector3(1, 0, 0) });
-    pointerDragBehavior.useObjectOrientationForDragging = false;
-    pointerDragBehavior.updateDragPlane = false;
-    pointerDragBehavior.validateDrag = (newPosition) => {
-      const oldAbsolutePosition = object.getAbsolutePosition().clone();
-      object.setAbsolutePosition(newPosition);
-      object.computeWorldMatrix(true);
-      const scene = object.getScene();
-      const stopDrag = (scene.meshes || []).some(stopper => {
-        if (stopper === object || stopper.name === 'ground') return false; // Skip self and ground
-        console.log(`Checking intersection between ${object.name} and ${stopper.name}`);
-        return (object.intersectsMesh(stopper, true))
-      });
-
-      object.setAbsolutePosition(oldAbsolutePosition);
-      object.computeWorldMatrix(true);
-      return !stopDrag;
-    }
-    object.addBehavior(pointerDragBehavior);
-
-    pointerDragBehavior.onDragStartObservable.add(() => {
-      console.log("Drag started on:", object.name);
-      applyOutlineEffect(object);
-    });
-    pointerDragBehavior.onDragEndObservable.add(() => {
-      console.log("Drag ended on:", object.name);
-      if (selectedObject.current && selectedObject.current.material) {
-        selectedObject.current.renderOutline = false;
-        selectedObject.current.material.alpha = 1;
-        selectedObject.current = null;
-      }
-    });
-  }
-
-  // Setup Basic Babylon Scene and Engine
-  useEffect(() => {
-    if (!reactCanvas.current) return;
-
-    const engine = new Engine(reactCanvas.current, true);
-    const scene = new Scene(engine);
-    // Store scene in ref for access in other functions
-    sceneRef.current = scene;
-
-    const flyCamera = new FlyCamera("camera1", new Vector3(0, 5, -10), scene);
-    flyCamera.setTarget(Vector3.Zero());
-    flyCamera.attachControl(reactCanvas.current);
-
-    const light = new HemisphericLight("light1", new Vector3(0, 1, 0), scene);
-    light.intensity = 0.7;
-
-    const ground = MeshBuilder.CreateGround("ground1", { width: 20, height: 20 }, scene);
-    ground.position.y = -0.5;
-
-    engine.runRenderLoop(() => {
-      scene.render();
-    });
-
-    return () => {
-      engine.dispose();
-    };
-  }, []);
-
   const handleAddObject = () => {
     if (sceneRef.current) {
       const newID = (objectCount + 1).toString();
@@ -148,14 +52,50 @@ export default function App() {
       setPositionValue(positionValue * 2);
       newObject.position.x = positionValue;
 
-      behaviorClick(newObject);
+      behaviorClick(newObject, () => setSelectedMesh(newObject));
       behaviorDrag(newObject);
+      behaviorDoubleClick(newObject);
 
-      setAllSceneObjects([...allSceneObjects, newObject]);
       setObjectCount(objectCount + 1);
       console.log(`Created Object: box-${newID}`, newObject);
     };
   };
+
+  const handleCloseProperties = () => {
+    if (selectedMesh) {
+      selectedMesh.renderOutline = false; // Turn off the outline
+      setSelectedMesh(null); // Clear the React state
+    }
+  };
+
+
+  // Setup Basic Babylon Scene and Engine
+  useEffect(() => {
+    if (!reactCanvas.current) return;
+
+    const engine = new Engine(reactCanvas.current, true);
+    const scene = new Scene(engine);
+    // Store scene in ref for access in other functions
+    sceneRef.current = scene;
+
+    const flyCamera = new FlyCamera("camera1", new Vector3(0, 5, -10), scene);
+    flyCamera.setTarget(Vector3.Zero());
+    flyCamera.attachControl(reactCanvas.current);
+
+    const light = new HemisphericLight("light1", new Vector3(0, 1, 0), scene);
+    light.intensity = 0.7;
+
+    const ground1 = MeshBuilder.CreateGround("ground1", { width: 20, height: 20 }, scene);
+    ground1.position.y = -0.5;
+
+    engine.runRenderLoop(() => {
+      scene.render();
+    });
+
+    return () => {
+      engine.dispose();
+    };
+  }, []);
 
   return (
     <>
@@ -198,9 +138,15 @@ export default function App() {
       </div>
     </div>
 
+    <ShowObjectProperty 
+      selectedMesh={selectedMesh} 
+      onClose={handleCloseProperties} 
+    />
+
     <div className="absolute top-0 left-0 z-0">
       <canvas ref={reactCanvas} className="w-svw h-svh" />
     </div>
+
     </>
   );
 };

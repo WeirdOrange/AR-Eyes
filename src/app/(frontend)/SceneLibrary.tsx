@@ -1,50 +1,58 @@
 'use client'
 import NavigationBar from "../Components/NavigationBar.tsx";
-import LibraryContainers from "../Components/LibraryContainers"
+import LibraryContainers from "../Components/LibraryContainers.tsx";
+import Footer from "../Components/Footer.tsx";
 
 import tempImage from '../assets/TempImages/tempImage.png'
 
+const tempData = [
+    { name: "Scene A", imageSrc: tempImage },
+    { name: "Scene B", imageSrc: tempImage },
+    { name: "Scene A", imageSrc: tempImage },
+    { name: "Scene B", imageSrc: tempImage },
+    { name: "Scene A", imageSrc: tempImage },
+    { name: "Scene B", imageSrc: tempImage },
+];
+
 export default function SceneLibraryPage() {
+
     return (
         <>
-        <div className="navigation flex w-full h-[6vh] bg-light-white text-white items-center justify-center">
-            <NavigationBar />
-        </div>
+        <NavigationBar />
+        <div className="bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
+            <div className="pt-4 pl-8 pr-8 pb-32 w-full h-full text-center">
+                <div className="w-full h-full text-left">
+                    <div className="flex items-center w-full">
+                        <h2 className="text-md p-4 pt-1 pb-1 font-barlow rounded-lg text-dark-black bg-light-gray font-medium">Your Scenes</h2>
+                        <h2 className="text-md p-4 pt-1 pb-1 font-barlow rounded-lg text-dark-gray font-light">Explore</h2>
+                    </div>
 
-        <div className="sceneLibraryContents flex-col  min-h-screen w-full flex">
-            <div className="RecentlyUsed flex flex-col items-start pl-24 pt-4 w-full h-[40%] bg-titan-white text-text">
-                <div>
-                    <h2 className="sticky top-0 left-0 text-l ml-4 mb-4 text-text">Recently Used Scenes</h2>
-                </div>
-                <div className="max-h-60">
-                    <div className="snap-x snap-proximity flex gap-4 max-h-full overflow-x-auto overflow-y-hidden">
-                        
-                        <div className="relative w-40 min-h-48 rounded-2xl bg-titan-white border-blue-periwinkle border-8 overflow-hidden">
-                            <div className="w-full h-full relative p-12 justify-center items-center flex" onClick={() => window.location.href = "/model-library"}>
-                                <p className='font-bold text-text'>Create New Model</p>
+                    <div className="pt-4 w-full h-full text-center">
+                        <h1 className="text-4xl font-bold font-barlow text-dark-black">Scene Creation</h1>
+                        <p className="text-xl text-dark-black">Create and manage your Augmented Reality scenes here.</p>
+                    </div>
+
+                    <div className="pt-8 max-w-7xl grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                        <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" onClick={() => window.location.href = "/model-creation"}>
+                            <div className="text-center text-dark-purple font-bold text-xl leading-tight">
+                                Create<br/>New
                             </div>
                         </div>
 
-                        <LibraryContainers name="Model A" imageSrc={tempImage} ref={"load-scene-builder"} />
-                        <LibraryContainers name="Model B" imageSrc={tempImage} ref={"model-b"} />
+                        {tempData.map((item, index) => (
+                            <>
+                            {/* {index < 4 && (
+                                <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
+                            )} */}
+                                <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
+                            </>
+                        ))}
+                        
                     </div>
                 </div>
             </div>
 
-            <div className="modelLists flex flex-col items-start pl-24 pt-4 grow-3 w-full bg-light-white text-gray-800">
-                <div>
-                    <h2 className="text-l font-regular ml-4 mb-4">All Models</h2>
-                </div>
-                <div>
-                    <div className="snap-x snap-proximity flex gap-4 overflow-x-auto">
-                        <LibraryContainers name="Model A" imageSrc={tempImage} ref={"load-scene-builder"} />
-                        <LibraryContainers name="Model B" imageSrc={tempImage} ref={"model-b"} />
-                        <LibraryContainers name="Model C" imageSrc={tempImage} ref={"model-c"} />
-                        <LibraryContainers name="Model D" imageSrc={tempImage} ref={"model-d"} />
-                        <LibraryContainers name="Model E" imageSrc={tempImage} ref={"model-e"} />
-                    </div>
-                </div>
-            </div>
+            <Footer />
         </div>
         </>
     )

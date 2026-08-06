@@ -39,7 +39,7 @@ export default function Home() {
     return (
         <div className="h-auto overflow-auto">
             <motion.header
-                className="fixed top-0 left-0 right-0 pt-4 z-100 backdrop-blur-lg bg-moody-blue-partial-transparent-bg"
+                className="fixed top-0 left-0 right-0 pt-4 z-100 backdrop-blur-md"
                 animate={{
                     y: hidden ? -140 : 0,
                     opacity: hidden ? 0 : 1,

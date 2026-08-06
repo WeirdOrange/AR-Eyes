@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@babylonjs/core": "^9.1.0",
+    "@babylonjs/gui": "^9.4.1",
     "@babylonjs/loaders": "^9.1.0",
     "@eslint/js": "^9.39.4",
     "@tailwindcss/vite": "^4.2.2",
