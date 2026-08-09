@@ -1,4 +1,14 @@
-import { ActionManager, Color3, ExecuteCodeAction, Mesh, PointerDragBehavior, Vector3 } from "@babylonjs/core";
+import { ActionManager, 
+    Color3, 
+    ExecuteCodeAction, 
+    Mesh, 
+    PointerDragBehavior, 
+    Vector3,
+    Scene,
+    PointerEventTypes,
+    PointerInfo,
+    AbstractMesh
+ } from "@babylonjs/core";
 import ShowObjectProperty from "./ObjectProperty.tsx"
 
 const outlineColor = new Color3(223, 225, 225); // Red outline color
@@ -26,7 +36,7 @@ export const behaviorClick = (object: Mesh, onSelect: (mesh: Mesh) => void) => {
             // assigned a one time effect on click, can be changed to toggle if needed
             // console.log("Mesh clicked:", object.name);
             applyOutlineEffect(object);
-            onSelect(object); // Call React on updated state
+            onSelect(object);
         })
     );
 };
@@ -78,3 +88,79 @@ export const behaviorDoubleClick = (object: Mesh) => {
         })
     );
 };
+
+export class SceneBuilderInput {
+    private _scene: Scene;
+    private _observer: any;
+    private _selectedMesh: AbstractMesh | null = null;
+
+    constructor (scene: Scene) {
+        this._scene = scene;
+    }
+
+    public attachControl(): void {
+        this._observer = this._scene.onPointerObservable.add((PointerInfo) => {
+            // Handler for Each Actions Observed
+            switch (PointerInfo.type) {
+                case PointerEventTypes.POINTERDOWN:
+                    this._handlePointerDown(PointerInfo);
+                    break;
+                case PointerEventTypes.POINTERMOVE:
+                    this._handlePointerMove(PointerInfo);
+                    break;
+                case PointerEventTypes.POINTERUP:
+                    this._handlePointerUp(PointerInfo);
+                    break;
+            }
+        });
+    }
+
+    public detachControl(): void {
+        if (this._observer) {
+            this._scene.onPointerObservable.remove(this._observer);
+        }
+    }
+
+    private _selectMesh(mesh: AbstractMesh): void {
+        this._clearSelection();
+        this._selectedMesh = mesh;
+
+        this._selectedMesh.renderOutline = true;
+        this._selectedMesh.outlineColor = outlineColor;
+        this._selectedMesh.outlineWidth = 0.05;
+    }
+
+    private _clearSelection(): void {
+        if (this._selectedMesh) {
+            this._selectedMesh.renderOutline = false;
+            this._selectedMesh = null;
+        }
+    }
+
+    private _handlePointerDown(pointerInfo: PointerInfo): void {
+        const event = pointerInfo.event as PointerEvent;
+
+        if (event.button !== 0) return; // Reject everything that are not Left-Clicks
+
+        const pickInfo = pointerInfo.pickInfo; // Fetch 3D data of where cursor is pointing
+        
+        if (pickInfo && pickInfo.hit && pickInfo.pickedMesh) { // Check if internal raycast hits a mesh
+            const mesh = pickInfo.pickedMesh;
+            if (mesh.name === "ground") {
+                this._clearSelection();
+                return;
+            }
+            this._selectMesh(mesh);
+        } else {
+            this._clearSelection()
+        }
+    }
+
+    private _handlePointerUp(pointerInfo: PointerInfo): void {
+        // Handle Drop Logics
+    }
+
+    private _handlePointerMove(pointerInfo: PointerInfo): void {
+        // Handle Move Logics
+    }
+}

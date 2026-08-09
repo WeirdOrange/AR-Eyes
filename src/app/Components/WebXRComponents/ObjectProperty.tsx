@@ -1,5 +1,4 @@
 // ShowObjectProperty.tsx
-"use client";
 
 import { Mesh } from "@babylonjs/core";
 
@@ -13,7 +12,7 @@ export default function ShowObjectProperty({ mesh, onClose }: PropertyBoxProps) 
   if (!mesh) return null;
 
   return (
-    <div className="absolute top-4 right-4 z-50 bg-white p-4 rounded-lg shadow-lg min-w-64 text-black border-2 border-gray-200">
+    <div className="absolute top-4 right-4 z-100 bg-white p-4 rounded-lg shadow-lg min-w-64 text-black border-2 border-gray-200">
       <div className="flex justify-between items-center mb-4 border-b pb-2">
         <h2 className="text-xl font-bold">Properties</h2>
         <button onClick={onClose} className="text-red-500 hover:text-red-700 font-bold px-2">

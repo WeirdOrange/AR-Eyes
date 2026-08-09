@@ -8,11 +8,12 @@ import {
   Engine, Scene, 
   AbstractMesh,
   UniversalCamera,
+  GizmoManager,
 } from "@babylonjs/core";
 import type { Nullable } from "@babylonjs/core/types";
-import { behaviorClick, behaviorDrag, behaviorDoubleClick } from "./SceneBehaviors";
+import { behaviorClick, behaviorDrag, behaviorDoubleClick, SceneBuilderInput } from "./SceneBehaviors";
 import ShowObjectProperty from "./ObjectProperty";
-import { setupCameraControls, CustomCameraKeyboard } from "./BBLCamera";
+import { setupCameraControls } from "./BBLCamera";
 
 export type objectProps = {
   itemID: string;
@@ -26,6 +27,7 @@ export default function SceneBuilderLoader() {
   const reactCanvas = useRef(null);
   const sceneRef = useRef<Nullable<Scene>>(null);
 
+  // Temp Mesh Settings
   const value = "2.00";
   const [widthValue, setWidthValue] = useState(String(value));
   const [heightValue, setHeightValue] = useState(String(value));
@@ -53,20 +55,9 @@ export default function SceneBuilderLoader() {
       setPositionValue(positionValue * 2);
       newObject.position.x = positionValue;
 
-      behaviorClick(newObject, () => setSelectedMesh(newObject));
-      behaviorDrag(newObject);
-      behaviorDoubleClick(newObject);
-
       setObjectCount(objectCount + 1);
       console.log(`Created Object: box-${newID}`, newObject);
     };
-  };
-
-  const handleCloseProperties = () => {
-    if (selectedMesh) {
-      selectedMesh.renderOutline = false; // Turn off the outline
-      setSelectedMesh(null);
-    }
   };
 
 
@@ -78,6 +69,8 @@ export default function SceneBuilderLoader() {
     const scene = new Scene(engine);
     // Store scene in ref for access in other functions
     sceneRef.current = scene;
+    const inputManager = new SceneBuilderInput(scene);
+    inputManager.attachControl();
 
     const universalCamera = new UniversalCamera("camera1", new Vector3(0, 5, -10), scene);
     universalCamera.attachControl(reactCanvas.current);
@@ -86,8 +79,12 @@ export default function SceneBuilderLoader() {
     const light = new HemisphericLight("light1", new Vector3(0, 1, 0), scene);
     light.intensity = 0.7;
 
-    const ground1 = MeshBuilder.CreateGround("ground1", { width: 20, height: 20 }, scene);
+    const ground1 = MeshBuilder.CreateGround("ground", { width: 20, height: 20 }, scene);
     ground1.position.y = -0.5;
+
+    scene.onDisposeObservable.add(() => {
+      inputManager.detachControl();
+    });
 
     engine.runRenderLoop(() => {
       scene.render();
@@ -134,12 +131,36 @@ export default function SceneBuilderLoader() {
       </div>
     </div>
 
-    <ShowObjectProperty 
-      selectedMesh={selectedMesh} 
-      onClose={handleCloseProperties} 
-    />
+    <div className="absolute top-4 right-4 z-100 bg-white p-4 rounded-lg shadow-lg min-w-64 text-black border-2 border-gray-200">
+      <div className="flex justify-between items-center mb-4 border-b pb-2">
+        <h2 className="text-xl font-bold">Properties</h2>
+        <button className="text-red-500 hover:text-red-700 font-bold px-2">
+          X
+        </button>
+      </div>
 
+      {selectedMesh && (
+        <div className="flex flex-col gap-2 text-sm">
+          <p><span className="font-semibold text-gray-600">Name:</span> {selectedMesh.name}</p>
+          <p><span className="font-semibold text-gray-600">Pos X:</span> {selectedMesh.position.x.toFixed(2)}</p>
+          <p><span className="font-semibold text-gray-600">Pos Y:</span> {selectedMesh.position.y.toFixed(2)}</p>
+          <p><span className="font-semibold text-gray-600">Pos Z:</span> {selectedMesh.position.z.toFixed(2)}</p>
+        </div>
+      )}
+    </div>
+    
     <div className="absolute top-0 left-0 z-0">
+      
+      {/* {selectedMesh && (
+        <>
+        hello?
+          <div className="w-120 h-60 absolute z-100"> pen pineapple apple pen</div>
+          <ShowObjectProperty 
+            selectedMesh={selectedMesh} 
+            onClose={handleCloseProperties} 
+          /> 
+        </>
+      )} */}
       <canvas ref={reactCanvas} className="w-svw h-svh" />
     </div>
 
