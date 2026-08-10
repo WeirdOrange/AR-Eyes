@@ -9,6 +9,7 @@ import {
   AbstractMesh,
   UniversalCamera,
   GizmoManager,
+  ArcRotateCamera,
 } from "@babylonjs/core";
 import type { Nullable } from "@babylonjs/core/types";
 import { behaviorClick, behaviorDrag, behaviorDoubleClick, SceneBuilderInput } from "./SceneBehaviors";
@@ -71,8 +72,9 @@ export default function SceneBuilderLoader() {
     sceneRef.current = scene;
     const inputManager = new SceneBuilderInput(scene);
     inputManager.attachControl();
+    setSelectedMesh(inputManager._selectedMesh)
 
-    const universalCamera = new UniversalCamera("camera1", new Vector3(0, 5, -10), scene);
+    const universalCamera = new UniversalCamera("camera", new Vector3(0, 5, -10), scene);
     universalCamera.attachControl(reactCanvas.current);
     setupCameraControls(universalCamera)
 

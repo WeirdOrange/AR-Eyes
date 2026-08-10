@@ -89,10 +89,20 @@ export const behaviorDoubleClick = (object: Mesh) => {
     );
 };
 
+export function delay (time: number) {
+    return new Promise(resolve => setTimeout(resolve,time));
+}
+
 export class SceneBuilderInput {
     private _scene: Scene;
     private _observer: any;
-    private _selectedMesh: AbstractMesh | null = null;
+    public _selectedMesh: AbstractMesh | null = null;
+
+    // Drag State Usage
+    private _holdTimer: number = 0;
+    private isDragging: boolean = false;
+    private _pendingMesh: AbstractMesh | null = null;
+    private readonly HOLD_DELAY_MS = 500;
 
     constructor (scene: Scene) {
         this._scene = scene;
@@ -103,13 +113,26 @@ export class SceneBuilderInput {
             // Handler for Each Actions Observed
             switch (PointerInfo.type) {
                 case PointerEventTypes.POINTERDOWN:
-                    this._handlePointerDown(PointerInfo);
-                    break;
-                case PointerEventTypes.POINTERMOVE:
-                    this._handlePointerMove(PointerInfo);
+                    this._handlePointerSelect(PointerInfo);
+                    // TODO: Set Move / Drag Mesh
                     break;
                 case PointerEventTypes.POINTERUP:
                     this._handlePointerUp(PointerInfo);
+                    break;
+                case PointerEventTypes.POINTERPICK:
+                    // TODO: Show Quick Tabs
+                    // TODO: Show Properties Tab
+                    break;
+                case PointerEventTypes.POINTERTAP:
+                    this._handlePointerSelect(PointerInfo);
+                    // TODO: Select Mesh
+                    break;
+                case PointerEventTypes.POINTERDOUBLETAP:
+                    // TODO: Show Utilities / Additional Tabs (Comeback after MVP)
+                    break;
+                case PointerEventTypes.POINTERWHEEL:
+                    // TODO: If Selected Mesh, Resize Item, Rotate Axis, etc
+                    // TODO: Probably not needed
                     break;
             }
         });
@@ -121,13 +144,15 @@ export class SceneBuilderInput {
         }
     }
 
-    private _selectMesh(mesh: AbstractMesh): void {
+    private _selectMesh(mesh: AbstractMesh) {
         this._clearSelection();
         this._selectedMesh = mesh;
 
         this._selectedMesh.renderOutline = true;
         this._selectedMesh.outlineColor = outlineColor;
         this._selectedMesh.outlineWidth = 0.05;
+
+        return mesh;
     }
 
     private _clearSelection(): void {
@@ -137,7 +162,7 @@ export class SceneBuilderInput {
         }
     }
 
-    private _handlePointerDown(pointerInfo: PointerInfo): void {
+    private _handlePointerSelect(pointerInfo: PointerInfo): void {
         const event = pointerInfo.event as PointerEvent;
 
         if (event.button !== 0) return; // Reject everything that are not Left-Clicks
@@ -150,6 +175,13 @@ export class SceneBuilderInput {
                 this._clearSelection();
                 return;
             }
+            this._pendingMesh = mesh;
+            this.isDragging = false;
+            this._holdTimer = window.setTimeout(() => {
+                this.isDragging = true;
+                this._handlePointerDrag(pointerInfo);
+            }, this.HOLD_DELAY_MS)
+            
             this._selectMesh(mesh);
         } else {
             this._clearSelection()
@@ -158,9 +190,36 @@ export class SceneBuilderInput {
 
     private _handlePointerUp(pointerInfo: PointerInfo): void {
         // Handle Drop Logics
+        if (this._holdTimer !== null) {
+            window.clearTimeout(this._holdTimer);
+            this._holdTimer = 0;
+        }
+
+        if (this.isDragging == true) {
+            // this._pendingMesh.position.y -= 0.5;
+        }
+
+        this.isDragging = false;
+        this._pendingMesh = null;
+        console.log("Is Dragging: ",this.isDragging, " Selected Mesh: ", this._selectedMesh)
     }
 
-    private _handlePointerMove(pointerInfo: PointerInfo): void {
+    private _handlePointerDrag(pointerInfo: PointerInfo): void {
         // Handle Move Logics
+        console.log("Is Dragging: ",this.isDragging, " Selected Mesh: ", this._selectedMesh)
+
+        if (this.isDragging && this._pendingMesh) {
+            const pickInfo = this._scene.pick(
+                this._scene.pointerX,
+                this._scene.pointerY,
+                (mesh) => mesh.name === "ground"
+            )
+            
+            if (pickInfo.hit && pickInfo.pickedPoint) {
+                this._pendingMesh.position.y += 0.5;
+                this._pendingMesh.position.x = pickInfo.pickedPoint.x;
+                this._pendingMesh.position.z = pickInfo.pickedPoint.z;
+            }
+        } else return;
     }
 }
