@@ -10,6 +10,7 @@ import {
   UniversalCamera,
   GizmoManager,
   ArcRotateCamera,
+  PointerDragBehavior,
 } from "@babylonjs/core";
 import type { Nullable } from "@babylonjs/core/types";
 import { behaviorClick, behaviorDrag, behaviorDoubleClick, SceneBuilderInput } from "./SceneBehaviors";
@@ -55,6 +56,12 @@ export default function SceneBuilderLoader() {
 
       setPositionValue(positionValue * 2);
       newObject.position.x = positionValue;
+      newObject.position.y = 1;
+
+      const pointerDragBehavior = new PointerDragBehavior({
+          dragPlaneNormal: new Vector3(0,1,0)
+      })
+      newObject.addBehavior(pointerDragBehavior)
 
       setObjectCount(objectCount + 1);
       console.log(`Created Object: box-${newID}`, newObject);
@@ -82,7 +89,18 @@ export default function SceneBuilderLoader() {
     light.intensity = 0.7;
 
     const ground1 = MeshBuilder.CreateGround("ground", { width: 20, height: 20 }, scene);
-    ground1.position.y = -0.5;
+    ground1.position.y = -0;
+
+
+    // Scene Settings
+    const resizeObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.target === reactCanvas.current) {
+          engine.resize();
+        }
+      }
+    })
+    resizeObserver.observe(reactCanvas.current);
 
     scene.onDisposeObservable.add(() => {
       inputManager.detachControl();
@@ -93,6 +111,7 @@ export default function SceneBuilderLoader() {
     });
 
     return () => {
+      resizeObserver.disconnect();
       engine.dispose();
     };
   }, []);
@@ -151,7 +170,7 @@ export default function SceneBuilderLoader() {
       )}
     </div>
     
-    <div className="absolute top-0 left-0 z-0">
+    <div className="absolute top-0 left-0 z-0 w-full h-full">
       
       {/* {selectedMesh && (
         <>
@@ -163,7 +182,7 @@ export default function SceneBuilderLoader() {
           /> 
         </>
       )} */}
-      <canvas ref={reactCanvas} className="w-svw h-svh" />
+      <canvas ref={reactCanvas} className="w-full h-full block" />
     </div>
 
     </>
