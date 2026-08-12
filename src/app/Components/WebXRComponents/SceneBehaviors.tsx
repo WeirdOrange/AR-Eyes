@@ -20,7 +20,8 @@ export function delay (time: number) {
 export class SceneBuilderInput {
     private _scene: Scene;
     private _observer: any;
-    public _selectedMesh: AbstractMesh | null = null;
+    private _selectedMesh: AbstractMesh | null = null;
+    public _onMeshSelected?: (mesh:AbstractMesh | null) => void;
 
     // Drag State Usage
     private _holdTimer: number = 0;
@@ -37,7 +38,6 @@ export class SceneBuilderInput {
             switch (PointerInfo.type) {
                 case PointerEventTypes.POINTERDOWN:
                     this._handlePointerSelect(PointerInfo);
-                    // TODO: Set Move / Drag Mesh
                     break;
                 case PointerEventTypes.POINTERUP:
                     this._handlePointerUp(PointerInfo);
@@ -75,14 +75,24 @@ export class SceneBuilderInput {
         this._selectedMesh.outlineColor = outlineColor;
         this._selectedMesh.outlineWidth = 0.05;
 
-        return mesh;
+        if (this._onMeshSelected) {
+            this._onMeshSelected(mesh);
+        }
     }
 
     private _clearSelection(): void {
         if (this._selectedMesh) {
             this._selectedMesh.renderOutline = false;
             this._selectedMesh = null;
+
+            if (this._onMeshSelected) {
+                this._onMeshSelected(null)
+            }
         }
+    }
+
+    public get selectedMesh(): AbstractMesh | null {
+        return this._selectedMesh;
     }
 
     private _handlePointerSelect(pointerInfo: PointerInfo): void {
@@ -94,7 +104,7 @@ export class SceneBuilderInput {
         
         if (pickInfo && pickInfo.hit && pickInfo.pickedMesh) { // Check if internal raycast hits a mesh
             const mesh = pickInfo.pickedMesh;
-            if (mesh.name === "ground") {
+            if (mesh.name === "plane") {
                 this._clearSelection();
                 return;
             }            
@@ -111,13 +121,8 @@ export class SceneBuilderInput {
             this._holdTimer = 0;
         }
 
-        if (this.isDragging == true) {
-            // this._pendingMesh.position.y -= 0.5;
-        }
-
         this.isDragging = false;
         this._pendingMesh = null;
-        // console.log("Is Dragging: ",this.isDragging, " Selected Mesh: ", this._selectedMesh)
     }
 
 }
