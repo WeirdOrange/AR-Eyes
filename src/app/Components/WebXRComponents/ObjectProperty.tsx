@@ -1,31 +1,102 @@
-// ShowObjectProperty.tsx
-
-import { Mesh } from "@babylonjs/core";
+import { useEffect, useRef } from "react";
+import { useEditorStore } from "./SceneStore";
+import { SceneManager } from "./SceneManager";
 
 type PropertyBoxProps = {
-  mesh: Mesh | null;
-  onClose: () => void;
+  manager: SceneManager | null;
 };
 
-export default function ShowObjectProperty({ mesh, onClose }: PropertyBoxProps) {
+export default function ShowObjectProperty({ manager }: PropertyBoxProps) {
   // If no mesh is selected, don't render the box at all
-  if (!mesh) return null;
+  const selectedMeshId = useEditorStore((state) => state.selectedMeshId)
+
+  const xRef = useRef<HTMLInputElement>(null);
+  const yRef = useRef<HTMLInputElement>(null);
+  const zRef = useRef<HTMLInputElement>(null);
+
+  const handlePositionChange = (axis: "x" | "y" | "z", value: string) => {
+    if (!manager || !selectedMeshId) return;
+
+    const selectedMesh = manager.scene.getMeshById(selectedMeshId)
+    const parsedValue = parseFloat(value);
+    if (!isNaN(parsedValue) && selectedMesh) {
+      selectedMesh.position[axis] = parsedValue;
+    }
+  };
+
+
+  useEffect(() => {
+    if (!manager || !selectedMeshId) return;
+    const selectedMesh = manager.scene.getMeshById(selectedMeshId);
+    if (!selectedMesh) return;
+
+    let animationFrameId: number;
+
+    const updateUI = () => {
+      if (xRef.current && yRef.current && zRef.current) {
+        if (document.activeElement !== xRef.current) {
+          xRef.current.value = selectedMesh.position.x.toFixed(2);
+        }
+        if (document.activeElement !== yRef.current) {
+          yRef.current.value = selectedMesh.position.y.toFixed(2);
+        }
+        if (document.activeElement !== zRef.current) {
+          zRef.current.value = selectedMesh.position.z.toFixed(2);
+        }
+      }
+
+      // Request next frame
+      animationFrameId = requestAnimationFrame(updateUI);
+    }
+
+    updateUI();
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+    }
+  },[manager, selectedMeshId]);
+
 
   return (
-    <div className="absolute top-4 right-4 z-100 bg-white p-4 rounded-lg shadow-lg min-w-64 text-black border-2 border-gray-200">
-      <div className="flex justify-between items-center mb-4 border-b pb-2">
-        <h2 className="text-xl font-bold">Properties</h2>
-        <button onClick={onClose} className="text-red-500 hover:text-red-700 font-bold px-2">
-          X
+    <>
+    {selectedMeshId && (
+    <div className="absolute z-100 w-1/6 h-[96%] right-4 top-4 bg-dark-gray overflow-hidden">
+      <div className="flex flex-col gap-2 text-sm">
+        <h2>Properties</h2>
+        <h3 className="text-xs font-barlow">{selectedMeshId}</h3>
+
+        <label>
+          X: 
+          <input 
+            type="number" 
+            ref={xRef} 
+            onChange={(e) => handlePositionChange("x", e.target.value)} 
+          />
+        </label>
+        <label>
+          Y: 
+          <input 
+            type="number" 
+            ref={yRef} 
+            onChange={(e) => handlePositionChange("y", e.target.value)} 
+          />
+        </label>
+        <label>
+          Z: 
+          <input 
+            type="number" 
+            ref={zRef} 
+            onChange={(e) => handlePositionChange("z", e.target.value)} 
+          />
+        </label>
+        <button 
+            onClick={() => manager?.deleteSelectedMesh()}
+            style={{ color: "red" }}
+          >
+            Delete Mesh
         </button>
       </div>
-      
-      <div className="flex flex-col gap-2 text-sm">
-        <p><span className="font-semibold text-gray-600">Name:</span> {mesh.name}</p>
-        <p><span className="font-semibold text-gray-600">Pos X:</span> {mesh.position.x.toFixed(2)}</p>
-        <p><span className="font-semibold text-gray-600">Pos Y:</span> {mesh.position.y.toFixed(2)}</p>
-        <p><span className="font-semibold text-gray-600">Pos Z:</span> {mesh.position.z.toFixed(2)}</p>
-      </div>
     </div>
+    )}
+    </>
   );
 }

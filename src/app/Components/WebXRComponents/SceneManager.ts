@@ -23,7 +23,7 @@ export class SceneManager {
 
         this.inputManager = new SceneBuilderInput(this.scene);
         this.inputManager._onMeshSelected = (mesh) => {
-            useEditorStore.getState().setSelectedMesh(mesh ? mesh : null);
+            useEditorStore.getState().setSelectedMeshId(mesh ? mesh.id : null);
         }
         this.inputManager.attachControl();
 
@@ -80,12 +80,12 @@ export class SceneManager {
     }
 
     public deleteSelectedMesh(): void {
-        const selectedId = useEditorStore.getState().selectedMesh;
+        const selectedId = useEditorStore.getState().selectedMeshId;
         if (selectedId) {
-            const mesh = this.scene.getMeshById(selectedId.id);
+            const mesh = this.scene.getMeshById(selectedId);
             if (mesh) {
                 mesh.dispose();
-                useEditorStore.getState().setSelectedMesh(null);
+                useEditorStore.getState().setSelectedMeshId(null);
             }
         }
     }
