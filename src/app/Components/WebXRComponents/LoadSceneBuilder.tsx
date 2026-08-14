@@ -1,8 +1,13 @@
+/* eslint-disable react-hooks/refs */
 'use client'
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Vector3 } from "@babylonjs/core";
+
 import { SceneManager } from "./SceneManager.ts";
-import { useEditorStore } from "./SceneStore.ts";
+import { AddMeshObjCommand } from "./Command.ts";
+import { UseHistoryStore } from "./SceneStore";
+
 import ShowObjectProperty from "./ObjectProperty.tsx";
 
 export type objectProps = {
@@ -17,7 +22,6 @@ export default function BabylonScene() {
   const reactCanvas = useRef(null);
   const managerRef = useRef<SceneManager|null>(null);
 
-  const selectedId = useEditorStore((state) => state.selectedMeshId);
 
   // Setup Basic Babylon Scene and Engine
   useEffect(() => {
@@ -34,14 +38,51 @@ export default function BabylonScene() {
     };
   }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
 
+  const undoCommand = UseHistoryStore((state) => state.undo);
+  const redoCommand = UseHistoryStore((state) => state.redo);
+
+  const executeCommand = UseHistoryStore((state) => state.executeCommand);
+  const [counter,setCounter] = useState<number>(0);
+  const handleAdd = () => {
+    if (!managerRef.current) return;
+    
+    setCounter(counter+1);
+    const addMesh = new AddMeshObjCommand(`box-${counter}`,"box", new Vector3(0,1,0), {size: 2})
+
+    executeCommand(addMesh, managerRef.current)
+  }
+
+
   return (
     <>
     <div className="relative z-2">
       <div className="w-20 m-4">
         <input type="button" 
         value="add" 
-        onClick={() => managerRef.current?.addCube()}
+        onClick={() => handleAdd()}
         className='w-full rounded-lg bg-green-500
+        text-light-white px-4 py-2 mb-4' />
+      </div>
+      <div className="w-20 m-4">
+        <input type="button" 
+        value="Undo" 
+        onClick={() => {
+          undoCommand(managerRef.current);
+          console.log("Undo List: ", [undoCommand]);
+          console.log("Redo List: ", [redoCommand]);
+        }}
+        className='w-full rounded-lg bg-blue-500
+        text-light-white px-4 py-2 mb-4' />
+      </div>
+      <div className="w-20 m-4">
+        <input type="button" 
+        value="Redo" 
+        onClick={() => {
+          redoCommand(managerRef.current);
+          console.log("Undo List: ", [undoCommand]);
+          console.log("Redo List: ", [redoCommand]);
+        }}
+        className='w-full rounded-lg bg-purple-500
         text-light-white px-4 py-2 mb-4' />
       </div>
     </div>

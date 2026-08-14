@@ -3,7 +3,6 @@ import {
     HemisphericLight, UniversalCamera, 
     Vector3, Color3,
     MeshBuilder, StandardMaterial,
-    PointerDragBehavior
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
 
@@ -70,23 +69,4 @@ export class SceneManager {
         this.engine.dispose();
     }
 
-    public addCube(): void {
-        const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
-        box.position.y = 1;
-        const pointerDragBehavior = new PointerDragBehavior ({
-            dragPlaneNormal: new Vector3(0,1,0)
-        })
-        box.addBehavior(pointerDragBehavior)
-    }
-
-    public deleteSelectedMesh(): void {
-        const selectedId = useEditorStore.getState().selectedMeshId;
-        if (selectedId) {
-            const mesh = this.scene.getMeshById(selectedId);
-            if (mesh) {
-                mesh.dispose();
-                useEditorStore.getState().setSelectedMeshId(null);
-            }
-        }
-    }
 }

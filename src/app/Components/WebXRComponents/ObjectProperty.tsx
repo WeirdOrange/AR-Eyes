@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
-import { useEditorStore } from "./SceneStore";
+import { useEditorStore, UseHistoryStore } from "./SceneStore";
 import { SceneManager } from "./SceneManager";
+import { RemoveMeshObjCommand } from "./Command";
 
 type PropertyBoxProps = {
   manager: SceneManager | null;
@@ -23,6 +24,15 @@ export default function ShowObjectProperty({ manager }: PropertyBoxProps) {
       selectedMesh.position[axis] = parsedValue;
     }
   };
+
+  const executeCommand = UseHistoryStore((state) => state.executeCommand);
+  const handleDeleteMesh = () => {
+    if (selectedMeshId && manager) {
+      const delMesh = new RemoveMeshObjCommand(selectedMeshId)
+  
+      executeCommand(delMesh, manager)
+    }
+  }
 
 
   useEffect(() => {
@@ -89,8 +99,8 @@ export default function ShowObjectProperty({ manager }: PropertyBoxProps) {
           />
         </label>
         <button 
-            onClick={() => manager?.deleteSelectedMesh()}
-            style={{ color: "red" }}
+            onClick={() => handleDeleteMesh()}
+            className="bg-red-400 m-4 h-12 hover:bg-red-800"
           >
             Delete Mesh
         </button>

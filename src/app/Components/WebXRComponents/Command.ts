@@ -1,0 +1,95 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { 
+    MeshBuilder, 
+    PointerDragBehavior, 
+    Vector3 
+} from "@babylonjs/core";
+import { SceneManager } from "./SceneManager";
+import { useEditorStore } from "./SceneStore";
+
+export interface InputCommand {
+    // UNDO AND EXECUTE ACTIONS THROUGH COMMANDS
+    execute(manager:SceneManager): void;
+    undo(manager:SceneManager): void;
+}
+
+
+// Command for Removing existing Mesh Object
+export class RemoveMeshObjCommand implements InputCommand {
+    protected meshId: string;
+    private wasSelected: boolean = false;
+    // public name: string;
+
+    constructor (meshId: string){
+        this.meshId = meshId;
+        // this.name = `Removed ${this.meshId}`;
+    }
+
+    execute(manager: SceneManager): void {
+        const mesh = manager.scene.getMeshById(this.meshId);
+        if (mesh) {
+            mesh.setEnabled(false); // Hide and Disable Interactions
+
+            const currentSelection = useEditorStore.getState().selectedMeshId;
+            if (currentSelection === this.meshId) {
+                this.wasSelected = true;
+                useEditorStore.getState().setSelectedMeshId(null);
+            }
+        }
+        console.log("Deleted Mesh ", this.meshId);
+    }
+    
+    undo(manager: SceneManager): void {
+        const mesh = manager.scene.getMeshById(this.meshId);
+        // this.name = `Undo Delete ${this.meshId}`;
+        if (mesh) {
+            mesh.setEnabled(true);
+            
+            if (this.wasSelected) { // Reselect after undo if it was previously selected
+                useEditorStore.getState().setSelectedMeshId(this.meshId);
+            }
+        }
+        console.log("Undo Deleted Mesh");
+    }
+}
+
+// Command for Adding new Mesh Object
+export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputCommand {
+    private type: string;
+    private spawnPosition: Vector3;
+    private options: any;
+    // public name: string;
+
+    constructor ( meshId:string, type: string, spawnPosition: Vector3, options: any){
+        super(meshId);
+        this.type = type;
+        this.spawnPosition = spawnPosition;
+        this.options = options;
+        // this.name = `Added ${this.meshId}`;
+    }
+
+    execute(manager: SceneManager): void {
+        const mesh = manager.scene.getMeshById(this.meshId);
+        if (mesh) {
+            super.undo(manager);
+        } else {
+            switch (this.type){
+                case "box": {
+                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
+                    const box = MeshBuilder.CreateBox(this.meshId, this.options, manager.scene);
+                    box.position = this.spawnPosition;
+                    const pointerDragBehavior = new PointerDragBehavior ({
+                        dragPlaneNormal: new Vector3(0,1,0)
+                    });
+                    box.addBehavior(pointerDragBehavior);
+                    console.log("Added Mesh ", this.meshId);
+                    break;
+                }
+            }
+        }
+    }
+    
+    undo(manager: SceneManager): void {
+        super.execute(manager);
+    }
+}
