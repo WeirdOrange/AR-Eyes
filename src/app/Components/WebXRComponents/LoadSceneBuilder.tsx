@@ -9,6 +9,7 @@ import { AddMeshObjCommand } from "./Command.ts";
 import { UseHistoryStore } from "./SceneStore";
 
 import ShowObjectProperty from "./ObjectProperty.tsx";
+import { Sidebar } from "../SceneSidebar.tsx";
 
 export type objectProps = {
   itemID: string;
@@ -55,35 +56,38 @@ export default function BabylonScene() {
 
   return (
     <>
-    <div className="relative z-2">
-      <div className="w-20 m-4">
-        <input type="button" 
-        value="add" 
-        onClick={() => handleAdd()}
-        className='w-full rounded-lg bg-green-500
-        text-light-white px-4 py-2 mb-4' />
-      </div>
-      <div className="w-20 m-4">
-        <input type="button" 
-        value="Undo" 
-        onClick={() => {
-          undoCommand(managerRef.current);
-          console.log("Undo List: ", [undoCommand]);
-          console.log("Redo List: ", [redoCommand]);
-        }}
-        className='w-full rounded-lg bg-blue-500
-        text-light-white px-4 py-2 mb-4' />
-      </div>
-      <div className="w-20 m-4">
-        <input type="button" 
-        value="Redo" 
-        onClick={() => {
-          redoCommand(managerRef.current);
-          console.log("Undo List: ", [undoCommand]);
-          console.log("Redo List: ", [redoCommand]);
-        }}
-        className='w-full rounded-lg bg-purple-500
-        text-light-white px-4 py-2 mb-4' />
+    <div className="flex h-full overflow-hidden">
+      <Sidebar />
+      <div className="relative z-2">
+        <div className="w-20 m-4">
+          <input type="button" 
+          value="add" 
+          onClick={() => handleAdd()}
+          className='w-full rounded-lg bg-green-500
+          text-light-white px-4 py-2 mb-4' />
+        </div>
+        <div className="w-20 m-4">
+          <input type="button" 
+          value="Undo" 
+          onClick={() => {
+            undoCommand(managerRef.current);
+            console.log("Undo List: ", [undoCommand]);
+            console.log("Redo List: ", [redoCommand]);
+          }}
+          className='w-full rounded-lg bg-blue-500
+          text-light-white px-4 py-2 mb-4' />
+        </div>
+        <div className="w-20 m-4">
+          <input type="button" 
+          value="Redo" 
+          onClick={() => {
+            redoCommand(managerRef.current);
+            console.log("Undo List: ", [undoCommand]);
+            console.log("Redo List: ", [redoCommand]);
+          }}
+          className='w-full rounded-lg bg-purple-500
+          text-light-white px-4 py-2 mb-4' />
+        </div>
       </div>
     </div>
 
@@ -92,6 +96,7 @@ export default function BabylonScene() {
     <div className="absolute top-0 left-0 z-0 w-full h-full">
       <canvas ref={reactCanvas} className="w-full h-full block outline-none" />
     </div>
+
 
     </>
   );
