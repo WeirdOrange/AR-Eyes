@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { useState } from "react";
-import { FiHome } from "react-icons/fi";
+import { FiChevronsRight, FiHome } from "react-icons/fi";
+import logo from "../assets/AREYESLOGO2.svg"
 
 export const Sidebar = () => {
   const [open, setOpen] = useState<boolean>(false);
@@ -10,26 +11,83 @@ export const Sidebar = () => {
     <>
     <motion.nav
       layout
-      className={`sticky ${open ? "top-0 left-0 w-52 h-16 p-2" : "top-4 left-4 w-48 h-12 p-2"} flex shrink-0 rounded items-center gap-2 bg-light-white z-20`}
+      className={`sticky ${open ? "top-0 left-0 w-56 h-16 pr-2 pt-2 pb-2 bg-transparent" : "top-4 left-4 w-fit h-10 pl-2 pt-1 pb-1 bg-light-blue"} flex shrink-0 rounded items-center gap-2 z-20`}
     >
-      <div className="flex w-12 h-full">
-        <div className="w-full h-full bg-red-600"></div>
+      <div className={`flex ${open ? "w-12" : "w-8"} aspect-square rounded overflow-hidden`}>
+        <div className={`w-full rounded-md ${open ? "h-[80%] ml-2 -pr-1 hover:bg-light-blue" : "h-full hover:bg-light-white"}`}>
+          <img src={logo} alt="" className="w-full h-full object-fit"/>
+        </div>
       </div>
 
-      <div className="w-32 h-full" onClick={() => setOpen(!open)}>
-        <div className="w-full h-full bg-anastasia"></div>
+      <div 
+      className={`w-fit h-full rounded overflow-hidden ${open ? "" : ""}`} 
+      >
+        <div className={`w-full h-fit flex ${open ? "items-center hover:bg-light-blue":"items-center hover:bg-slate-100"}`}
+        onClick={() => setOpen(!open)}>
+          <p className={`w-full text-xs font-dm text-dark-gray pl-2 ${open ? "truncate" : ""}`}>Title of a Project</p>
+
+          <div className="w-fit h-full pl-2">
+            <ToggleClose open={open} setOpen={setOpen} />
+          </div>
+        </div>
       </div>
     </motion.nav>
     
-    <div className={`absolute top-0 left-0 h-screen w-52 z-19 pt-20 bg-light-blue ${open ? "" : "hidden"}`}>
-      <Option
-        Icon={FiHome}
-        title="Dashboard"
-        selected={selected}
-        setSelected={setSelected}
-        open={open}
-        notifs={0}
-      />
+    <div className={`absolute flex top-0 left-0 h-screen w-56 z-19 bg-light-white ${open ? "" : "hidden"}`}>
+      <div className="w-12 pt-16 h-full border-r border-gray-400">
+          <Option
+            Icon={FiHome}
+            title=""
+            selected={selected}
+            setSelected={setSelected}
+            open={open}
+            notifs={0}
+          />
+          <Option
+            Icon={FiHome}
+            title=""
+            selected={selected}
+            setSelected={setSelected}
+            open={open}
+            notifs={0}
+          />
+          <Option
+            Icon={FiHome}
+            title=""
+            selected={selected}
+            setSelected={setSelected}
+            open={open}
+            notifs={0}
+          />
+          <Option
+            Icon={FiHome}
+            title=""
+            selected={selected}
+            setSelected={setSelected}
+            open={open}
+            notifs={0}
+          />
+      </div>
+
+
+      <div className="w-44 mt-16 border-t border-gray-400">
+          <Option
+            Icon={FiHome}
+            title="Views"
+            selected={selected}
+            setSelected={setSelected}
+            open={open}
+            notifs={0}
+          />
+          <Option
+            Icon={FiHome}
+            title="Layers"
+            selected={selected}
+            setSelected={setSelected}
+            open={open}
+            notifs={0}
+          />
+      </div>
     </div>
     </>
   );
@@ -49,7 +107,7 @@ const Option = ({ Icon, title, selected, setSelected, open, notifs }: OptionProp
     <motion.button
       layout
       onClick={() => setSelected(title)}
-      className={`h-12 w-full bg-light-blue items-center rounded-md flex transition-colors ${selected === title ? "bg-indigo-100 text-indigo-800" : "text-slate-500 hover:bg-slate-100"}`}
+      className={`h-12 w-full bg-light-white items-center flex transition-colors ${selected === title ? "bg-indigo-100 text-indigo-800" : "text-slate-500 hover:bg-light-blue"}`}
     >
       <motion.div
         layout
@@ -83,6 +141,32 @@ const Option = ({ Icon, title, selected, setSelected, open, notifs }: OptionProp
           {notifs}
         </motion.span>
       )}
+    </motion.button>
+  );
+};
+
+interface toggleProp {
+  open: boolean;
+  setOpen: (open:boolean) => void;
+}
+
+const ToggleClose = ({ open, setOpen }: toggleProp) => {
+  return (
+    <motion.button
+      layout
+      onClick={() => setOpen(!open)}
+      className={`transition-colors ${open ? "hover:bg-light-blue" : "hover:bg-slate-100 "}`}
+    >
+      <div className="flex items-center">
+        <motion.div
+          layout
+          className={`grid text-lg text-dark-blue size-8 ${open ? "place-content-center" : "place-content-center"}`}
+        >
+          <FiChevronsRight
+            className={`transition-transform ${open && "rotate-180"}`}
+          />
+        </motion.div>
+      </div>
     </motion.button>
   );
 };
