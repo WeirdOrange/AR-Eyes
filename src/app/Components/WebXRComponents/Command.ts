@@ -85,6 +85,61 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     console.log("Added Mesh ", this.meshId);
                     break;
                 }
+                case "capsule": {
+                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
+                    const box = MeshBuilder.CreateCapsule(this.meshId, this.options, manager.scene);
+                    box.position = this.spawnPosition;
+                    const pointerDragBehavior = new PointerDragBehavior ({
+                        dragPlaneNormal: new Vector3(0,1,0)
+                    });
+                    box.addBehavior(pointerDragBehavior);
+                    console.log("Added Mesh ", this.meshId);
+                    break;
+                }
+                case "cylinder": {
+                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
+                    const box = MeshBuilder.CreateCylinder(this.meshId, this.options, manager.scene);
+                    box.position = this.spawnPosition;
+                    const pointerDragBehavior = new PointerDragBehavior ({
+                        dragPlaneNormal: new Vector3(0,1,0)
+                    });
+                    box.addBehavior(pointerDragBehavior);
+                    console.log("Added Mesh ", this.meshId);
+                    break;
+                }
+                case "dashed lines": {
+                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
+                    const box = MeshBuilder.CreateDashedLines(this.meshId, this.options, manager.scene);
+                    box.position = this.spawnPosition;
+                    const pointerDragBehavior = new PointerDragBehavior ({
+                        dragPlaneNormal: new Vector3(0,1,0)
+                    });
+                    box.addBehavior(pointerDragBehavior);
+                    console.log("Added Mesh ", this.meshId);
+                    break;
+                }
+                case "decal": {
+                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
+                    const box = MeshBuilder.CreateDecal(this.meshId, this.options, manager.scene);
+                    box.position = this.spawnPosition;
+                    const pointerDragBehavior = new PointerDragBehavior ({
+                        dragPlaneNormal: new Vector3(0,1,0)
+                    });
+                    box.addBehavior(pointerDragBehavior);
+                    console.log("Added Mesh ", this.meshId);
+                    break;
+                }
+                case "disc": {
+                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
+                    const box = MeshBuilder.CreateDisc(this.meshId, this.options, manager.scene);
+                    box.position = this.spawnPosition;
+                    const pointerDragBehavior = new PointerDragBehavior ({
+                        dragPlaneNormal: new Vector3(0,1,0)
+                    });
+                    box.addBehavior(pointerDragBehavior);
+                    console.log("Added Mesh ", this.meshId);
+                    break;
+                }
             }
         }
     }

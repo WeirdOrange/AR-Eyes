@@ -3,6 +3,7 @@ import {
     HemisphericLight, UniversalCamera, 
     Vector3, Color3,
     MeshBuilder, StandardMaterial,
+    Color4,
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
 
@@ -68,5 +69,46 @@ export class SceneManager {
         this.scene.dispose();
         this.engine.dispose();
     }
+}
 
+export class ARSceneManager {
+    public engine: Engine;
+    public scene: Scene;
+    // private inputManager: SceneBuilderInput;
+
+    constructor(canvas: HTMLCanvasElement) {
+        this.engine = new Engine(canvas, true, {
+            alpha: true,
+            premultipliedAlpha: false,
+            preserveDrawingBuffer: true,
+        });
+        this.scene = new Scene(this.engine);
+        this.scene.fogMode = 3;
+        this.scene.clearColor = new Color4(0,0,0,0);
+
+        // this.inputManager = new SceneBuilderInput(this.scene);
+        // this.inputManager._onMeshSelected = (mesh) => {
+        //     useEditorStore.getState().setSelectedMeshId(mesh ? mesh.id : null);
+        // }
+        // this.inputManager.attachControl();
+
+        // Camera
+        const camera = new UniversalCamera("camera", new Vector3(0, 5, -10), this.scene); 
+        camera.attachControl(canvas, true);
+        setupCameraControls(camera)  
+        
+        // Lighting
+        const light = new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
+        light.intensity = 0.7;
+
+        this.engine.runRenderLoop(() => {
+            this.scene.render();
+        });
+    }
+    
+    public dispose(): void {
+        // this.inputManager.detachControl();
+        this.scene.dispose();
+        this.engine.dispose();
+    }
 }

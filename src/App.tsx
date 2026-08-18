@@ -11,14 +11,14 @@ import ModelCreationPage from "./app/(frontend)/ModelCreation.tsx";
 import ConnectCameraPage from "./app/(frontend)/ConnectCamera.tsx";
 import InputGallery from "./app/(frontend)/inputGallery.tsx";
 
-import BabylonScene from "./app/Components/WebXRComponents/LoadSceneBuilder.tsx";
+import BabylonARScene from "./app/Components/References/BBLTestARScene.tsx";
 
 export default function App() {
   return (
     <>
       <Router>
         <Routes>
-            <Route path="/Home" element={<Home />} />
+            <Route path="/" element={<Home />} />
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
             <Route path="/Scene-Builder" element={<LoadSceneBuilder />} />
             <Route path="/Model-Library" element={<ModelLibraryPage />} />
@@ -26,7 +26,7 @@ export default function App() {
             <Route path="/Camera" element={<ConnectCameraPage />} />
             <Route path="/Input-Gallery" element={<InputGallery />} />
 
-            <Route path="/Test" element={<BabylonScene />} />
+            <Route path="/Test" element={<BabylonARScene />} />
         </Routes>
       </Router>
     </>
