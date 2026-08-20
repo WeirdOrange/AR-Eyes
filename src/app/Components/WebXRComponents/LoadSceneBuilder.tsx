@@ -1,14 +1,14 @@
-/* eslint-disable react-hooks/refs */
 'use client'
+// TODO: May Destruct File
 
 import { useEffect, useRef, useState } from "react";
 import { Vector3 } from "@babylonjs/core";
 
-import { SceneManager } from "./SceneManager.ts";
-import { AddMeshObjCommand } from "./Command.ts";
-import { UseHistoryStore } from "./SceneStore";
+import { SceneManager } from "../WebXRComponents/SceneManager.ts";
+import { AddMeshObjCommand } from "../WebXRComponents/Command.ts";
+import { UseHistoryStore } from "..//WebXRComponents/SceneStore";
 
-import ShowObjectProperty from "./ObjectProperty.tsx";
+import ShowObjectProperty from "..//WebXRComponents/ObjectProperty.tsx";
 import { Sidebar } from "../SceneSidebar.tsx";
 
 export type objectProps = {
@@ -19,7 +19,7 @@ export type objectProps = {
   depth?: number;
 };
 
-export default function BabylonScene() {
+export default function BabylonARScene() {
   const reactCanvas = useRef(null);
   const managerRef = useRef<SceneManager|null>(null);
 
@@ -31,7 +31,7 @@ export default function BabylonScene() {
     managerRef.current = new SceneManager(reactCanvas.current);
 
     const handleResize = () => managerRef.current?.engine.resize();
-    window.addEventListener("resize", handleResize)
+    window.addEventListener("resize", handleResize);
 
     return () => {
       window.removeEventListener("resize", handleResize);
@@ -44,6 +44,7 @@ export default function BabylonScene() {
 
   const executeCommand = UseHistoryStore((state) => state.executeCommand);
   const [counter,setCounter] = useState<number>(0);
+  
   const handleAdd = () => {
     if (!managerRef.current) return;
     

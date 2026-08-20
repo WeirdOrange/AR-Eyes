@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/refs */
 'use client'
 
 import { useEffect, useRef, useState } from "react";
@@ -10,6 +9,7 @@ import { UseHistoryStore } from "..//WebXRComponents/SceneStore";
 
 import ShowObjectProperty from "..//WebXRComponents/ObjectProperty.tsx";
 import { Sidebar } from "../SceneSidebar.tsx";
+import { RotationSlider } from "../WebXRComponents/RotationSlider.tsx";
 
 export type objectProps = {
   itemID: string;
@@ -49,7 +49,7 @@ export default function BabylonARScene() {
                 const featuresManager = xrHelper.baseExperience.featuresManager;
 
                 // Ring Marker for hit-test placement
-                const marker = MeshBuilder.CreateDisc("marker", {radius: 1, tessellation:12}, managerRef.current.scene);
+                const marker = MeshBuilder.CreateDisc("marker", {radius: 0.5, tessellation:12}, managerRef.current.scene);
                 const markerMaterial = new StandardMaterial("markerMat", managerRef.current.scene);
                 markerMaterial.diffuseColor = new Color3(0,1,0);
                 marker.material = markerMaterial;
@@ -171,7 +171,7 @@ export default function BabylonARScene() {
       <canvas ref={reactCanvas} className="w-full h-full block outline-none" />
     </div>
 
-
+    <RotationSlider manager={managerRef.current} />
     </>
   );
 };

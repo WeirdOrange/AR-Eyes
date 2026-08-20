@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { 
+    AbstractMesh,
     MeshBuilder, 
     PointerDragBehavior, 
+    Space, 
     Vector3 
 } from "@babylonjs/core";
 import { SceneManager } from "./SceneManager";
@@ -146,5 +148,33 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
     
     undo(manager: SceneManager): void {
         super.execute(manager);
+    }
+}
+
+export class RotateObjectCommand implements InputCommand {
+    private meshId: string;
+    private axis: "x" | "y" | "z";
+    private prevAngle: number;
+    private newAngle: number;
+
+    constructor (meshId:string, axis:"x" | "y" | "z", prevAngle:number, newAngle:number) {
+        this.meshId = meshId;
+        this.axis = axis;
+        this.prevAngle = prevAngle;
+        this.newAngle = newAngle;
+    }
+
+    execute(manager: SceneManager): void {
+        const mesh = manager.scene.getMeshById(this.meshId);
+        if (mesh) {
+            mesh.rotation[this.axis] = this.newAngle;
+        }
+    }
+
+    undo(manager: SceneManager): void {
+        const mesh = manager.scene.getMeshById(this.meshId);
+        if (mesh) {
+            mesh.rotation[this.axis] = this.prevAngle;
+        }
     }
 }

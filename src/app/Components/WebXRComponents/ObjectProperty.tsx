@@ -3,13 +3,13 @@ import { useEditorStore, UseHistoryStore } from "./SceneStore";
 import { SceneManager } from "./SceneManager";
 import { RemoveMeshObjCommand } from "./Command";
 
-type PropertyBoxProps = {
+export type SceneComponentProp = {
   manager: SceneManager | null;
 };
 
-export default function ShowObjectProperty({ manager }: PropertyBoxProps) {
+export default function ShowObjectProperty({ manager }: SceneComponentProp) {
   // If no mesh is selected, don't render the box at all
-  const selectedMeshId = useEditorStore((state) => state.selectedMeshId)
+  const selectedMeshId = useEditorStore((state) => state.selectedMeshId);
 
   const xRef = useRef<HTMLInputElement>(null);
   const yRef = useRef<HTMLInputElement>(null);
@@ -28,9 +28,9 @@ export default function ShowObjectProperty({ manager }: PropertyBoxProps) {
   const executeCommand = UseHistoryStore((state) => state.executeCommand);
   const handleDeleteMesh = () => {
     if (selectedMeshId && manager) {
-      const delMesh = new RemoveMeshObjCommand(selectedMeshId)
+      const delMesh = new RemoveMeshObjCommand(selectedMeshId);
   
-      executeCommand(delMesh, manager)
+      executeCommand(delMesh, manager);
     }
   }
 
