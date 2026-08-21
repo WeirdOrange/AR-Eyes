@@ -1,9 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { 
-    AbstractMesh,
     MeshBuilder, 
     PointerDragBehavior, 
-    Space, 
+    Quaternion,
     Vector3 
 } from "@babylonjs/core";
 import { SceneManager } from "./SceneManager";
@@ -153,28 +152,26 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
 
 export class RotateObjectCommand implements InputCommand {
     private meshId: string;
-    private axis: "x" | "y" | "z";
-    private prevAngle: number;
-    private newAngle: number;
+    private prevAngle: Quaternion;
+    private newAngle: Quaternion;
 
-    constructor (meshId:string, axis:"x" | "y" | "z", prevAngle:number, newAngle:number) {
+    constructor (meshId:string, prevAngle:Quaternion, newAngle:Quaternion) {
         this.meshId = meshId;
-        this.axis = axis;
-        this.prevAngle = prevAngle;
-        this.newAngle = newAngle;
+        this.prevAngle = prevAngle.clone();
+        this.newAngle = newAngle.clone();
     }
 
     execute(manager: SceneManager): void {
         const mesh = manager.scene.getMeshById(this.meshId);
-        if (mesh) {
-            mesh.rotation[this.axis] = this.newAngle;
+        if (mesh && mesh.rotationQuaternion) {
+            mesh.rotationQuaternion.copyFrom(this.newAngle);
         }
     }
 
     undo(manager: SceneManager): void {
         const mesh = manager.scene.getMeshById(this.meshId);
-        if (mesh) {
-            mesh.rotation[this.axis] = this.prevAngle;
+        if (mesh && mesh.rotationQuaternion) {
+            mesh.rotationQuaternion.copyFrom(this.prevAngle);
         }
     }
 }

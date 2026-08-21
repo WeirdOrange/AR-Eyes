@@ -9,6 +9,7 @@ import { UseHistoryStore } from "../Components/WebXRComponents/SceneStore";
 
 import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty.tsx";
 import { Sidebar } from "../Components/SceneSidebar.tsx";
+import { RotationSlider } from "../Components/WebXRComponents/RotationSlider.tsx";
 
 export type objectProps = {
   itemID: string;
@@ -102,6 +103,8 @@ export default function SceneCreationPage() {
     <div className="absolute top-0 left-0 z-0 w-full h-full">
       <canvas ref={reactCanvas} className="w-full h-full block outline-none" />
     </div>
+
+    <RotationSlider manager={managerRef.current} />
     </>
   );
 };

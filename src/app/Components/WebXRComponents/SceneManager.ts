@@ -3,21 +3,25 @@ import {
     HemisphericLight, UniversalCamera, 
     Vector3, Color3,
     MeshBuilder, StandardMaterial,
-    Color4,
     WebXRDefaultExperience,
     type IWebXRHitResult,
     WebXRFeatureName,
     WebXRHitTest,
+    GizmoManager,
+    Quaternion,
+    AbstractMesh,
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
 
+import { RotateObjectCommand } from "../WebXRComponents/Command.ts";
 import { SceneBuilderInput } from "./SceneBehaviors";
-import { useEditorStore } from "./SceneStore";
+import { useEditorStore, UseHistoryStore } from "./SceneStore";
 import { setupCameraControls } from "./BBLCamera";
 
 export class SceneManager {
     public engine: Engine;
     public scene: Scene;
+    public gizmoManager: GizmoManager;
     private inputManager: SceneBuilderInput;
 
     constructor(canvas: HTMLCanvasElement) {
@@ -25,11 +29,54 @@ export class SceneManager {
         this.scene = new Scene(this.engine);
         this.scene.fogMode = 3;
 
+        // Scene Input Controls
         this.inputManager = new SceneBuilderInput(this.scene);
         this.inputManager._onMeshSelected = (mesh) => {
             useEditorStore.getState().setSelectedMeshId(mesh ? mesh.id : null);
         }
         this.inputManager.attachControl();
+
+        // Babylonjs Built in GizmoManager
+        this.gizmoManager = new GizmoManager(this.scene);
+        this.gizmoManager.positionGizmoEnabled = false;
+        this.gizmoManager.rotationGizmoEnabled = true;
+        
+        let startRotation: Quaternion | null = null;
+        const attachRotationHistory = (gizmoAxis: any) => {
+            gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
+                const mesh = this.gizmoManager.attachedMesh;
+                if (mesh) {
+                    if (!mesh.rotationQuaternion) {
+                        mesh.rotationQuaternion = Quaternion.FromEulerVector(mesh.rotation);
+                    }
+                    startRotation = mesh.rotationQuaternion.clone(); // Record Starting Angle
+                }
+            });
+
+            gizmoAxis.dragBehavior.onDragEndObservable.add(() => {
+                const mesh = this.gizmoManager.attachedMesh;
+                if (mesh && startRotation && mesh.rotationQuaternion) {
+                    const endRotation = mesh.rotationQuaternion.clone();
+
+                    // Save if user moved it
+                    if (!startRotation.equals(endRotation)) {
+                        const command = new RotateObjectCommand(
+                            mesh.id, startRotation, endRotation
+                        )
+                        UseHistoryStore.getState().executeCommand(command, this);
+                    }
+
+                    startRotation = null; // Reset Temp Rotation History
+                }
+            })
+        };
+
+        if (this.gizmoManager.gizmos.rotationGizmo) {
+            const rotGizmo = this.gizmoManager.gizmos.rotationGizmo;
+            attachRotationHistory(rotGizmo.xGizmo);
+            attachRotationHistory(rotGizmo.yGizmo);
+            attachRotationHistory(rotGizmo.zGizmo);
+        }
 
         // Camera
         const camera = new UniversalCamera("camera", new Vector3(0, 5, -15), this.scene);
@@ -75,6 +122,20 @@ export class SceneManager {
         this.inputManager.detachControl();
         this.scene.dispose();
         this.engine.dispose();
+    }
+
+    // GizmoManager Settings
+    public showGizmoAttachment(meshId:string | null): void {
+        if (!meshId) {
+            this.gizmoManager.attachToMesh(null);
+            this.gizmoManager.usePointerToAttachGizmos = false;
+        } else {
+            const mesh = this.scene.getMeshById(meshId);
+            if (mesh) {
+                this.gizmoManager.attachToMesh(mesh as AbstractMesh);
+            }
+            this.gizmoManager.usePointerToAttachGizmos = true;
+        }
     }
 
     // WebXR Settings
@@ -158,6 +219,7 @@ export class ARSceneManager {
         this.scene = new Scene(this.engine);
         this.scene.fogMode = 3;
 
+        // Scene Input Controls
         this.inputManager = new SceneBuilderInput(this.scene);
         this.inputManager._onMeshSelected = (mesh) => {
             useEditorStore.getState().setSelectedMeshId(mesh ? mesh.id : null);

@@ -1,4 +1,4 @@
-import { Vector3 } from "@babylonjs/core";
+import { Quaternion, Vector3 } from "@babylonjs/core";
 import { RotateObjectCommand } from "./Command";
 import type { SceneComponentProp } from "./ObjectProperty"
 import { useEditorStore, UseHistoryStore } from "./SceneStore"
@@ -28,7 +28,13 @@ export const RotationSlider = ({ manager }: SceneComponentProp) => {
 
         const mesh = manager.scene.getMeshById(selectedMeshId);
         if (mesh) {
-            mesh.rotation["y"] = val;
+            if (mesh.rotationQuaternion) {
+                const euler = mesh.rotationQuaternion.toEulerAngles();
+                euler["y"] = val;
+                mesh.rotationQuaternion.copyFrom(Quaternion.FromEulerVector(euler));
+            } else {
+                mesh.rotation["y"] = val;
+            }
         }
     }
 

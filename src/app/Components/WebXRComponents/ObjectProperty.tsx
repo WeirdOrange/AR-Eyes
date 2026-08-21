@@ -40,6 +40,9 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
     const selectedMesh = manager.scene.getMeshById(selectedMeshId);
     if (!selectedMesh) return;
 
+    // Add GizmoManager to Selected Mesh
+    manager.showGizmoAttachment(selectedMeshId);
+
     let animationFrameId: number;
 
     const updateUI = () => {
