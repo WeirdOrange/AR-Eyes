@@ -36,7 +36,8 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
 
 
   useEffect(() => {
-    if (!manager || !selectedMeshId) return;
+    if (!manager) return;
+    if (!selectedMeshId) return manager.showGizmoAttachment(selectedMeshId);
     const selectedMesh = manager.scene.getMeshById(selectedMeshId);
     if (!selectedMesh) return;
 
