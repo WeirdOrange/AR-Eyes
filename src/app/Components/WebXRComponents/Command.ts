@@ -150,7 +150,33 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
     }
 }
 
-export class RotateObjectCommand implements InputCommand {
+export class MoveMeshCommand implements InputCommand {
+  private meshId: string;
+  private previousPosition: Vector3;
+  private newPosition: Vector3;
+
+  constructor(meshId: string, previousPosition: Vector3, newPosition: Vector3) {
+    this.meshId = meshId;
+    this.previousPosition = previousPosition.clone();
+    this.newPosition = newPosition.clone();
+  }
+
+  execute(manager: SceneManager): void {
+    const mesh = manager.scene.getMeshById(this.meshId);
+    if (mesh) {
+      mesh.position.copyFrom(this.newPosition);
+    }
+  }
+
+  undo(manager: SceneManager): void {
+    const mesh = manager.scene.getMeshById(this.meshId);
+    if (mesh) {
+      mesh.position.copyFrom(this.previousPosition);
+    }
+  }
+}
+
+export class RotateMeshCommand implements InputCommand {
     private meshId: string;
     private prevAngle: Quaternion;
     private newAngle: Quaternion;

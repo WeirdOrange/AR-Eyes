@@ -9,7 +9,6 @@ import { UseHistoryStore } from "..//WebXRComponents/SceneStore";
 
 import ShowObjectProperty from "..//WebXRComponents/ObjectProperty.tsx";
 import { Sidebar } from "../SceneSidebar.tsx";
-import { RotationSlider } from "../WebXRComponents/RotationSlider.tsx";
 
 export type objectProps = {
   itemID: string;
@@ -170,8 +169,6 @@ export default function BabylonARScene() {
     <div className="absolute top-0 left-0 z-0 w-full h-full">
       <canvas ref={reactCanvas} className="w-full h-full block outline-none" />
     </div>
-
-    <RotationSlider manager={managerRef.current} />
     </>
   );
 };

@@ -13,7 +13,7 @@ import {
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
 
-import { RotateObjectCommand } from "../WebXRComponents/Command.ts";
+import { RotateMeshCommand } from "../WebXRComponents/Command.ts";
 import { SceneBuilderInput } from "./SceneBehaviors";
 import { useEditorStore, UseHistoryStore } from "./SceneStore";
 import { setupCameraControls } from "./BBLCamera";
@@ -35,48 +35,6 @@ export class SceneManager {
             useEditorStore.getState().setSelectedMeshId(mesh ? mesh.id : null);
         }
         this.inputManager.attachControl();
-
-        // Babylonjs Built in GizmoManager
-        this.gizmoManager = new GizmoManager(this.scene);
-        this.gizmoManager.positionGizmoEnabled = false;
-        this.gizmoManager.rotationGizmoEnabled = true;
-        
-        let startRotation: Quaternion | null = null;
-        const attachRotationHistory = (gizmoAxis: any) => {
-            gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
-                const mesh = this.gizmoManager.attachedMesh;
-                if (mesh) {
-                    if (!mesh.rotationQuaternion) {
-                        mesh.rotationQuaternion = Quaternion.FromEulerVector(mesh.rotation);
-                    }
-                    startRotation = mesh.rotationQuaternion.clone(); // Record Starting Angle
-                }
-            });
-
-            gizmoAxis.dragBehavior.onDragEndObservable.add(() => {
-                const mesh = this.gizmoManager.attachedMesh;
-                if (mesh && startRotation && mesh.rotationQuaternion) {
-                    const endRotation = mesh.rotationQuaternion.clone();
-
-                    // Save if user moved it
-                    if (!startRotation.equals(endRotation)) {
-                        const command = new RotateObjectCommand(
-                            mesh.id, startRotation, endRotation
-                        )
-                        UseHistoryStore.getState().executeCommand(command, this);
-                    }
-
-                    startRotation = null; // Reset Temp Rotation History
-                }
-            })
-        };
-
-        if (this.gizmoManager.gizmos.rotationGizmo) {
-            const rotGizmo = this.gizmoManager.gizmos.rotationGizmo;
-            attachRotationHistory(rotGizmo.xGizmo);
-            attachRotationHistory(rotGizmo.yGizmo);
-            attachRotationHistory(rotGizmo.zGizmo);
-        }
 
         // Camera
         const camera = new UniversalCamera("camera", new Vector3(0, 5, -15), this.scene);
@@ -110,6 +68,59 @@ export class SceneManager {
 
         marker.material = markerMat;
         marker.setParent(gridPlane);
+
+        // Babylonjs Built in GizmoManager
+        this.gizmoManager = new GizmoManager(this.scene);
+        this.gizmoManager.positionGizmoEnabled = true;
+        this.gizmoManager.rotationGizmoEnabled = false;
+        this.gizmoManager.enableAutoPicking = false;
+        
+        // Gizmo Move
+        let startMove: Vector3 | null = null;
+        if (this.gizmoManager.gizmos.positionGizmo)
+        this.gizmoManager.gizmos.positionGizmo.planarGizmoEnabled = true;
+        
+
+        // Gizmo Rotation
+        let startRotation: Quaternion | null = null;
+        const attachRotationHistory = (gizmoAxis: any) => {
+            gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
+                gizmoAxis.attachableMeshes = gizmoAxis.attachableMeshes.filter(m => m !== gridPlane);
+                const mesh = this.gizmoManager.attachedMesh;
+                if (mesh && mesh.id == "plane") {
+                    return
+                }else if (mesh) {
+                    if (!mesh.rotationQuaternion) {
+                        mesh.rotationQuaternion = Quaternion.FromEulerVector(mesh.rotation);
+                    }
+                    startRotation = mesh.rotationQuaternion.clone(); // Record Starting Angle
+                }
+            });
+
+            gizmoAxis.dragBehavior.onDragEndObservable.add(() => {
+                const mesh = this.gizmoManager.attachedMesh;
+                if (mesh && startRotation && mesh.rotationQuaternion) {
+                    const endRotation = mesh.rotationQuaternion.clone();
+
+                    // Save if user moved it
+                    if (!startRotation.equals(endRotation)) {
+                        const command = new RotateMeshCommand(
+                            mesh.id, startRotation, endRotation
+                        )
+                        UseHistoryStore.getState().executeCommand(command, this);
+                    }
+
+                    startRotation = null; // Reset Temp Rotation History
+                }
+            })
+        };
+
+        if (this.gizmoManager.gizmos.rotationGizmo) {
+            const rotGizmo = this.gizmoManager.gizmos.rotationGizmo;
+            attachRotationHistory(rotGizmo.xGizmo);
+            attachRotationHistory(rotGizmo.yGizmo);
+            attachRotationHistory(rotGizmo.zGizmo);
+        }
 
         this.WebXRHelper();
 
@@ -153,7 +164,7 @@ export class SceneManager {
             const featuresManager = xrHelper.baseExperience.featuresManager;
 
             // Ring Marker for hit-test placement
-            const marker = MeshBuilder.CreateDisc("marker", {radius: 0.5, tessellation:12}, managerRef.current.scene);
+            const marker = MeshBuilder.CreateDisc("marker", {radius: 0.5, tessellation:12}, this.scene);
             const markerMaterial = new StandardMaterial("markerMat", this.scene);
             markerMaterial.diffuseColor = new Color3(0,1,0);
             marker.material = markerMaterial;
