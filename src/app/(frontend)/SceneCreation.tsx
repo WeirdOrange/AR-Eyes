@@ -72,8 +72,6 @@ export default function SceneCreationPage() {
           value="Undo" 
           onClick={() => {
             undoCommand(managerRef.current);
-            console.log("Undo List: ", [undoCommand]);
-            console.log("Redo List: ", [redoCommand]);
           }}
           className='w-full rounded-lg bg-blue-500
           text-light-white px-4 py-2 mb-4' />
@@ -83,8 +81,6 @@ export default function SceneCreationPage() {
           value="Redo" 
           onClick={() => {
             redoCommand(managerRef.current);
-            console.log("Undo List: ", [undoCommand]);
-            console.log("Redo List: ", [redoCommand]);
           }}
           className='w-full rounded-lg bg-purple-500
           text-light-white px-4 py-2 mb-4' />

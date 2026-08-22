@@ -82,7 +82,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     const pointerDragBehavior = new PointerDragBehavior ({
                         dragPlaneNormal: new Vector3(0,1,0)
                     });
-                    box.addBehavior(pointerDragBehavior);
+                    // box.addBehavior(pointerDragBehavior);
                     console.log("Added Mesh ", this.meshId);
                     break;
                 }
@@ -93,7 +93,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     const pointerDragBehavior = new PointerDragBehavior ({
                         dragPlaneNormal: new Vector3(0,1,0)
                     });
-                    box.addBehavior(pointerDragBehavior);
+                    // box.addBehavior(pointerDragBehavior);
                     console.log("Added Mesh ", this.meshId);
                     break;
                 }
@@ -104,7 +104,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     const pointerDragBehavior = new PointerDragBehavior ({
                         dragPlaneNormal: new Vector3(0,1,0)
                     });
-                    box.addBehavior(pointerDragBehavior);
+                    // box.addBehavior(pointerDragBehavior);
                     console.log("Added Mesh ", this.meshId);
                     break;
                 }
@@ -115,7 +115,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     const pointerDragBehavior = new PointerDragBehavior ({
                         dragPlaneNormal: new Vector3(0,1,0)
                     });
-                    box.addBehavior(pointerDragBehavior);
+                    // box.addBehavior(pointerDragBehavior);
                     console.log("Added Mesh ", this.meshId);
                     break;
                 }
@@ -126,7 +126,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     const pointerDragBehavior = new PointerDragBehavior ({
                         dragPlaneNormal: new Vector3(0,1,0)
                     });
-                    box.addBehavior(pointerDragBehavior);
+                    // box.addBehavior(pointerDragBehavior);
                     console.log("Added Mesh ", this.meshId);
                     break;
                 }
@@ -137,7 +137,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     const pointerDragBehavior = new PointerDragBehavior ({
                         dragPlaneNormal: new Vector3(0,1,0)
                     });
-                    box.addBehavior(pointerDragBehavior);
+                    // box.addBehavior(pointerDragBehavior);
                     console.log("Added Mesh ", this.meshId);
                     break;
                 }
@@ -164,6 +164,7 @@ export class MoveMeshCommand implements InputCommand {
   execute(manager: SceneManager): void {
     const mesh = manager.scene.getMeshById(this.meshId);
     if (mesh) {
+      console.log("Executing Move to ", this.newPosition);
       mesh.position.copyFrom(this.newPosition);
     }
   }
@@ -171,6 +172,7 @@ export class MoveMeshCommand implements InputCommand {
   undo(manager: SceneManager): void {
     const mesh = manager.scene.getMeshById(this.meshId);
     if (mesh) {
+      console.log("Undo Move to ", this.previousPosition);
       mesh.position.copyFrom(this.previousPosition);
     }
   }

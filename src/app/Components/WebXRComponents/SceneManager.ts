@@ -13,7 +13,7 @@ import {
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
 
-import { RotateMeshCommand } from "../WebXRComponents/Command.ts";
+import { MoveMeshCommand, RotateMeshCommand } from "../WebXRComponents/Command.ts";
 import { SceneBuilderInput } from "./SceneBehaviors";
 import { useEditorStore, UseHistoryStore } from "./SceneStore";
 import { setupCameraControls } from "./BBLCamera";
@@ -72,20 +72,56 @@ export class SceneManager {
         // Babylonjs Built in GizmoManager
         this.gizmoManager = new GizmoManager(this.scene);
         this.gizmoManager.positionGizmoEnabled = true;
-        this.gizmoManager.rotationGizmoEnabled = false;
+        if (this.gizmoManager.gizmos.positionGizmo) this.gizmoManager.gizmos.positionGizmo.planarGizmoEnabled = true;
+
+        this.gizmoManager.rotationGizmoEnabled = true;
         this.gizmoManager.enableAutoPicking = false;
         
         // Gizmo Move
         let startMove: Vector3 | null = null;
-        if (this.gizmoManager.gizmos.positionGizmo)
-        this.gizmoManager.gizmos.positionGizmo.planarGizmoEnabled = true;
-        
+        const attachPositionHistory = (gizmoAxis:any) => {
+            gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
+                const mesh = this.gizmoManager.attachedMesh;
+                if (mesh && mesh.id == "plane") {
+                    return
+                }else if (mesh) {
+                    startMove = mesh.getAbsolutePosition().clone(); // Record Starting Position
+                }
+            })
+            
+            gizmoAxis.dragBehavior.onDragEndObservable.add(() => {
+                const mesh = this.gizmoManager.attachedMesh;
+                if (mesh && startMove) {
+                    const endMove = mesh.getAbsolutePosition().clone();
+                        console.log("Released Drag")
+                        console.log("Start Pos", startMove)
+                        console.log("End Pos", endMove)
+                    
+                    if (startMove != endMove){
+                        const command = new MoveMeshCommand(
+                            mesh.id, startMove, endMove
+                        )
+                        UseHistoryStore.getState().executeCommand(command, this);
+                    }
+                    startMove = null; // Reset Temp Move History
+                }
+            })
+        };
+
+        if (this.gizmoManager.gizmos.positionGizmo) {
+            const rotGizmo = this.gizmoManager.gizmos.positionGizmo;
+            attachPositionHistory(rotGizmo.xGizmo);
+            attachPositionHistory(rotGizmo.xPlaneGizmo);
+            attachPositionHistory(rotGizmo.yGizmo);
+            attachPositionHistory(rotGizmo.yPlaneGizmo);
+            attachPositionHistory(rotGizmo.zGizmo);
+            attachPositionHistory(rotGizmo.zPlaneGizmo);
+        }
 
         // Gizmo Rotation
         let startRotation: Quaternion | null = null;
         const attachRotationHistory = (gizmoAxis: any) => {
             gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
-                gizmoAxis.attachableMeshes = gizmoAxis.attachableMeshes.filter(m => m !== gridPlane);
                 const mesh = this.gizmoManager.attachedMesh;
                 if (mesh && mesh.id == "plane") {
                     return
@@ -117,6 +153,7 @@ export class SceneManager {
 
         if (this.gizmoManager.gizmos.rotationGizmo) {
             const rotGizmo = this.gizmoManager.gizmos.rotationGizmo;
+            console.log("RotGizmoRotation: ", rotGizmo);
             attachRotationHistory(rotGizmo.xGizmo);
             attachRotationHistory(rotGizmo.yGizmo);
             attachRotationHistory(rotGizmo.zGizmo);
