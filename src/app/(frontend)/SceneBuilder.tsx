@@ -6,7 +6,7 @@ import { Vector3 } from "@babylonjs/core";
 
 import { SceneManager } from "../Components/WebXRComponents/SceneManager.ts";
 import { AddMeshObjCommand } from "../Components/WebXRComponents/Command.ts";
-import { UseHistoryStore } from "../Components/WebXRComponents/SceneStore";
+import { UseHistoryStore } from "../Components/WebXRComponents/SceneStore.ts";
 
 import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty.tsx";
 import { Sidebar } from "../Components/SceneSidebar.tsx";
@@ -19,7 +19,7 @@ export type objectProps = {
   depth?: number;
 };
 
-export default function SceneCreationPage() {
+export default function SceneBuilderPage() {
   const reactCanvas = useRef(null);
   const managerRef = useRef<SceneManager|null>(null);
 
@@ -45,6 +45,7 @@ export default function SceneCreationPage() {
   const executeCommand = UseHistoryStore((state) => state.executeCommand);
   const [counter,setCounter] = useState<number>(0);
   
+  // TODO: Put these to toolstab
   const handleAdd = () => {
     if (!managerRef.current) return;
     
@@ -54,6 +55,21 @@ export default function SceneCreationPage() {
     executeCommand(addMesh, managerRef.current)
   }
 
+  const [currentMode, setCurrentMode] = useState<string>('Rotation');
+  const handlePosRotToggle = () => {
+    if (!managerRef.current) return;
+
+    if (currentMode == 'Rotation') {
+      managerRef.current.gizmoManager.rotationGizmoEnabled = false;
+      managerRef.current.gizmoManager.positionGizmoEnabled = true;
+      if (managerRef.current.gizmoManager.gizmos.positionGizmo) managerRef.current.gizmoManager.gizmos.positionGizmo.planarGizmoEnabled = true;
+      setCurrentMode('Position');
+    } else if (currentMode == 'Position') {
+      managerRef.current.gizmoManager.rotationGizmoEnabled = true;
+      managerRef.current.gizmoManager.positionGizmoEnabled = false;
+      setCurrentMode('Rotation');
+    }
+  }
 
   return (
     <>
@@ -83,6 +99,13 @@ export default function SceneCreationPage() {
             redoCommand(managerRef.current);
           }}
           className='w-full rounded-lg bg-purple-500
+          text-light-white px-4 py-2 mb-4' />
+        </div>
+        <div className="w-20 m-4">
+          <input type="button" 
+          value="Rotate/Move" 
+          onClick={handlePosRotToggle}
+          className='w-fit rounded-lg bg-orange-500
           text-light-white px-4 py-2 mb-4' />
         </div>
       </div>

@@ -71,8 +71,7 @@ export class SceneManager {
 
         // Babylonjs Built in GizmoManager
         this.gizmoManager = new GizmoManager(this.scene);
-        this.gizmoManager.positionGizmoEnabled = true;
-        if (this.gizmoManager.gizmos.positionGizmo) this.gizmoManager.gizmos.positionGizmo.planarGizmoEnabled = true;
+        this.gizmoManager.positionGizmoEnabled = false;
 
         this.gizmoManager.rotationGizmoEnabled = true;
         this.gizmoManager.enableAutoPicking = false;

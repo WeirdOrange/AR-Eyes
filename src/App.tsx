@@ -5,7 +5,7 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 
 import Home from "./app/(frontend)/HomePage.tsx";
 import SceneLibraryPage from "./app/(frontend)/SceneLibrary.tsx";
-import SceneCreationPage from "./app/(frontend)/SceneCreation.tsx";
+import SceneBuilderPage from "./app/(frontend)/SceneBuilder.tsx";
 import ModelLibraryPage from "./app/(frontend)/ModelLibrary.tsx";
 import ModelCreationPage from "./app/(frontend)/ModelCreation.tsx";
 import ConnectCameraPage from "./app/(frontend)/ConnectCamera.tsx";
@@ -20,7 +20,7 @@ export default function App() {
         <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
-            <Route path="/Scene-Builder" element={<SceneCreationPage />} />
+            <Route path="/Scene-Builder" element={<SceneBuilderPage />} />
             <Route path="/Model-Library" element={<ModelLibraryPage />} />
             <Route path="/Model-Creation" element={<ModelCreationPage />} />
             <Route path="/Camera" element={<ConnectCameraPage />} />
