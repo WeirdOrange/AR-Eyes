@@ -10,6 +10,7 @@ import { UseHistoryStore } from "../Components/WebXRComponents/SceneStore.ts";
 
 import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty.tsx";
 import { Sidebar } from "../Components/SceneSidebar.tsx";
+import { SizeSlider } from "../Components/WebXRComponents/SizeSlider.tsx";
 
 export type objectProps = {
   itemID: string;
@@ -71,11 +72,15 @@ export default function SceneBuilderPage() {
     }
   }
 
+  const handleSizeX = () => {console.log("Changing Size X")};
+  const handleSizeY = () => {console.log("Changing Size Y")};
+  const handleSizeZ = () => {console.log("Changing Size Z")};
+
   return (
     <>
     <div className="flex h-full overflow-hidden">
       <Sidebar />
-      <div className="relative z-2">
+      <div className="z-2 flex flex-col">
         <div className="w-20 m-4">
           <input type="button" 
           value="add" 
@@ -107,6 +112,15 @@ export default function SceneBuilderPage() {
           onClick={handlePosRotToggle}
           className='w-fit rounded-lg bg-orange-500
           text-light-white px-4 py-2 mb-4' />
+        </div>
+        <div className="w-20 h-2 m-4">
+          <SizeSlider manager={managerRef.current} sizeAxis={"x"} commandFunc={handleSizeX} />
+        </div>
+        <div className="w-20 h-2 m-4">
+        <SizeSlider manager={managerRef.current} sizeAxis={"y"} commandFunc={handleSizeY} />
+        </div>
+        <div className="w-20 h-2 m-4">
+        <SizeSlider manager={managerRef.current} sizeAxis={"z"} commandFunc={handleSizeZ} />
         </div>
       </div>
     </div>

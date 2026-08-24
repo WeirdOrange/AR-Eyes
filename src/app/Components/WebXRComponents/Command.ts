@@ -203,3 +203,39 @@ export class RotateMeshCommand implements InputCommand {
         }
     }
 }
+
+export class ResizeMeshCommand implements InputCommand {
+    private meshId: string;
+    private prevX: number;
+    private prevY: number;
+    private prevZ: number;
+
+    private newX: number;
+    private newY: number;
+    private newZ: number;
+    
+    constructor (meshId:string, prevX:number, prevY:number, prevZ:number, newX:number, newY:number, newZ:number)  {
+        this.meshId = meshId;
+        this.prevX = prevX;
+        this.prevY = prevY;
+        this.prevZ = prevZ;
+        this.newX = newX;
+        this.newY = newY;
+        this.newZ = newZ;
+    }
+    execute(manager: SceneManager): void {
+        const mesh = manager.scene.getMeshById(this.meshId);
+        if (mesh) {
+            console.log("Executing Size Change");
+            mesh.scaling = new Vector3(this.newX, this.newY, this.newZ);
+        }
+    }
+
+    undo(manager: SceneManager): void {
+        const mesh = manager.scene.getMeshById(this.meshId);
+        if (mesh) {
+            console.log("Undo Size Change");
+            mesh.scaling = new Vector3(this.prevX, this.prevY, this.prevZ);
+        }
+    }
+}
