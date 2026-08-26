@@ -5,7 +5,7 @@ import type { SceneManager } from "./SceneManager";
 // Features that will be used
 interface EditorState {
     selectedMeshId: string | null;
-    setSelectedMeshId: (id:string | null) => void;
+    setSelectedMeshId: (id: string | null) => void;
 }
 
 export const useEditorStore = create<EditorState>((set) => ({
@@ -13,10 +13,21 @@ export const useEditorStore = create<EditorState>((set) => ({
     setSelectedMeshId: (id) => set({ selectedMeshId: id }),
 }))
 
+interface SceneStore {
+    sceneTool: 'rotate' | 'position' | 'none';
+    setSelectedTool: (tool: 'rotate' | 'position' | 'none') => void;
+}
+
+export const useSceneStore = create<SceneStore>((set) => ({
+    sceneTool: "none",
+    setSelectedTool: (tool) => set({ sceneTool: tool }),
+}))
+
 // History State
 interface HistoryState {
     prev: InputCommand[];
     next: InputCommand[];
+    scenetool: string;
 
     executeCommand: (command: InputCommand, manager: SceneManager) => void;
     undo: (manager: SceneManager) => void;
@@ -26,6 +37,7 @@ interface HistoryState {
 export const UseHistoryStore = create<HistoryState>((set, get) => ({
     prev: [],
     next: [],
+    scenetool: "",
 
     executeCommand: (command, manager) => {
         command.execute(manager);

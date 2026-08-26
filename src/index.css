@@ -6,6 +6,7 @@
   --color-dark-blue: #1A1230;
   --color-dark-purple: #272139;
   --color-dark-gray: #36333E;
+  --color-steel-gray: #202136;
 
   --color-purple-gray: #A2A3BB;
   --color-normal-gray: #B7B8D5;
@@ -45,6 +46,7 @@
 
   --font-barlow: 'Barlow Condensed', 'sans-serif';
   --font-dm: 'DM Mono', 'monospace';
+  --font-afacad: 'Afacad', 'sans-serif';
 }
 
 .octagon {

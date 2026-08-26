@@ -15,7 +15,7 @@ import { GridMaterial } from "@babylonjs/materials/grid";
 
 import { MoveMeshCommand, RotateMeshCommand } from "../WebXRComponents/Command.ts";
 import { SceneBuilderInput } from "./SceneBehaviors";
-import { useEditorStore, UseHistoryStore } from "./SceneStore";
+import { useEditorStore, UseHistoryStore, useSceneStore } from "./SceneStore";
 import { setupCameraControls } from "./BBLCamera";
 
 export class SceneManager {
@@ -73,7 +73,7 @@ export class SceneManager {
         this.gizmoManager = new GizmoManager(this.scene);
         this.gizmoManager.positionGizmoEnabled = false;
 
-        this.gizmoManager.rotationGizmoEnabled = true;
+        this.gizmoManager.rotationGizmoEnabled = false;
         this.gizmoManager.enableAutoPicking = false;
         
         // Gizmo Move
@@ -172,16 +172,21 @@ export class SceneManager {
     }
 
     // GizmoManager Settings
-    public showGizmoAttachment(meshId:string | null): void {
-        if (!meshId) {
-            this.gizmoManager.attachToMesh(null);
-            this.gizmoManager.usePointerToAttachGizmos = false;
-        } else {
+    public showGizmoMode(meshId:string | null, mode: 'rotate' | 'position' | 'none'): void {
+        if (meshId && this.gizmoManager) {
             const mesh = this.scene.getMeshById(meshId);
             if (mesh) {
                 this.gizmoManager.attachToMesh(mesh as AbstractMesh);
+                this.gizmoManager.usePointerToAttachGizmos = true;
+                
+                
+                this.gizmoManager.positionGizmoEnabled = (mode === "position");
+                this.gizmoManager.rotationGizmoEnabled = (mode === "rotate");
             }
-            this.gizmoManager.usePointerToAttachGizmos = true;
+        } else {
+            this.gizmoManager.attachToMesh(null);
+            this.gizmoManager.positionGizmoEnabled = false;
+            this.gizmoManager.rotationGizmoEnabled = false;
         }
     }
 
