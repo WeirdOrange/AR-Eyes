@@ -18,12 +18,10 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
     const redoCommand = UseHistoryStore((state) => state.redo);
 
     const handleUndo = () => {
-        setSelectedTool("undo");
         manager.showGizmoMode(selectedMeshId, enabledSceneTool)
         undoCommand(manager);
     }
     const handleRedo = () => {
-        setSelectedTool("redo");
         manager.showGizmoMode(selectedMeshId, enabledSceneTool)
         redoCommand(manager);
     }
@@ -54,10 +52,10 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
     },[manager, selectedMeshId, enabledSceneTool])
 
     return (
-        <div className="w-[30%] h-12 mt-auto bg-dark-gray mb-8 rounded-2xl flex content-center gap-4 pl-3 pr-3 pt-2 pb-2">
+        <div className="w-[30%] h-12 mt-auto bg-dark-gray mb-8 rounded-2xl flex content-center space-x-5 pl-3 pr-3 pt-2 pb-2 items-center">
 
             <button onClick={() => handleUndo()}>
-                <LuUndo className={`size-full rounded-xl hover:bg-text p-2 -mr-6 ${selectedTool == 'undo' ? "bg-blue-lavender" : ""}`} />
+                <LuUndo className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'undo' ? "bg-blue-lavender" : ""}`} />
             </button>
             
             <button onClick={() => handleRedo()} >
@@ -85,7 +83,7 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
             </button>
             
             <button onClick={() => handleAdd()}>
-                <TbCubePlus className={`size-full rounded-xl hover:bg-text p-2`} /> 
+                <TbCubePlus className={`w-full size-full rounded-xl hover:bg-text p-2`} /> 
             </button>
         </div>
     )

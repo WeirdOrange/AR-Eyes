@@ -5,7 +5,11 @@ import {
     PointerEventTypes,
     PointerInfo,
     AbstractMesh,
+    PointerDragBehavior,
+    Vector3,
  } from "@babylonjs/core";
+import { MoveMeshCommand } from "./Command";
+import { UseHistoryStore } from "./SceneStore";
 
 const outlineColor = new Color3(223, 225, 225); // Red outline color
 const outlineWidth = 0.05;
@@ -19,7 +23,7 @@ export class SceneBuilderInput {
     private _observer: any;
     private _selectedMesh: AbstractMesh | null = null;
     public _onMeshSelected?: (mesh:AbstractMesh | null) => void;
-
+    
     constructor (scene: Scene) {
         this._scene = scene;
     }
@@ -89,7 +93,6 @@ export class SceneBuilderInput {
 
     private _handlePointerSelect(pointerInfo: PointerInfo): void {
         const event = pointerInfo.event as PointerEvent;
-
         if (event.button !== 0) return; // Reject everything that are not Left-Clicks
 
         const pickInfo = pointerInfo.pickInfo; // Fetch 3D data of where cursor is pointing

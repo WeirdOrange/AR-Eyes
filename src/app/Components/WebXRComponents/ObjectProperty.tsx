@@ -43,7 +43,6 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
     if (!selectedMesh) return;
 
     // Add GizmoManager to Selected Mesh
-    console.log(enabledSceneTool);
     manager.showGizmoMode(selectedMeshId, enabledSceneTool);
 
     let animationFrameId: number;

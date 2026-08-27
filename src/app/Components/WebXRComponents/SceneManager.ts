@@ -10,6 +10,7 @@ import {
     GizmoManager,
     Quaternion,
     AbstractMesh,
+    PointerDragBehavior,
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
 
@@ -23,6 +24,9 @@ export class SceneManager {
     public scene: Scene;
     public gizmoManager: GizmoManager;
     private inputManager: SceneBuilderInput;
+    
+    public meshDragBehavior: PointerDragBehavior;
+    public attachPositionHistory: (gizmoAxis:any) => void;
 
     constructor(canvas: HTMLCanvasElement) {
         this.engine = new Engine(canvas, true);
@@ -78,7 +82,7 @@ export class SceneManager {
         
         // Gizmo Move
         let startMove: Vector3 | null = null;
-        const attachPositionHistory = (gizmoAxis:any) => {
+        this.attachPositionHistory = (gizmoAxis:any) => {
             gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
                 const mesh = this.gizmoManager.attachedMesh;
                 if (mesh && mesh.id == "plane") {
@@ -92,9 +96,6 @@ export class SceneManager {
                 const mesh = this.gizmoManager.attachedMesh;
                 if (mesh && startMove) {
                     const endMove = mesh.getAbsolutePosition().clone();
-                        console.log("Released Drag")
-                        console.log("Start Pos", startMove)
-                        console.log("End Pos", endMove)
                     
                     if (startMove != endMove){
                         const command = new MoveMeshCommand(
@@ -107,15 +108,53 @@ export class SceneManager {
             })
         };
 
-        if (this.gizmoManager.gizmos.positionGizmo) {
-            const rotGizmo = this.gizmoManager.gizmos.positionGizmo;
-            attachPositionHistory(rotGizmo.xGizmo);
-            attachPositionHistory(rotGizmo.xPlaneGizmo);
-            attachPositionHistory(rotGizmo.yGizmo);
-            attachPositionHistory(rotGizmo.yPlaneGizmo);
-            attachPositionHistory(rotGizmo.zGizmo);
-            attachPositionHistory(rotGizmo.zPlaneGizmo);
-        }
+        this.meshDragBehavior = new PointerDragBehavior({
+            dragPlaneNormal: new Vector3(0,1,0)
+        })
+
+        let dragStartPos: Vector3 | null = null;
+        this.meshDragBehavior.onDragStartObservable.add(() => {
+            const mesh = this.meshDragBehavior.attachedNode as AbstractMesh;
+            if (mesh) dragStartPos = mesh.position.clone();
+        });
+
+        this.meshDragBehavior.onDragEndObservable.add(() => {
+            const mesh = this.meshDragBehavior.attachedNode as AbstractMesh;
+            if (!mesh || !dragStartPos) return;
+
+            mesh.computeWorldMatrix(true);
+            let highestY = 0;
+            let isIntersecting = false;
+
+            // Intersection Checker
+            for (const otherMesh of this.scene.meshes) {
+                if (otherMesh === mesh || otherMesh.name === "plane" || otherMesh.name.includes("gizmo")) continue;
+
+                if (mesh.intersectsMesh(otherMesh, false)) {
+                    otherMesh.computeWorldMatrix(true);
+                    const topY = otherMesh.getBoundingInfo().boundingBox.maximumWorld.y;
+                    
+                    if (topY != highestY) {
+                        highestY = topY;
+                        isIntersecting = true;
+                    }
+                }
+            }
+
+            // Clip mesh to the top
+            if (isIntersecting) {
+                const bottomOffset = mesh.position.y - mesh.getBoundingInfo().boundingBox.minimumWorld.y;
+                mesh.position.y = highestY + bottomOffset;
+            }
+
+            const dragEndPos = mesh.position.clone();
+            if (!dragStartPos.equals(dragEndPos)) {
+                const command = new MoveMeshCommand(mesh.id, dragStartPos, dragEndPos);
+                UseHistoryStore.getState().executeCommand(command, this);
+            }
+
+            dragStartPos = null;
+        })
 
         // Gizmo Rotation
         let startRotation: Quaternion | null = null;
@@ -152,7 +191,6 @@ export class SceneManager {
 
         if (this.gizmoManager.gizmos.rotationGizmo) {
             const rotGizmo = this.gizmoManager.gizmos.rotationGizmo;
-            console.log("RotGizmoRotation: ", rotGizmo);
             attachRotationHistory(rotGizmo.xGizmo);
             attachRotationHistory(rotGizmo.yGizmo);
             attachRotationHistory(rotGizmo.zGizmo);
@@ -173,14 +211,34 @@ export class SceneManager {
 
     // GizmoManager Settings
     public showGizmoMode(meshId:string | null, mode: 'rotate' | 'position' | 'none'): void {
+        // Detach any previous drag behavior
+        if (this.meshDragBehavior.attachedNode) {
+            (this.meshDragBehavior.attachedNode as AbstractMesh).removeBehavior(this.meshDragBehavior)
+        }
+        
         if (meshId && this.gizmoManager) {
             const mesh = this.scene.getMeshById(meshId);
             if (mesh) {
                 this.gizmoManager.attachToMesh(mesh as AbstractMesh);
                 this.gizmoManager.usePointerToAttachGizmos = true;
                 
-                
-                this.gizmoManager.positionGizmoEnabled = (mode === "position");
+                if (mode === "position") {
+                    this.gizmoManager.positionGizmoEnabled = (mode === "position");
+                    
+                    if (this.gizmoManager.gizmos.positionGizmo) {
+                        this.gizmoManager.gizmos.positionGizmo.planarGizmoEnabled = true;
+
+                        const posGizmo = this.gizmoManager.gizmos.positionGizmo;
+                        this.attachPositionHistory(posGizmo.xGizmo);
+                        this.attachPositionHistory(posGizmo.xPlaneGizmo);
+                        this.attachPositionHistory(posGizmo.yGizmo);
+                        this.attachPositionHistory(posGizmo.yPlaneGizmo);
+                        this.attachPositionHistory(posGizmo.zGizmo);
+                        this.attachPositionHistory(posGizmo.zPlaneGizmo);
+                    }
+                    mesh.addBehavior(this.meshDragBehavior);
+                } 
+
                 this.gizmoManager.rotationGizmoEnabled = (mode === "rotate");
             }
         } else {
