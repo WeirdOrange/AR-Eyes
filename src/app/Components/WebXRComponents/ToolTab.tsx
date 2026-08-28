@@ -5,7 +5,7 @@ import { RiDeleteBinFill } from "react-icons/ri";
 import type { SceneComponentProp } from "./ObjectProperty";
 import { Vector3 } from "@babylonjs/core";
 import { useEffect, useState } from "react";
-import { AddMeshObjCommand } from "./Command";
+import { AddMeshObjCommand, RemoveMeshObjCommand } from "./Command";
 import { useEditorStore, UseHistoryStore, useSceneStore } from "./SceneStore";
 
 export const ToolsTab = ({ manager }: SceneComponentProp) => {
@@ -18,12 +18,16 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
     const redoCommand = UseHistoryStore((state) => state.redo);
 
     const handleUndo = () => {
-        manager.showGizmoMode(selectedMeshId, enabledSceneTool)
-        undoCommand(manager);
+        if (manager) {
+            manager.showGizmoMode(selectedMeshId, enabledSceneTool)
+            undoCommand(manager);
+        }
     }
     const handleRedo = () => {
-        manager.showGizmoMode(selectedMeshId, enabledSceneTool)
-        redoCommand(manager);
+        if (manager) {
+            manager.showGizmoMode(selectedMeshId, enabledSceneTool)
+            redoCommand(manager);
+        }
     }
 
     const handleMove = () => {
@@ -34,15 +38,26 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
         setSelectedTool("rotate");
         setSceneTool('rotate');
     }
+    const handleScale = () => {
+        setSelectedTool("scale");
+        setSceneTool('scale');
+    }
 
     const executeCommand = UseHistoryStore((state) => state.executeCommand);
     const [counter,setCounter] = useState<number>(0);
 
     const handleAdd = () => {
         setCounter(counter+1);
-        const addMesh = new AddMeshObjCommand(`box-${counter}`,"box", new Vector3(0,1,0), {size: 2})
+        const command = new AddMeshObjCommand(`box-${counter}`,"box", new Vector3(0,1,0), {size: 2})
 
-        executeCommand(addMesh, manager)
+        if (manager) executeCommand(command, manager)
+    }
+    const handleDelete = () => {
+        if (selectedMeshId && manager) {
+            const command = new RemoveMeshObjCommand(selectedMeshId);
+
+            executeCommand(command, manager)
+        }
     }
 
     useEffect(() => {
@@ -74,11 +89,11 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
                 <LuRotate3D className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'rotate' ? "bg-blue-lavender" : ""}`}/>
             </button>
             
-            <button  onClick={() => handleAdd()}>
+            <button  onClick={() => handleScale()}>
                 <TbResize className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'resize' ? "bg-blue-lavender" : ""}`} />
             </button>
             
-            <button onClick={() => handleAdd()}>
+            <button onClick={() => handleDelete()}>
                 <RiDeleteBinFill className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'delete' ? "bg-blue-lavender" : ""}`}  />
             </button>
             

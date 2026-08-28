@@ -14,8 +14,8 @@ export const useEditorStore = create<EditorState>((set) => ({
 }))
 
 interface SceneStore {
-    sceneTool: 'rotate' | 'position' | 'none';
-    setSelectedTool: (tool: 'rotate' | 'position' | 'none') => void;
+    sceneTool: 'rotate' | 'position' | 'scale' | 'none';
+    setSelectedTool: (tool: 'rotate' | 'position' | 'scale' | 'none') => void;
 }
 
 export const useSceneStore = create<SceneStore>((set) => ({

@@ -14,7 +14,7 @@ import {
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
 
-import { MoveMeshCommand, RotateMeshCommand } from "../WebXRComponents/Command.ts";
+import { MoveMeshCommand, ResizeMeshCommand, RotateMeshCommand } from "../WebXRComponents/Command.ts";
 import { SceneBuilderInput } from "./SceneBehaviors";
 import { useEditorStore, UseHistoryStore, useSceneStore } from "./SceneStore";
 import { setupCameraControls } from "./BBLCamera";
@@ -133,12 +133,14 @@ export class SceneManager {
                 if (mesh.intersectsMesh(otherMesh, false)) {
                     otherMesh.computeWorldMatrix(true);
                     const topY = otherMesh.getBoundingInfo().boundingBox.maximumWorld.y;
-                    
+                    console.log("HighestY: ", topY)
+
                     if (topY != highestY) {
                         highestY = topY;
                         isIntersecting = true;
                     }
                 }
+                // TODO: Close Auto Clipping / Ignore Gravity
             }
 
             // Clip mesh to the top
@@ -196,6 +198,42 @@ export class SceneManager {
             attachRotationHistory(rotGizmo.zGizmo);
         }
 
+        // Gizmo Rescale
+        let startScale: Vector3 | null = null;
+        const attachRescaleHistory = (gizmoAxis: any) => {
+            gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
+                const mesh = this.gizmoManager.attachedMesh;
+                if (mesh && mesh.id == "plane") {
+                    return
+                }else if (mesh) {
+                    startScale = mesh.scaling.clone(); // Record Starting Position
+                }
+            })
+            
+            gizmoAxis.dragBehavior.onDragEndObservable.add(() => {
+                const mesh = this.gizmoManager.attachedMesh;
+                if (mesh && startScale) {
+                    const endScale = mesh.scaling.clone();
+                    
+                    if (startMove != endScale){
+                        const command = new ResizeMeshCommand(
+                            mesh.id, startScale, endScale
+                        )
+                        UseHistoryStore.getState().executeCommand(command, this);
+                    }
+                    startScale = null; // Reset Temp Scale History
+                }
+            })
+        };
+
+        if (this.gizmoManager.gizmos.scaleGizmo) {
+            const scaleGizmo = this.gizmoManager.gizmos.scaleGizmo;
+            attachRescaleHistory(scaleGizmo.xGizmo);
+            attachRescaleHistory(scaleGizmo.yGizmo);
+            attachRescaleHistory(scaleGizmo.zGizmo);
+        }
+
+
         this.WebXRHelper();
 
         this.engine.runRenderLoop(() => {
@@ -210,7 +248,7 @@ export class SceneManager {
     }
 
     // GizmoManager Settings
-    public showGizmoMode(meshId:string | null, mode: 'rotate' | 'position' | 'none'): void {
+    public showGizmoMode(meshId:string | null, mode: 'rotate' | 'position' | 'scale' | 'none'): void {
         // Detach any previous drag behavior
         if (this.meshDragBehavior.attachedNode) {
             (this.meshDragBehavior.attachedNode as AbstractMesh).removeBehavior(this.meshDragBehavior)
@@ -237,9 +275,12 @@ export class SceneManager {
                         this.attachPositionHistory(posGizmo.zPlaneGizmo);
                     }
                     mesh.addBehavior(this.meshDragBehavior);
-                } 
+                } else if (this.gizmoManager.gizmos.positionGizmo && this.gizmoManager.gizmos.positionGizmo.planarGizmoEnabled) {
+                    this.gizmoManager.gizmos.positionGizmo.planarGizmoEnabled = false;
+                }
 
                 this.gizmoManager.rotationGizmoEnabled = (mode === "rotate");
+                this.gizmoManager.scaleGizmoEnabled = (mode === "scale");
             }
         } else {
             this.gizmoManager.attachToMesh(null);
