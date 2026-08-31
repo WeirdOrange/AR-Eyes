@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { SceneManager } from "../Components/WebXRComponents/SceneManager.ts";
 
-import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty.tsx";
+import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty/ObjectProperty.tsx";
 import { Sidebar } from "../Components/SceneSidebar.tsx";
 import { ToolsTab } from "../Components/WebXRComponents/ToolTab.tsx";
 
@@ -43,9 +43,7 @@ export default function SceneBuilderPage() {
 
   return (
     <>
-    <div className="flex h-full overflow-hidden">
-      <Sidebar />
-    </div>
+    <Sidebar />
 
     <ShowObjectProperty manager={managerRef.current} />
     

@@ -78,6 +78,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
                     const box = MeshBuilder.CreateBox(this.meshId, this.options, manager.scene);
                     box.position = this.spawnPosition;
+                    box.computeWorldMatrix(true);
 
                     console.log("Added Box Mesh ", this.meshId);
                     break;
@@ -86,6 +87,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
                     const box = MeshBuilder.CreateCapsule(this.meshId, this.options, manager.scene);
                     box.position = this.spawnPosition;
+                    box.computeWorldMatrix(true);
 
                     console.log("Added Capsule Mesh ", this.meshId);
                     break;
@@ -94,6 +96,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
                     const box = MeshBuilder.CreateCylinder(this.meshId, this.options, manager.scene);
                     box.position = this.spawnPosition;
+                    box.computeWorldMatrix(true);
 
                     console.log("Added Cylinder Mesh ", this.meshId);
                     break;
@@ -102,6 +105,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
                     const box = MeshBuilder.CreateDashedLines(this.meshId, this.options, manager.scene);
                     box.position = this.spawnPosition;
+                    box.computeWorldMatrix(true);
 
                     console.log("Added Dashed Lines Mesh ", this.meshId);
                     break;
@@ -109,6 +113,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                 // case "decal": {
                 //     const box = MeshBuilder.CreateDecal(this.meshId, this.options, manager.scene);
                 //     box.position = this.spawnPosition;
+                //    box.computeWorldMatrix(true);
                 
                 //     console.log("Added Decal Mesh ", this.meshId);
                 //     break;
@@ -117,6 +122,7 @@ export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputComm
                     // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
                     const box = MeshBuilder.CreateDisc(this.meshId, this.options, manager.scene);
                     box.position = this.spawnPosition;
+                    box.computeWorldMatrix(true);
                     
                     console.log("Added Disc Mesh ", this.meshId);
                     break;
@@ -194,19 +200,22 @@ export class ResizeMeshCommand implements InputCommand {
         this.prevScale = prevScale;
         this.newScale = newScale;
     }
+
     execute(manager: SceneManager): void {
         const mesh = manager.scene.getMeshById(this.meshId);
         if (mesh) {
-            console.log("Executing Size Change");
+            console.log("Executing Size Change: ", this.newScale);
             mesh.scaling = this.newScale;
+            mesh.computeWorldMatrix(true);
         }
     }
 
     undo(manager: SceneManager): void {
         const mesh = manager.scene.getMeshById(this.meshId);
         if (mesh) {
-            console.log("Undo Size Change");
+            console.log("Undo Size Change: ", this.prevScale);
             mesh.scaling = this.prevScale;
+            mesh.computeWorldMatrix(true);
         }
     }
 }

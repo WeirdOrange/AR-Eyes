@@ -8,7 +8,7 @@ import { SceneManager } from "../WebXRComponents/SceneManager.ts";
 import { AddMeshObjCommand } from "../WebXRComponents/Command.ts";
 import { UseHistoryStore } from "..//WebXRComponents/SceneStore";
 
-import ShowObjectProperty from "..//WebXRComponents/ObjectProperty.tsx";
+import ShowObjectProperty from "./ObjectProperty/ObjectProperty.tsx";
 import { Sidebar } from "../SceneSidebar.tsx";
 
 export type objectProps = {

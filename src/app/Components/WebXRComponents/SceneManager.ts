@@ -27,6 +27,8 @@ export class SceneManager {
     
     public meshDragBehavior: PointerDragBehavior;
     public attachPositionHistory: (gizmoAxis:any) => void;
+    public attachRotationHistory: (gizmoAxis:any) => void;
+    public attachRescaleHistory: (gizmoAxis:any) => void;
 
     constructor(canvas: HTMLCanvasElement) {
         this.engine = new Engine(canvas, true);
@@ -160,7 +162,7 @@ export class SceneManager {
 
         // Gizmo Rotation
         let startRotation: Quaternion | null = null;
-        const attachRotationHistory = (gizmoAxis: any) => {
+        this.attachRotationHistory = (gizmoAxis: any) => {
             gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
                 const mesh = this.gizmoManager.attachedMesh;
                 if (mesh && mesh.id == "plane") {
@@ -191,16 +193,9 @@ export class SceneManager {
             })
         };
 
-        if (this.gizmoManager.gizmos.rotationGizmo) {
-            const rotGizmo = this.gizmoManager.gizmos.rotationGizmo;
-            attachRotationHistory(rotGizmo.xGizmo);
-            attachRotationHistory(rotGizmo.yGizmo);
-            attachRotationHistory(rotGizmo.zGizmo);
-        }
-
         // Gizmo Rescale
         let startScale: Vector3 | null = null;
-        const attachRescaleHistory = (gizmoAxis: any) => {
+        this.attachRescaleHistory = (gizmoAxis: any) => {
             gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
                 const mesh = this.gizmoManager.attachedMesh;
                 if (mesh && mesh.id == "plane") {
@@ -215,7 +210,7 @@ export class SceneManager {
                 if (mesh && startScale) {
                     const endScale = mesh.scaling.clone();
                     
-                    if (startMove != endScale){
+                    if (startScale != endScale){
                         const command = new ResizeMeshCommand(
                             mesh.id, startScale, endScale
                         )
@@ -225,14 +220,6 @@ export class SceneManager {
                 }
             })
         };
-
-        if (this.gizmoManager.gizmos.scaleGizmo) {
-            const scaleGizmo = this.gizmoManager.gizmos.scaleGizmo;
-            attachRescaleHistory(scaleGizmo.xGizmo);
-            attachRescaleHistory(scaleGizmo.yGizmo);
-            attachRescaleHistory(scaleGizmo.zGizmo);
-        }
-
 
         this.WebXRHelper();
 
@@ -260,9 +247,11 @@ export class SceneManager {
                 this.gizmoManager.attachToMesh(mesh as AbstractMesh);
                 this.gizmoManager.usePointerToAttachGizmos = true;
                 
-                if (mode === "position") {
-                    this.gizmoManager.positionGizmoEnabled = (mode === "position");
-                    
+                this.gizmoManager.positionGizmoEnabled = (mode === "position");
+                this.gizmoManager.rotationGizmoEnabled = (mode === "rotate");
+                this.gizmoManager.scaleGizmoEnabled = (mode === "scale");
+
+                if (mode === "position") {    
                     if (this.gizmoManager.gizmos.positionGizmo) {
                         this.gizmoManager.gizmos.positionGizmo.planarGizmoEnabled = true;
 
@@ -279,8 +268,23 @@ export class SceneManager {
                     this.gizmoManager.gizmos.positionGizmo.planarGizmoEnabled = false;
                 }
 
-                this.gizmoManager.rotationGizmoEnabled = (mode === "rotate");
-                this.gizmoManager.scaleGizmoEnabled = (mode === "scale");
+                if (mode == "rotate") {
+                    if (this.gizmoManager.gizmos.rotationGizmo) {
+                        const rotGizmo = this.gizmoManager.gizmos.rotationGizmo;
+                        this.attachRotationHistory(rotGizmo.xGizmo);
+                        this.attachRotationHistory(rotGizmo.yGizmo);
+                        this.attachRotationHistory(rotGizmo.zGizmo);
+                    }
+                }
+
+                if (mode == "scale") {
+                    if (this.gizmoManager.gizmos.scaleGizmo) {
+                        const scaleGizmo = this.gizmoManager.gizmos.scaleGizmo;
+                        this.attachRescaleHistory(scaleGizmo.xGizmo);
+                        this.attachRescaleHistory(scaleGizmo.yGizmo);
+                        this.attachRescaleHistory(scaleGizmo.zGizmo);
+                    }
+                }
             }
         } else {
             this.gizmoManager.attachToMesh(null);

@@ -2,7 +2,7 @@ import { LuUndo, LuRedo, LuMousePointerClick, LuMove, LuRotate3D } from "react-i
 import { TbResize, TbCubePlus } from "react-icons/tb";
 import { RiDeleteBinFill } from "react-icons/ri";
 
-import type { SceneComponentProp } from "./ObjectProperty";
+import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
 import { Vector3 } from "@babylonjs/core";
 import { useEffect, useState } from "react";
 import { AddMeshObjCommand, RemoveMeshObjCommand } from "./Command";
@@ -17,13 +17,23 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
     const undoCommand = UseHistoryStore((state) => state.undo);
     const redoCommand = UseHistoryStore((state) => state.redo);
 
+    const handleSelect = () => {
+        setSelectedTool("select");
+        setSceneTool('none');
+        if (manager) {
+            manager.showGizmoMode(selectedMeshId, enabledSceneTool)
+        }
+    }
+
     const handleUndo = () => {
+        setSceneTool('none');
         if (manager) {
             manager.showGizmoMode(selectedMeshId, enabledSceneTool)
             undoCommand(manager);
         }
     }
     const handleRedo = () => {
+        setSceneTool('none');
         if (manager) {
             manager.showGizmoMode(selectedMeshId, enabledSceneTool)
             redoCommand(manager);
@@ -32,7 +42,7 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
 
     const handleMove = () => {
         setSelectedTool("move");
-        setSceneTool('position')
+        setSceneTool('position');
     }
     const handleRotate = () => {
         setSelectedTool("rotate");
@@ -48,7 +58,7 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
 
     const handleAdd = () => {
         setCounter(counter+1);
-        const command = new AddMeshObjCommand(`box-${counter}`,"box", new Vector3(0,1,0), {size: 2})
+        const command = new AddMeshObjCommand(`box-${counter}`,"box", new Vector3(0,1,0), {size: 2, scale: 1})
 
         if (manager) executeCommand(command, manager)
     }
@@ -77,7 +87,7 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
                 <LuRedo className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'redo' ? "bg-blue-lavender" : ""}`} />
             </button>
             
-            <button onClick={() => setSelectedTool("select")}>
+            <button onClick={() => handleSelect()}>
                 <LuMousePointerClick className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'select' ? "bg-blue-lavender" : ""}`} />
             </button>
             

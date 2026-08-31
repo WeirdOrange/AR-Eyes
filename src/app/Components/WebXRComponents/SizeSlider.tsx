@@ -1,5 +1,5 @@
 import { Vector3 } from "@babylonjs/core";
-import type { SceneComponentProp } from "./ObjectProperty"
+import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty"
 import { useEditorStore, UseHistoryStore } from "./SceneStore"
 import { useEffect, useRef, useState } from "react";
 import { ResizeMeshCommand } from "./Command";
