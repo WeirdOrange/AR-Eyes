@@ -6,6 +6,7 @@
   --color-dark-blue: #1A1230;
   --color-dark-purple: #272139;
   --color-dark-gray: #36333E;
+  --color-steel-gray: #202136;
 
   --color-purple-gray: #A2A3BB;
   --color-normal-gray: #B7B8D5;
@@ -30,6 +31,7 @@
 
   --color-text: #6E719C;
   --color-text-h: #08060d;
+  --color-scrollbar-thumb: #A2A3BB;
   
   --color-moody-blue-partial-transparent-bg: #3F256866;
   --color-container-partial-transparent-bg: rgba(237, 235, 255, 0.85);
@@ -45,6 +47,7 @@
 
   --font-barlow: 'Barlow Condensed', 'sans-serif';
   --font-dm: 'DM Mono', 'monospace';
+  --font-afacad: 'Afacad', 'sans-serif';
 }
 
 .octagon {

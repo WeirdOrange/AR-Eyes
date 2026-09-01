@@ -1,0 +1,115 @@
+import { LuUndo, LuRedo, LuMousePointerClick, LuMove, LuRotate3D } from "react-icons/lu";
+import { TbResize, TbCubePlus } from "react-icons/tb";
+import { RiDeleteBinFill } from "react-icons/ri";
+
+import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
+import { Vector3 } from "@babylonjs/core";
+import { useEffect, useState } from "react";
+import { AddMeshObjCommand, RemoveMeshObjCommand } from "./Command";
+import { useEditorStore, UseHistoryStore, useSceneStore } from "./SceneStore";
+
+export const ToolsTab = ({ manager }: SceneComponentProp) => {
+    const [selectedTool, setSelectedTool] = useState("select");
+    const setSceneTool = useSceneStore((state) => state.setSelectedTool);
+    const enabledSceneTool = useSceneStore((state) => state.sceneTool);
+
+    const selectedMeshId = useEditorStore((state) => state.selectedMeshId);
+    const undoCommand = UseHistoryStore((state) => state.undo);
+    const redoCommand = UseHistoryStore((state) => state.redo);
+
+    const handleSelect = () => {
+        setSelectedTool("select");
+        setSceneTool('none');
+        if (manager) {
+            manager.showGizmoMode(selectedMeshId, enabledSceneTool)
+        }
+    }
+
+    const handleUndo = () => {
+        setSceneTool('none');
+        if (manager) {
+            manager.showGizmoMode(selectedMeshId, enabledSceneTool)
+            undoCommand(manager);
+        }
+    }
+    const handleRedo = () => {
+        setSceneTool('none');
+        if (manager) {
+            manager.showGizmoMode(selectedMeshId, enabledSceneTool)
+            redoCommand(manager);
+        }
+    }
+
+    const handleMove = () => {
+        setSelectedTool("move");
+        setSceneTool('position');
+    }
+    const handleRotate = () => {
+        setSelectedTool("rotate");
+        setSceneTool('rotate');
+    }
+    const handleScale = () => {
+        setSelectedTool("scale");
+        setSceneTool('scale');
+    }
+
+    const executeCommand = UseHistoryStore((state) => state.executeCommand);
+    const [counter,setCounter] = useState<number>(0);
+
+    const handleAdd = () => {
+        setCounter(counter+1);
+        const command = new AddMeshObjCommand(`box-${counter}`,"box", new Vector3(0,1,0), {size: 2, scale: 1})
+
+        if (manager) executeCommand(command, manager)
+    }
+    const handleDelete = () => {
+        if (selectedMeshId && manager) {
+            const command = new RemoveMeshObjCommand(selectedMeshId);
+
+            executeCommand(command, manager)
+        }
+    }
+
+    useEffect(() => {
+        if (!manager) return;
+        manager.showGizmoMode(selectedMeshId, enabledSceneTool)
+
+    },[manager, selectedMeshId, enabledSceneTool])
+
+    return (
+        <div className="w-[30%] h-12 mt-auto bg-dark-gray mb-8 rounded-2xl flex content-center space-x-5 pl-3 pr-3 pt-2 pb-2 items-center">
+
+            <button onClick={() => handleUndo()}>
+                <LuUndo className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'undo' ? "bg-blue-lavender" : ""}`} />
+            </button>
+            
+            <button onClick={() => handleRedo()} >
+                <LuRedo className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'redo' ? "bg-blue-lavender" : ""}`} />
+            </button>
+            
+            <button onClick={() => handleSelect()}>
+                <LuMousePointerClick className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'select' ? "bg-blue-lavender" : ""}`} />
+            </button>
+            
+            <button onClick={() => handleMove()}>
+                <LuMove className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'move' ? "bg-blue-lavender" : ""}`} />
+            </button>
+            
+            <button onClick={() => handleRotate()} >
+                <LuRotate3D className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'rotate' ? "bg-blue-lavender" : ""}`}/>
+            </button>
+            
+            <button  onClick={() => handleScale()}>
+                <TbResize className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'resize' ? "bg-blue-lavender" : ""}`} />
+            </button>
+            
+            <button onClick={() => handleDelete()}>
+                <RiDeleteBinFill className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'delete' ? "bg-blue-lavender" : ""}`}  />
+            </button>
+            
+            <button onClick={() => handleAdd()}>
+                <TbCubePlus className={`w-full size-full rounded-xl hover:bg-text p-2`} /> 
+            </button>
+        </div>
+    )
+}
