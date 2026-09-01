@@ -59,9 +59,7 @@ export const SizeSlider = ({ manager, sizeAxis}: SliderProps) => {
                     finalPos = new Vector3(parseFloat((e.target as HTMLInputElement).value), mesh.scaling._y, mesh.scaling._z);
                     
                     if (startPosRef.current && startPosRef.current !== finalPos) {
-                        const command = new ResizeMeshCommand(selectedMeshId, 
-                            startPosRef.current._x, startPosRef.current?._y, startPosRef.current?._z, 
-                            finalPos._x, finalPos._y, finalPos._z);
+                        const command = new ResizeMeshCommand(selectedMeshId, startPosRef.current, finalPos);
 
                         executeCommand(command, manager);
                     }
@@ -70,9 +68,7 @@ export const SizeSlider = ({ manager, sizeAxis}: SliderProps) => {
                     finalPos = new Vector3(mesh.scaling.x, parseFloat((e.target as HTMLInputElement).value), mesh.scaling._z);
                     
                     if (startPosRef.current && startPosRef.current !== finalPos) {
-                        const command = new ResizeMeshCommand(selectedMeshId, 
-                            startPosRef.current._x, startPosRef.current?._y, startPosRef.current?._z, 
-                            finalPos._x, finalPos._y, finalPos._z);
+                        const command = new ResizeMeshCommand(selectedMeshId, startPosRef.current, finalPos);
 
                         executeCommand(command, manager);
                     }
@@ -81,9 +77,7 @@ export const SizeSlider = ({ manager, sizeAxis}: SliderProps) => {
                     finalPos = new Vector3(mesh.scaling._x, mesh.scaling._y, parseFloat((e.target as HTMLInputElement).value));
                     
                     if (startPosRef.current && startPosRef.current !== finalPos) {
-                        const command = new ResizeMeshCommand(selectedMeshId, 
-                            startPosRef.current._x, startPosRef.current?._y, startPosRef.current?._z, 
-                            finalPos._x, finalPos._y, finalPos._z);
+                        const command = new ResizeMeshCommand(selectedMeshId, startPosRef.current, finalPos);
 
                         executeCommand(command, manager);
                     }

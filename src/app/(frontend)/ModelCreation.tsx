@@ -9,7 +9,9 @@ import honeycomb from '../assets/honeycomb.png';
 import performance from '../assets/performance.png';
 import exporting from '../assets/export.png';
 import upload from '../assets/upload.png';
-import { useState } from "react";
+
+import { useEffect, useState } from "react";
+import { supabaseClient } from '../../supabaseClient.ts';
 
 const pipelineContent = [
     {no: '01', icon: camera, title: 'Capture', description: 'Capture high-quality images of your subject from multiple angles.'},
@@ -33,6 +35,17 @@ export default function ModelLibraryPage() {
         reader.readAsDataURL(file);
         }
     };
+
+    useEffect(() => {
+        const fetchModels = async () => {
+            const { data, error } = await supabaseClient.from('models').select('*');
+            console.log('Fetched models:', data);
+            if (error) {
+                console.error('Error fetching models:', error);
+            }
+        };
+        fetchModels();
+    }, []);
 
     return (
         <div className="bg-light-white w-full min-h-screen items-center justify-center overflow-auto">

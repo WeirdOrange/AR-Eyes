@@ -16,6 +16,22 @@ const tempData = [
 
 export default function ModelLibraryPage() {
 
+    const uploadModel = async (file: File) => {
+        const res = await fetch("/api/tempUploadUrl", {
+            method: "POST",
+            body: JSON.stringify({ fileName: file.name, userId: 'user-uuid' }),
+        });
+        const { uploadUrl, r2path } = await res.json();
+
+        await fetch(uploadUrl, {
+            method: "PUT",
+            body: file,
+            headers: { 'Content-Type': 'model/gltf-binary' }
+        });
+
+        console.log('Model uploaded to R2 at path:', r2path);
+    }
+
     return (
         <>
         <NavigationBar />
@@ -37,6 +53,26 @@ export default function ModelLibraryPage() {
                             <div className="text-center text-dark-purple font-bold text-xl leading-tight">
                                 Create<br/>New
                             </div>
+                        </div>
+                        
+                        <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" onClick={() => window.location.href = "/model-creation"}>
+                            <input type="button" 
+                                className="text-center text-dark-purple font-bold text-xl leading-tight" value="Import<br/>Models"
+                                onClick={() => {
+                                    const fileInput = document.createElement("input");
+                                    fileInput.type = "file";
+                                    fileInput.accept = ".gltf,.glb";
+                                    fileInput.onchange = (e) => {
+                                        const file = (e.target as HTMLInputElement).files?.[0];
+                                        if (file) {
+                                            uploadModel(file);
+                                        }
+                                    };
+                                    fileInput.click();
+                                }}
+                            >
+                                Import<br/>Models
+                            </input>
                         </div>
 
                         {tempData.map((item, index) => (
