@@ -29,7 +29,7 @@ export default function ConnectCameraPage() {
     }, [cameraMode, deviceId, facingMode, focusDistance]);
 
     const handleDevices = useCallback(
-        (mediaDevices) => {
+        (mediaDevices: any[]) => {
         const videoDevices = mediaDevices.filter(({ kind }) => kind === 'videoinput');
         setDevices(videoDevices);
         
@@ -41,7 +41,7 @@ export default function ConnectCameraPage() {
         [deviceId]
     );
 
-    const handleCameraError = (error) => {
+    const handleCameraError = (error: Error) => {
         console.error("Webcam error: ", error);
         setHasCamera(false);
     };
