@@ -15,7 +15,7 @@ export const Sidebar = () => {
     >
       <div className={`flex ${open ? "w-12" : "w-8"} aspect-square rounded overflow-hidden`}>
         <div className={`w-full rounded-md ${open ? "h-[80%] ml-2 -pr-1 hover:bg-light-blue" : "h-full hover:bg-light-white"}`}>
-          <img src={logo} alt="" className="w-full h-full object-fit"/>
+          <img src={logo} alt="" className="w-full h-full object-fit" onClick={() => window.location.href = "/Scene-Builder"}/>
         </div>
       </div>
 

@@ -56,7 +56,7 @@ export default function ModelLibraryPage() {
                         </div>
                         
                         <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" onClick={() => window.location.href = "/model-creation"}>
-                            <input type="button" 
+                            <button type="button" 
                                 className="text-center text-dark-purple font-bold text-xl leading-tight" value="Import<br/>Models"
                                 onClick={() => {
                                     const fileInput = document.createElement("input");
@@ -72,16 +72,11 @@ export default function ModelLibraryPage() {
                                 }}
                             >
                                 Import<br/>Models
-                            </input>
+                            </button>
                         </div>
 
                         {tempData.map((item, index) => (
-                            <>
-                            {/* {index < 4 && (
-                                <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
-                            )} */}
-                                <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
-                            </>
+                            <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
                         ))}
                         
                     </div>

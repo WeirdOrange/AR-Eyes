@@ -18,7 +18,7 @@ export default function ShortNavBar() {
             <div className="gap-2 pl-2 pr-2 md:pr-4 flex">
                 <div className={isNavHover ? "flex": "hidden"}>
                     <button className="bg-transparent text-xs md:text-xs text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/Home"}>
+                    onClick={() => window.location.href = "/"}>
                         Home
                     </button>
                     <button className="bg-transparent text-xs md:text-xs text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
