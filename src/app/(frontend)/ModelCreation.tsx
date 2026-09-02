@@ -1,4 +1,3 @@
-'use client'
 import NavigationBar from "../Components/NavigationBar.tsx";
 import MaskedPng from "../Components/maskedPng.tsx";
 

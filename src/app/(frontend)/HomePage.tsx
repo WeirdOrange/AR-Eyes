@@ -1,5 +1,3 @@
-"use client"
-
 import { motion, useScroll, useMotionValueEvent } from "motion/react"
 import { useRef, useState, useLayoutEffect } from "react"
 

@@ -1,4 +1,3 @@
-'use client'
 import { MdKeyboardDoubleArrowLeft, MdKeyboardDoubleArrowRight } from "react-icons/md";
 import ShortNavBar from "../Components/ShortNavBar.tsx"
 import {

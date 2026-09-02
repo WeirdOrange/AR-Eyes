@@ -1,4 +1,3 @@
-'use client'
 import { useRef, useState, useCallback, useEffect, useMemo } from "react";
 import { ArrowLeftIcon, PhotoIcon } from '@heroicons/react/24/solid'
 
