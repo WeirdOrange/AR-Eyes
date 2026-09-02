@@ -3,10 +3,11 @@ import { TbResize, TbCubePlus } from "react-icons/tb";
 import { RiDeleteBinFill } from "react-icons/ri";
 
 import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
-import { ImportMeshAsync, Vector3 } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core";
 import { useEffect, useState } from "react";
 import { AddMeshObjCommand, RemoveMeshObjCommand } from "./Command";
 import { useEditorStore, UseHistoryStore, useSceneStore } from "./SceneStore";
+import { loadModelToScene } from "./LoadModeltoScene";
 
 export const ToolsTab = ({ manager }: SceneComponentProp) => {
     const [selectedTool, setSelectedTool] = useState("select");
@@ -70,26 +71,42 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
         }
     }
 
-    const loadModeltoScene = async (modelId: string, { manager }: SceneComponentProp) => {
-        if (manager) {
-            const { data:model } = await supabase.from('models').select('r2_model_path').eq('id', modelId).single();
+    const [loadProgress, setLoadProgress] = useState<number>(0);
+    const [isLoading, setIsLoading] = useState<boolean>(false);
 
-            const publicBaseUrl = "https://pub-f232882bab954e6db3ee91caa9a1810e.r2.dev";
-            const fullModelUrl = `${publicBaseUrl}/${model?.r2_model_path}`;
+    const handleLoadModel = async (url: string) => {
+        if (!manager) return;
 
-            const lastSlashIndex = fullModelUrl.lastIndexOf('/');
-            const rootUrl = fullModelUrl.substring(0, lastSlashIndex + 1);
-            const modelName = fullModelUrl.substring(lastSlashIndex + 1);
+        setIsLoading(true);
+        setLoadProgress(0);
 
-            ImportMeshAsync(rootUrl, manager.scene).then((result) => {
-                console.log("Model loaded successfully:", result);
-                const importedMesh = result.meshes[0];
-                importedMesh.name = modelName;
-                importedMesh.position = new Vector3(0, 1, 0);
-                importedMesh.scaling = new Vector3(1, 1, 1);
-            });
-        }
+        await loadModelToScene({ manager }, url, (progress) => {
+            setLoadProgress(progress);
+        });
+
+        setIsLoading(false);
     }
+
+    // const loadModeltoScene = async (modelId: string, { manager }: SceneComponentProp) => {
+    //     if (manager) {
+    //         const { data:model } = await supabase.from('models').select('r2_model_path').eq('id', modelId).single();
+
+    //         const publicBaseUrl = "https://pub-f232882bab954e6db3ee91caa9a1810e.r2.dev";
+    //         const fullModelUrl = `${publicBaseUrl}/${model?.r2_model_path}`;
+
+    //         const lastSlashIndex = fullModelUrl.lastIndexOf('/');
+    //         const rootUrl = fullModelUrl.substring(0, lastSlashIndex + 1);
+    //         const modelName = fullModelUrl.substring(lastSlashIndex + 1);
+
+    //         ImportMeshAsync(rootUrl, manager.scene).then((result) => {
+    //             console.log("Model loaded successfully:", result);
+    //             const importedMesh = result.meshes[0];
+    //             importedMesh.name = modelName;
+    //             importedMesh.position = new Vector3(0, 1, 0);
+    //             importedMesh.scaling = new Vector3(1, 1, 1);
+    //         });
+    //     }
+    // }
 
     useEffect(() => {
         if (!manager) return;
@@ -98,6 +115,7 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
     },[manager, selectedMeshId, enabledSceneTool])
 
     return (
+        <>
         <div className="w-[30%] h-12 mt-auto bg-dark-gray mb-8 rounded-2xl flex content-center space-x-5 pl-3 pr-3 pt-2 pb-2 items-center">
 
             <button onClick={() => handleUndo()}>
@@ -128,9 +146,22 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
                 <RiDeleteBinFill className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'delete' ? "bg-blue-lavender" : ""}`}  />
             </button>
             
-            <button onClick={() => handleAdd()}>
+            <button onClick={() => handleLoadModel(env.R2_MODELS_BUCKET + "/1788353119243_Alien.gltf")}>
                 <TbCubePlus className={`w-full size-full rounded-xl hover:bg-text p-2`} /> 
             </button>
         </div>
+        
+        {isLoading && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm z-50">
+                <div className="w-64 bg-gray-200 rounded-full h-4 overflow-hidden">
+                    <div 
+                        className="bg-blue-500 h-4 transition-all duration-200 ease-out"
+                        style={{ width: `${loadProgress}%` }}
+                    />
+                </div>
+                <p className="text-white mt-2 font-bold">{loadProgress}% Loaded</p>
+            </div>
+        )}
+        </>
     )
 }
