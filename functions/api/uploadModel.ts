@@ -5,6 +5,12 @@ export interface Env {
 export const onRequestPost: PagesFunction<Env> = async (context) => {
     try {
         const { request, env } = context;
+        
+        console.log("Available environment bindings:", Object.keys(env));
+        if (!env.R2_MODELS_BUCKET) {
+            throw new Error("CRITICAL: Cloudflare did not inject the R2 binding!");
+        }
+
         const url = new URL(request.url);
         const fileName = url.searchParams.get("fileName") || "unnamed_model.glb";
 
@@ -19,7 +25,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
             },
         });
 
-        const R2_PUBLIC_DOMAIN = env.R2_MODELS_BUCKEt;
+        const R2_PUBLIC_DOMAIN = env.R2_MODELS_BUCKET;
         const publicUrl = `${R2_PUBLIC_DOMAIN}/${uniqueFileName}`;
 
         return new Response(JSON.stringify({ success: true, url: publicUrl }), {
