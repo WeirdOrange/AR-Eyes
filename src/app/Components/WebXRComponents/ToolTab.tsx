@@ -73,6 +73,7 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
 
     const [loadProgress, setLoadProgress] = useState<number>(0);
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    const r2_Bucket_Url = import.meta.env.R2_MODELS_BUCKET;
 
     const handleLoadModel = async (url: string) => {
         if (!manager) return;
@@ -146,7 +147,7 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
                 <RiDeleteBinFill className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'delete' ? "bg-blue-lavender" : ""}`}  />
             </button>
             
-            <button onClick={() => handleLoadModel(env.R2_MODELS_BUCKET + "/1788353119243_Alien.gltf")}>
+            <button onClick={() => handleLoadModel(r2_Bucket_Url + "/1788353119243_Alien.gltf")}>
                 <TbCubePlus className={`w-full size-full rounded-xl hover:bg-text p-2`} /> 
             </button>
         </div>
