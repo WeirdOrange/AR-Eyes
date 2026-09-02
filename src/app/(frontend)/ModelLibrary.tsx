@@ -4,6 +4,7 @@ import LibraryContainers from "../Components/LibraryContainers.tsx";
 import Footer from "../Components/Footer.tsx";
 
 import tempImage from '../assets/TempImages/temp2.png'
+import { useRef } from "react";
 
 const tempData = [
     { name: "Model A", imageSrc: tempImage },
@@ -15,21 +16,43 @@ const tempData = [
 ];
 
 export default function ModelLibraryPage() {
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const uploadModel = async (file: File) => {
-        const res = await fetch("/api/tempUploadUrl", {
-            method: "POST",
-            body: JSON.stringify({ fileName: file.name, userId: 'user-uuid' }),
-        });
-        const { uploadUrl, r2path } = await res.json();
+        console.log("Uploading model:", file);
+        try {
+            const res = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(file.name)}`, {
+                method: "POST",
+                body: file,
+                headers: { 'Content-Type': 'model/gltf' }
+            });
 
-        await fetch(uploadUrl, {
-            method: "PUT",
-            body: file,
-            headers: { 'Content-Type': 'model/gltf-binary' }
-        });
+            console.log("Upload response status:", res.status)
 
-        console.log('Model uploaded to R2 at path:', r2path);
+            const data = await res.json();
+
+            console.log("Upload response data:", data);
+
+            if (data.success) {
+                console.log("Model uploaded successfully:", data.url);
+                // TODO: Save url to supabase
+            } else {
+                console.error("Error uploading model:", data.error);
+            }
+        } catch (error) {
+            console.error("Error parsing JSON:", error);
+        }
+    }
+
+    const handleModelUploadButton = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.currentTarget.files?.[0];
+        console.log("Selected file:", file);
+        if (file) {
+            uploadModel(file);
+        }
+        if (e.currentTarget) {
+            e.currentTarget.value = ""; // Reset the input value to allow re-uploading the same file
+        }
     }
 
     return (
@@ -55,24 +78,21 @@ export default function ModelLibraryPage() {
                             </div>
                         </div>
                         
-                        <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" onClick={() => window.location.href = "/model-creation"}>
+                        <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" >
                             <button type="button" 
                                 className="text-center text-dark-purple font-bold text-xl leading-tight" value="Import<br/>Models"
-                                onClick={() => {
-                                    const fileInput = document.createElement("input");
-                                    fileInput.type = "file";
-                                    fileInput.accept = ".gltf,.glb";
-                                    fileInput.onchange = (e) => {
-                                        const file = (e.target as HTMLInputElement).files?.[0];
-                                        if (file) {
-                                            uploadModel(file);
-                                        }
-                                    };
-                                    fileInput.click();
-                                }}
+                                onClick={() => fileInputRef.current?.click()}
                             >
                                 Import<br/>Models
                             </button>
+                            <input
+                                type="file"
+                                accept=".gltf,.glb"
+                                ref={fileInputRef}
+                                className="hidden"
+                                style={{ display: 'none' }}
+                                onChange={handleModelUploadButton}
+                            />
                         </div>
 
                         {tempData.map((item, index) => (

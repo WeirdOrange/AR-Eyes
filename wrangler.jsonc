@@ -1,7 +1,12 @@
 {
   "name": "ar-eyes",
   "compatibility_date": "2026-09-01",
-  "assets": {
-    "directory": "./dist"
-  }
+  "pages_build_output": "./dist",
+  "r2_buckets": [
+    {
+      "binding": "R2_MODELS_BUCKET",
+      "bucket_name": "ar-eyes-public",
+      "preview": true
+    }
+  ]
 }

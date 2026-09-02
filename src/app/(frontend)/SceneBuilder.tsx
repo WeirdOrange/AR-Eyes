@@ -1,6 +1,4 @@
 /* eslint-disable react-hooks/refs */
-'use client'
-
 import { useEffect, useRef, useState } from "react";
 
 import { SceneManager } from "../Components/WebXRComponents/SceneManager.ts";
