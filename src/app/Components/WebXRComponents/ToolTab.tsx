@@ -177,10 +177,22 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
         </div>
 
         {isChoosing && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm z-50">
-                <div className="w-64 bg-gray-200 rounded-full h-4 overflow-hidden">
-                    </div>
-                <p className="text-white mt-2 font-bold">Loading Model...</p>
+            <div className="grid grid-cols-2 w-[30%] mt-auto bg-white mb-12 md:grid-cols-4 gap-4">
+                {models.map((model) => {
+                    const fullUrl = `${r2_Bucket_Url}/${model.name}`;
+                    
+                    return (
+                        <div key={model.name} className="p-4 border rounded-lg">
+                            <p className="truncate font-bold">{model.name}</p>
+                            <button 
+                                onClick={() => handleLoadModel(fullUrl)}
+                                className="mt-2 bg-blue-500 text-white px-4 py-2 rounded"
+                            >
+                                Load into Scene
+                            </button>
+                        </div>
+                    );
+                })}
             </div>
         )}
         
