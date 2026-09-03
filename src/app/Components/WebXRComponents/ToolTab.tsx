@@ -179,11 +179,11 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
         {isChoosing && (
             <div className="grid grid-cols-2 w-[30%] mt-auto bg-white mb-12 md:grid-cols-4 gap-4">
                 {models.map((model) => {
-                    const fullUrl = `${r2_Bucket_Url}/${model.name}`;
+                    const fullUrl = `${r2_Bucket_Url}/${model.key}`;
                     
                     return (
                         <div key={model.name} className="p-4 border rounded-lg">
-                            <p className="truncate font-bold">{model.name}</p>
+                            <p className="truncate font-bold">{model.key}</p>
                             <button 
                                 onClick={() => handleLoadModel(fullUrl)}
                                 className="mt-2 bg-blue-500 text-white px-4 py-2 rounded"
