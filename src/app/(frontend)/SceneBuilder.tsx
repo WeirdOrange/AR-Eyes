@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { SceneManager } from "../Components/WebXRComponents/SceneManager.ts";
 
 import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty/ObjectProperty.tsx";
-import { Sidebar } from "../Components/SceneSidebar.tsx";
+import { Sidebar } from "../Components/WebXRComponents/SceneSidebar.tsx";
 import { ToolsTab } from "../Components/WebXRComponents/ToolTab.tsx";
 
 export type objectProps = {

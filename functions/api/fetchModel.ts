@@ -6,6 +6,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     try {
         // Fetch top 1000 items from R2 bucket
         const listed = await context.env.R2_MODELS_BUCKET.list();
+        console.log("Listed items:", listed.objects.map(obj => obj.key)); // Log the keys of the listed objects
 
         const files = listed.objects.map((obj) => {
             return {

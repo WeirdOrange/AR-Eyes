@@ -91,6 +91,7 @@ export class SceneManager {
                     return
                 }else if (mesh) {
                     startMove = mesh.getAbsolutePosition().clone(); // Record Starting Position
+                    console.log("Initial Start Move: ", startMove);
                 }
             })
             
@@ -98,6 +99,8 @@ export class SceneManager {
                 const mesh = this.gizmoManager.attachedMesh;
                 if (mesh && startMove) {
                     const endMove = mesh.getAbsolutePosition().clone();
+                    console.log("Start Move: ", startMove);
+                    console.log("End Move: ", endMove);
                     
                     if (startMove != endMove){
                         const command = new MoveMeshCommand(
