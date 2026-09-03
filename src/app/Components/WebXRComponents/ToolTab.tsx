@@ -73,7 +73,9 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
 
     const [loadProgress, setLoadProgress] = useState<number>(0);
     const [isLoading, setIsLoading] = useState<boolean>(false);
-    const r2_Bucket_Url = import.meta.env.R2_MODELS_BUCKET;
+    const [isChoosing, setIsChoosing] = useState<boolean>(false);
+    const [models, setModels] = useState<ModelFile[]>([]);
+    const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
 
     const handleLoadModel = async (url: string) => {
         if (!manager) return;
@@ -86,6 +88,27 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
         });
 
         setIsLoading(false);
+    }
+
+    const fetchModels = async () => {
+        if (!manager || !isChoosing) return;
+        try {
+            const response = await fetch("/api/fetchModel");
+            const data = await response.json();
+
+            if (data.success) {
+                const modelFiles = data.files.filter((f: ModelFile) => f.key.endsWith('.gltf') || f.key.endsWith('.glb'));
+                setModels(modelFiles);
+                console.log("Fetched models:", modelFiles);
+            }
+        } catch (error) {
+            console.error("Error fetching models:", error);
+        }
+    }
+
+    const handleChooseModel = () => {
+        setIsChoosing(true);
+        fetchModels();
     }
 
     // const loadModeltoScene = async (modelId: string, { manager }: SceneComponentProp) => {
@@ -110,10 +133,11 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
     // }
 
     useEffect(() => {
-        if (!manager) return;
-        manager.showGizmoMode(selectedMeshId, enabledSceneTool)
+        // if (!manager) return;
+        // manager.showGizmoMode(selectedMeshId, enabledSceneTool);
+        fetchModels();
 
-    },[manager, selectedMeshId, enabledSceneTool])
+    },[])
 
     return (
         <>
@@ -147,10 +171,18 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
                 <RiDeleteBinFill className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'delete' ? "bg-blue-lavender" : ""}`}  />
             </button>
             
-            <button onClick={() => handleLoadModel(r2_Bucket_Url + "/1788353119243_Alien.gltf")}>
+            <button onClick={() => handleChooseModel()}>
                 <TbCubePlus className={`w-full size-full rounded-xl hover:bg-text p-2`} /> 
             </button>
         </div>
+
+        {isChoosing && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm z-50">
+                <div className="w-64 bg-gray-200 rounded-full h-4 overflow-hidden">
+                    </div>
+                <p className="text-white mt-2 font-bold">Loading Model...</p>
+            </div>
+        )}
         
         {isLoading && (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 backdrop-blur-sm z-50">
