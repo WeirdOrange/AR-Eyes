@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { AddMeshObjCommand, RemoveMeshObjCommand } from "./Command";
 import { useEditorStore, UseHistoryStore, useSceneStore } from "./SceneStore";
 import { loadModelToScene } from "./LoadModeltoScene";
+import "@babylonjs/loaders/glTF";
 
 export const ToolsTab = ({ manager }: SceneComponentProp) => {
     const [selectedTool, setSelectedTool] = useState("select");
