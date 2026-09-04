@@ -25,6 +25,11 @@ export default function SceneBuilderPage() {
     if (!reactCanvas.current) return;
 
     managerRef.current = new SceneManager(reactCanvas.current);
+    managerRef.current.WebXRHelper().then(() => {
+      console.log("WebXR AR successfully initialized.");
+    }).catch((error) => {
+      console.error("Error initializing WebXR AR:", error);
+    });
 
     managerRef.current.scene.executeWhenReady(() => {
       setIsSceneReady(true);
@@ -41,7 +46,7 @@ export default function SceneBuilderPage() {
 
   return (
     <>
-    <Sidebar />
+    <Sidebar manager={managerRef.current} />
 
     <ShowObjectProperty manager={managerRef.current} />
     

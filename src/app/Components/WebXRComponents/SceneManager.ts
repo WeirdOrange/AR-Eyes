@@ -297,7 +297,7 @@ export class SceneManager {
     }
 
     // WebXR Settings
-    private async WebXRHelper(): Promise<any> {
+    public async WebXRHelper(): Promise<any> {
         let xrHelper: WebXRDefaultExperience;
         console.log("Initializing WebXR AR...");
         try {

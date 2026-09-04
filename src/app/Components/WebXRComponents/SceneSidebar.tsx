@@ -18,19 +18,16 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
   const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
 
   const handleLoadModel = async (url: string) => {
-    console.log("handleLoadModel called with URL:", url);
-    if (manager) {
-      console.log("Loading model from URL:", url);
+    console.log("Loading model from URL:", url);
 
-      setIsLoading(true);
-      setLoadProgress(0);
+    setIsLoading(true);
+    setLoadProgress(0);
 
-      await loadModelToScene( manager , url, (progress) => {
-          setLoadProgress(progress);
-      });
+    await loadModelToScene( manager , url, (progress) => {
+        setLoadProgress(progress);
+    });
 
-      setIsLoading(false);
-    }
+    setIsLoading(false);
   }
 
   const fetchModels = async () => {
