@@ -99,8 +99,6 @@ export class SceneManager {
                 const mesh = this.gizmoManager.attachedMesh;
                 if (mesh && startMove) {
                     const endMove = mesh.getAbsolutePosition().clone();
-                    console.log("Start Move: ", startMove);
-                    console.log("End Move: ", endMove);
                     
                     if (startMove != endMove){
                         const command = new MoveMeshCommand(
@@ -356,6 +354,7 @@ export class SceneManager {
                     console.log("WebXR AR Session Ended.");
                 }
             });
+            console.log("WebXR State Changed: ", state);
 
             this.scene.onPointerDown = (evt, pickInfo) => {
                 if (xrHelper?.baseExperience.state === 2 && lastHitResult && marker.isVisible) {

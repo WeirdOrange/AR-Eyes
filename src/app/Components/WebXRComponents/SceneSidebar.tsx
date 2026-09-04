@@ -4,6 +4,7 @@ import { FiChevronsRight, FiHome } from "react-icons/fi";
 import logo from "../../assets/AREYESLOGO2.svg"
 
 import "@babylonjs/loaders/glTF";
+import * as BABYLON_GLTF from "@babylonjs/loaders/glTF";
 import { loadModelToScene } from "./LoadModeltoScene";
 import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
 
@@ -26,7 +27,7 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
       
       console.log("Manager reference:", manager);
     
-      await loadModelToScene( manager , url, (progress) => {
+      await loadModelToScene( {manager} , url, (progress) => {
           setLoadProgress(progress);
       });
       console.log("Model loaded successfully.");

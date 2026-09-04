@@ -61,6 +61,7 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
         const command = new AddMeshObjCommand(`box-${counter}`,"box", new Vector3(0,1,0), {size: 2, scale: 1})
 
         if (manager) executeCommand(command, manager)
+        console.log("Scene Total Meshes:", manager?.scene.meshes);
     }
     const handleDelete = () => {
         if (selectedMeshId && manager) {
@@ -98,37 +99,37 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
 
     return (
         <>
-        <div className="w-[30%] h-12 bg-dark-gray rounded-2xl mt-auto mb-8 flex content-center space-x-5 pl-3 pr-3 pt-2 pb-2 items-center">
+        <div className="absolute bottom-0 w-fit h-12 bg-dark-gray rounded-2xl mb-8 z-20 flex justify-self-center content-center space-x-5 pl-3 pr-3 pt-2 pb-2 items-center overflow-hidden">
             <button onClick={() => handleUndo()}>
-                <LuUndo className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'undo' ? "bg-blue-lavender" : ""}`} />
+                <LuUndo className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'undo' ? "bg-blue-lavender" : ""}`} />
             </button>
             
             <button onClick={() => handleRedo()} >
-                <LuRedo className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'redo' ? "bg-blue-lavender" : ""}`} />
+                <LuRedo className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'redo' ? "bg-blue-lavender" : ""}`} />
             </button>
             
             <button onClick={() => handleSelect()}>
-                <LuMousePointerClick className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'select' ? "bg-blue-lavender" : ""}`} />
+                <LuMousePointerClick className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'select' ? "bg-blue-lavender" : ""}`} />
             </button>
             
             <button onClick={() => handleMove()}>
-                <LuMove className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'move' ? "bg-blue-lavender" : ""}`} />
+                <LuMove className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'move' ? "bg-blue-lavender" : ""}`} />
             </button>
             
             <button onClick={() => handleRotate()} >
-                <LuRotate3D className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'rotate' ? "bg-blue-lavender" : ""}`}/>
+                <LuRotate3D className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'rotate' ? "bg-blue-lavender" : ""}`}/>
             </button>
             
             <button  onClick={() => handleScale()}>
-                <TbResize className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'resize' ? "bg-blue-lavender" : ""}`} />
+                <TbResize className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'resize' ? "bg-blue-lavender" : ""}`} />
             </button>
             
             <button onClick={() => handleDelete()}>
-                <RiDeleteBinFill className={`size-full rounded-xl hover:bg-text p-2 ${selectedTool == 'delete' ? "bg-blue-lavender" : ""}`}  />
+                <RiDeleteBinFill className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'delete' ? "bg-blue-lavender" : ""}`}  />
             </button>
             
             <button onClick={() => handleAdd()}>
-                <TbCubePlus className={`w-full size-full rounded-xl hover:bg-text p-2`} /> 
+                <TbCubePlus className={`w-full size-full rounded-xl hover:bg-text p-1`} /> 
             </button>
         </div>
     </>

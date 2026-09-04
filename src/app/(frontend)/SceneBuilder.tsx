@@ -46,9 +46,7 @@ export default function SceneBuilderPage() {
     <ShowObjectProperty manager={managerRef.current} />
     
     {isSceneReady && (
-      <div className="absolute bottom-0 w-full h-[20%] z-20 flex justify-center">
-        <ToolsTab manager={managerRef.current}/>
-      </div>
+      <ToolsTab manager={managerRef.current}/>
     )}
     
     <div className="absolute top-0 left-0 z-0 w-full h-full">
