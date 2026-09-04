@@ -19,11 +19,12 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
 
   const handleLoadModel = async (url: string) => {
       if (!manager) return;
+      console.log("Loading model from URL:", url);
 
       setIsLoading(true);
       setLoadProgress(0);
 
-      await loadModelToScene({ manager }, url, (progress) => {
+      await loadModelToScene( manager , url, (progress) => {
           setLoadProgress(progress);
       });
 
@@ -38,7 +39,6 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
           if (data.success) {
               const modelFiles = data.files.filter((f: ModelFile) => f.key.endsWith('.gltf') || f.key.endsWith('.glb'));
               setModels(modelFiles);
-              console.log("Fetched models:", modelFiles);
           }
       } catch (error) {
           console.error("Error fetching models:", error);
@@ -158,14 +158,13 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
               const fullUrl = `${r2_Bucket_Url}/${model.key}`;
               
               return (
-                <div key={model.name} className="pl-2 pr-2 border rounded-lg">
-                    <button 
-                        onClick={() => handleLoadModel(fullUrl)}
-                        className="mb-2 h-12 w-full bg-blue-500 text-white rounded text-xs"
-                    >
-                        {model.key}
-                    </button>
-                </div>
+                <button 
+                  key={model.key}
+                  onClick={() => handleLoadModel(fullUrl)}
+                  className="mb-2 h-12 w-full bg-blue-500 text-white text-xs pl-2 pr-2 border rounded-lg"
+                >
+                  {model.key}
+                </button>
               );
           })}
         </div>
