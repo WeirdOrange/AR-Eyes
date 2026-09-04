@@ -22,12 +22,19 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
 
     setIsLoading(true);
     setLoadProgress(0);
+    
+    console.log("Manager reference:", manager);
+    try {
+      await loadModelToScene( manager , url, (progress) => {
+          setLoadProgress(progress);
+      });
+      console.log("Model loaded successfully.");
 
-    await loadModelToScene( manager , url, (progress) => {
-        setLoadProgress(progress);
-    });
-
-    setIsLoading(false);
+      setIsLoading(false);
+    } catch (error) {
+      console.error("Error loading model:", error);
+      setIsLoading(false);
+    }
   }
 
   const fetchModels = async () => {
