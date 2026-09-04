@@ -18,7 +18,8 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
   const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
 
   const handleLoadModel = async (url: string) => {
-      if (!manager) return;
+    console.log("handleLoadModel called with URL:", url);
+    if (manager) {
       console.log("Loading model from URL:", url);
 
       setIsLoading(true);
@@ -29,38 +30,39 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
       });
 
       setIsLoading(false);
+    }
   }
 
   const fetchModels = async () => {
-      try {
-          const response = await fetch("/api/fetchModel");
-          const data = await response.json();
+    try {
+        const response = await fetch("/api/fetchModel");
+        const data = await response.json();
 
-          if (data.success) {
-              const modelFiles = data.files.filter((f: ModelFile) => f.key.endsWith('.gltf') || f.key.endsWith('.glb'));
-              setModels(modelFiles);
-          }
-      } catch (error) {
-          console.error("Error fetching models:", error);
-      }
+        if (data.success) {
+            const modelFiles = data.files.filter((f: ModelFile) => f.key.endsWith('.gltf') || f.key.endsWith('.glb'));
+            setModels(modelFiles);
+        }
+    } catch (error) {
+        console.error("Error fetching models:", error);
+    }
   }
 
   const handleChooseModel = () => {
-      setIsChoosing(true);
-      fetchModels();
+    setIsChoosing(true);
+    fetchModels();
   }
 
   const toggleOpen = () => {
-      if (open) {
-        setOpen(false);
-      } else {
-        setIsChoosing(true);
-        handleChooseModel();
-        setOpen(true);
-      }
-      console.log("Sidebar open state:", open);
-      console.log("Is choosing model:", isChoosing);
+    if (open) {
+      setOpen(false);
+    } else {
+      setIsChoosing(true);
+      handleChooseModel();
+      setOpen(true);
     }
+    console.log("Sidebar open state:", open);
+    console.log("Is choosing model:", isChoosing);
+  }
 
   useEffect(() => {
     fetchModels();
@@ -153,7 +155,6 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
         
         {isChoosing && (
           <div className="w-full h-full">
-            a
             {models.map((model) => {
               const fullUrl = `${r2_Bucket_Url}/${model.key}`;
               
