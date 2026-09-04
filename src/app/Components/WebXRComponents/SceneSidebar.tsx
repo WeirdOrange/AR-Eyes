@@ -20,11 +20,12 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
   const handleLoadModel = async (url: string) => {
     console.log("Loading model from URL:", url);
 
-    setIsLoading(true);
-    setLoadProgress(0);
-    
-    console.log("Manager reference:", manager);
     try {
+      setIsLoading(true);
+      setLoadProgress(0);
+      
+      console.log("Manager reference:", manager);
+    
       await loadModelToScene( manager , url, (progress) => {
           setLoadProgress(progress);
       });
@@ -70,7 +71,8 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
 
   useEffect(() => {
     fetchModels();
-  }, []);
+    console.log("Scene Total Meshes:", manager?.scene.meshes.length);
+  }, [manager]);
 
   return (
     <>

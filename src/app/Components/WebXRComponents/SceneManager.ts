@@ -297,7 +297,7 @@ export class SceneManager {
     }
 
     // WebXR Settings
-    public async WebXRHelper(): Promise<any> {
+    private async WebXRHelper(): Promise<any> {
         let xrHelper: WebXRDefaultExperience;
         console.log("Initializing WebXR AR...");
         try {
@@ -345,6 +345,16 @@ export class SceneManager {
             // Drop Mesh on Mobile Screen Tap
             xrHelper.baseExperience.sessionManager.onXRFrameObservable.add(() => {
 
+            });
+
+            // On State Change Observable
+            xrHelper.baseExperience.onStateChangedObservable.add((state) => {
+                console.log("WebXR State Changed: ", state);
+                if (state === 2) {
+                    console.log("WebXR AR Session Started.");
+                } else if (state === 1) {
+                    console.log("WebXR AR Session Ended.");
+                }
             });
 
             this.scene.onPointerDown = (evt, pickInfo) => {
