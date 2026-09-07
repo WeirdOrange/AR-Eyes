@@ -99,7 +99,8 @@ export class SceneManager {
                 const mesh = this.gizmoManager.attachedMesh;
                 if (mesh && startMove) {
                     const endMove = mesh.getAbsolutePosition().clone();
-                    
+                    console.log("Initial End Move: ", endMove);
+
                     if (startMove != endMove){
                         const command = new MoveMeshCommand(
                             mesh.id, startMove, endMove
