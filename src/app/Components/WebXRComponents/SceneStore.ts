@@ -13,6 +13,7 @@ export const useEditorStore = create<EditorState>((set) => ({
     setSelectedMeshId: (id) => set({ selectedMeshId: id }),
 }))
 
+// Scene Tools
 interface SceneStore {
     sceneTool: 'rotate' | 'position' | 'scale' | 'none';
     setSelectedTool: (tool: 'rotate' | 'position' | 'scale' | 'none') => void;
@@ -22,6 +23,17 @@ export const useSceneStore = create<SceneStore>((set) => ({
     sceneTool: "none",
     setSelectedTool: (tool) => set({ sceneTool: tool }),
 }))
+
+// Mesh Count Store
+interface WallCountStore {
+    wallCount: number;
+    setWallCount: (wallCount: number) => void;
+}
+
+export const useWallCountStore = create<WallCountStore>((set) => ({
+    wallCount: 0,
+    setWallCount: (tool) => set({ wallCount: tool }),
+}));
 
 // History State
 interface HistoryState {

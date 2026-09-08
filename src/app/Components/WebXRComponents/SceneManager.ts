@@ -140,31 +140,31 @@ export class SceneManager {
             if (!mesh || !dragStartPos) return;
 
             mesh.computeWorldMatrix(true);
-            let highestY = 0;
-            let isIntersecting = false;
+            // let highestY = 0;
+            // let isIntersecting = false;
 
             // Intersection Checker
-            for (const otherMesh of this.scene.meshes) {
-                if (otherMesh === mesh || otherMesh.name === "plane" || otherMesh.name.includes("gizmo")) continue;
+            // for (const otherMesh of this.scene.meshes) {
+            //     if (otherMesh === mesh || otherMesh.name === "plane" || otherMesh.name.includes("gizmo")) continue;
 
-                if (mesh.intersectsMesh(otherMesh, false)) {
-                    otherMesh.computeWorldMatrix(true);
-                    const topY = otherMesh.getBoundingInfo().boundingBox.maximumWorld.y;
-                    console.log("HighestY: ", topY)
+            //     if (mesh.intersectsMesh(otherMesh, false)) {
+            //         otherMesh.computeWorldMatrix(true);
+            //         const topY = otherMesh.getBoundingInfo().boundingBox.maximumWorld.y;
+            //         console.log("HighestY: ", topY)
 
-                    if (topY != highestY) {
-                        highestY = topY;
-                        isIntersecting = true;
-                    }
-                }
-                // TODO: Close Auto Clipping / Ignore Gravity
-            }
+            //         if (topY != highestY) {
+            //             highestY = topY;
+            //             isIntersecting = true;
+            //         }
+            //     }
+            //     // TODO: Close Auto Clipping / Ignore Gravity
+            // }
 
             // Clip mesh to the top
-            if (isIntersecting) {
-                const bottomOffset = mesh.position.y - mesh.getBoundingInfo().boundingBox.minimumWorld.y;
-                mesh.position.y = highestY + bottomOffset;
-            }
+            // if (isIntersecting) {
+            //     const bottomOffset = mesh.position.y - mesh.getBoundingInfo().boundingBox.minimumWorld.y;
+            //     mesh.position.y = highestY + bottomOffset;
+            // }
 
             const dragEndPos = mesh.position.clone();
             if (!dragStartPos.equals(dragEndPos)) {

@@ -8,67 +8,95 @@ export interface Point {
     y: number;
 }
 
+export interface Corner {
+    id: string;
+    x: number;
+    y: number;
+}
+
+export interface Wall {
+    id: string;
+    startCornerId: string;
+    endCornerId: string;
+}
+
 interface floorPlanEditorProps {
     manager : SceneComponentProp, 
     isDrawingRef: boolean, 
     setisDrawingRef: (val: boolean) => void
 }
 
-export default function FloorPlanEditor ( {manager, isDrawingRef, setisDrawingRef}: floorPlanEditorProps ) {
+export default function FloorPlanEditor ({manager, isDrawingRef, setisDrawingRef}: floorPlanEditorProps) {
     const GRID_SIZE = 20;
     const SNAP_THRESHOLD = 10;
-    
+
     const [tool, setTool] = useState('pen');
-    const [lines, setLines] = useState([]);
-    const [count, setCount] = useState(0);
-    const isDrawing = useRef(false);
+    const [corners, setCorners] = useState<Corner[]>([]);
+    const [walls, setWalls] = useState<Wall[]>([]);
+    const [cornerNo, setCornerNo] = useState<number>(0);
+    const [wallNo, setWallNo] = useState<number>(0);
+    const [drawingState, setDrawingState] = useState<{ startCorner: Corner; currentPos: { x: number, y: number } } | null>(null);
 
-    const getSnappedPosition = (pos: Point) => {
-        const linesToCheck = isDrawing.current ? lines.slice(0,-1) : lines;
-
-        for (const line of linesToCheck) {
-            const pts = line.points;
-
-            const startDist = Math.hypot(pos.x - pts[0], pos.y - pts[1]);
-            if (startDist < SNAP_THRESHOLD) return { x: pts[0], y: pts[1] };
-
-            const endDist = Math.hypot(pos.x - pts[2], pos.y - pts[3]);
-            if (endDist < SNAP_THRESHOLD) return { x: pts[2], y: pts[3] };
+    const getSnappedPosition = (x: number, y: number) => {
+        // Snapping to existing Corners
+        for (const corner of corners) {
+            if (Math.hypot(corner.x - x, corner.y - y) < SNAP_THRESHOLD) {
+                return {x: corner.x, y: corner.y, snappedCornerId: corner.id}
+            }
         }
+
         return {
-            x: Math.round(pos.x / GRID_SIZE) * GRID_SIZE,
-            y: Math.round(pos.y / GRID_SIZE) * GRID_SIZE,
-        };
+            x: Math.round(x / GRID_SIZE) * GRID_SIZE,
+            y: Math.round(y / GRID_SIZE) * GRID_SIZE,
+            snappedCornerId: null
+        }
     }
 
-    const handleMouseDown = (e) => {
-        isDrawing.current = true;
-        const point = e.target.getStage().getPointerPosition();
-        const snappedPos = getSnappedPosition(point);
-        setCount(count + 1);
-        setLines([...lines, { id: count, tool, points: [snappedPos.x, snappedPos.y] }]);
+    const handleMouseDown = (e: any) => {
+        const pos = e.target.getStage().getPointerPosition();
+        const snap = getSnappedPosition(pos.x, pos.y);
+
+        // if snapped to an exisitng corner
+        let startCorner = corners.find(c => c.id === snap.snappedCornerId);
+        if (!startCorner) {
+            setCornerNo(cornerNo+1);
+            startCorner = { id: cornerNo.toString(), x: snap.x, y: snap.y };
+            setCorners(prev => [...prev, startCorner])
+        }
+
+        setDrawingState({startCorner, currentPos: {x: snap.x, y: snap.y}});
     };
 
-    const handleMouseMove = (e) => {
-        if (!isDrawing.current) return;
-        const point = e.target.getStage().getPointerPosition();
-        const snappedPos = getSnappedPosition(point);
+    const handleMouseMove = (e: any) => {
+        if (!drawingState) return;
 
-        setLines((prevLines) => {
-            const lastLine = { ...prevLines[prevLines.length - 1] };
-
-            lastLine.points = [
-                lastLine.points[0],
-                lastLine.points[1],
-                snappedPos.x,
-                snappedPos.y
-            ];
-            return [...prevLines.slice(0,-1), lastLine];
-        })
+        const pos = e.target.getStage().getPointerPosition();
+        const snap = getSnappedPosition(pos.x, pos.y);
+        setDrawingState({...drawingState, currentPos: {x: snap.x, y: snap.y}});
     }
 
-    const handleMouseUp2 = (e) => {
-        isDrawing.current = false;
+    const handleMouseUp = (e: any) => {
+        if (!drawingState) return;
+        
+        const pos = e.target.getStage().getPointerPosition();
+        const snap = getSnappedPosition(pos.x, pos.y);
+
+        let endCorner = corners.find(c => c.id === snap.snappedCornerId);
+        if (!endCorner) {
+            setCornerNo(cornerNo+1);
+            endCorner = {id: cornerNo.toString(), x: snap.x, y: snap.y};
+            setCorners(prev => [...prev, endCorner]);
+        }
+
+        if (drawingState.startCorner.id !== endCorner.id) {
+            setWallNo(wallNo+1);
+            setWalls(prev => [...prev, {
+                id: wallNo.toString(), 
+                startCornerId: drawingState.startCorner.id, 
+                endCornerId: endCorner.id
+            }]);
+        }
+        setDrawingState(null);
     }
 
     const gridLines = useMemo(() => {
@@ -87,20 +115,8 @@ export default function FloorPlanEditor ( {manager, isDrawingRef, setisDrawingRe
 
     const handleSwapper = () => {
         console.log("Before Walls", isDrawingRef)
-        const extractedPoints = [];
 
-        // Only Connecting the starting points
-        lines.forEach((line) => {
-            extractedPoints.push({x: line.points[0], y: line.points[1]})
-        })
-
-        if (lines.length > 0) {
-            const lastLine = lines[lines.length - 1];
-            extractedPoints.push({x: lastLine.points[2], y: lastLine.points[3]});
-        }
-        lines.forEach((line) => {})
-
-        createExtrudedWalls(manager, extractedPoints, 5, 5, isDrawingRef, setisDrawingRef)
+        createExtrudedWalls(manager, corners, walls, 0.2, 5, isDrawingRef, setisDrawingRef)
         console.log("After Creating Walls", isDrawingRef)
     }
 
@@ -124,16 +140,52 @@ export default function FloorPlanEditor ( {manager, isDrawingRef, setisDrawingRe
                 width={window.innerWidth * 0.7}
                 height={window.innerHeight * 0.7}
                 onMouseDown={handleMouseDown}
-                onMouseup={handleMouseUp2}
+                onMouseup={handleMouseUp}
                 onMouseMove={handleMouseMove}
                 onTouchStart={handleMouseDown}
                 onTouchMove={handleMouseMove}
-                onTouchEnd={handleMouseUp2}
+                onTouchEnd={handleMouseUp}
             >
                 <Layer>
                     {gridLines}
                 </Layer>
                 <Layer>
+                    {walls.map(wall => {
+                        const start = corners.find(c => c.id === wall.startCornerId);
+                        const end = corners.find(c => c.id === wall.endCornerId);
+                        if (!start || !end) return null;
+
+                        return(
+                            <Line
+                                key={wall.id}
+                                points={[start.x, start.y, end.x, end.y]}
+                                stroke="#df4b26"
+                                strokeWidth={5}
+                                tension={0.2}
+                                lineCap="round"
+                            />
+                        )
+                    })}
+                    {drawingState && (
+                        <Line 
+                            points={[
+                                drawingState.startCorner.x,
+                                drawingState.startCorner.y,
+                                drawingState.currentPos.x,
+                                drawingState.currentPos.y
+                            ]}
+                            stroke="#df4b26"
+                            strokeWidth={5}
+                            tension={0.2}
+                            lineCap="round"
+                            lineJoin="round"
+                            globalCompositeOperation={
+                                tool === 'eraser' ? 'destination-out' : 'source-over'
+                            }
+                        />
+                    )}
+                </Layer>
+                {/* <Layer>
                     {lines.map((line, i) => (
                         <Line
                         key={i}
@@ -148,7 +200,7 @@ export default function FloorPlanEditor ( {manager, isDrawingRef, setisDrawingRe
                         }
                         />
                     ))}
-                </Layer>
+                </Layer> */}
             </Stage>
         </div>
     );
