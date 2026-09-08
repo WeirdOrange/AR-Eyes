@@ -4,7 +4,6 @@ import { FiChevronsRight, FiHome } from "react-icons/fi";
 import logo from "../../assets/AREYESLOGO2.svg"
 
 import "@babylonjs/loaders/glTF";
-import * as BABYLON_GLTF from "@babylonjs/loaders/glTF";
 import { loadModelToScene } from "./LoadModeltoScene";
 import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
 
@@ -19,8 +18,6 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
   const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
 
   const handleLoadModel = async (url: string) => {
-    console.log("Loading model from URL:", url);
-
     try {
       setIsLoading(true);
       setLoadProgress(0);
@@ -66,14 +63,11 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
       handleChooseModel();
       setOpen(true);
     }
-    console.log("Sidebar open state:", open);
-    console.log("Is choosing model:", isChoosing);
   }
 
   useEffect(() => {
     fetchModels();
-    console.log("Scene Total Meshes:", manager?.scene.meshes.length);
-  }, [manager]);
+  }, []);
 
   return (
     <>

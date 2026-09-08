@@ -1,6 +1,7 @@
 import { Layer, Line, Stage } from "react-konva";
-import { useMemo, useRef, useState, type FC } from "react";
-import Konva from "konva";
+import { useMemo, useRef, useState } from "react";
+import { PolygonMeshBuilder, Scene, Vector2 } from "@babylonjs/core";
+import earcut from "earcut";
 
 export interface Point {
     x: number;

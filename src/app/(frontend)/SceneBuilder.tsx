@@ -6,6 +6,7 @@ import { SceneManager } from "../Components/WebXRComponents/SceneManager.ts";
 import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty/ObjectProperty.tsx";
 import { Sidebar } from "../Components/WebXRComponents/SceneSidebar.tsx";
 import { ToolsTab } from "../Components/WebXRComponents/ToolTab.tsx";
+import FloorPlanEditor from "../Components/FloorPlanner/FloorPlanCanvas.tsx";
 
 export type objectProps = {
   itemID: string;
@@ -19,6 +20,16 @@ export default function SceneBuilderPage() {
   const reactCanvas = useRef(null);
   const managerRef = useRef<SceneManager|null>(null);
   const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
+
+  const [isDrawing, setisDrawing] = useState<boolean>(false);
+  const handle2DCanvas = (val: boolean) => {
+    setisDrawing(val);
+    console.log(managerRef.current?.scene.meshes)
+  }
+  const handleisDrawing = () => {
+    setisDrawing(!isDrawing)
+    console.log("isDrawing? ", isDrawing)
+  }
 
   // Setup Basic Babylon Scene and Engine
   useEffect(() => {
@@ -44,6 +55,13 @@ export default function SceneBuilderPage() {
     <Sidebar manager={managerRef.current} />
 
     <ShowObjectProperty manager={managerRef.current} />
+
+    <div className="absolute right-8 top-2 z-101">
+      <button onClick={() => handleisDrawing()}>{isDrawing ? (<p>3D</p>) : (<p>2D</p>) }</button>
+      {isDrawing && isSceneReady && (
+        <FloorPlanEditor manager={managerRef.current} isDrawingRef={isDrawing} setisDrawingRef={handle2DCanvas}/>
+      )}
+    </div>
     
     {isSceneReady && (
       <ToolsTab manager={managerRef.current}/>

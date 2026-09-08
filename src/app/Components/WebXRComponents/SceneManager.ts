@@ -11,6 +11,8 @@ import {
     Quaternion,
     AbstractMesh,
     PointerDragBehavior,
+    DynamicTexture,
+    Layer,
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
 
@@ -34,6 +36,17 @@ export class SceneManager {
         this.engine = new Engine(canvas, true);
         this.scene = new Scene(this.engine);
         this.scene.fogMode = 3;
+
+        // Background
+        const backgroundTexture = new DynamicTexture("background", 256, this.scene, true);
+        const backgroundLayer = new Layer("background", null, this.scene, true);
+        backgroundLayer.texture = backgroundTexture;
+
+        const context = backgroundTexture.getContext();
+        const gradient = context.createLinearGradient(0,0,0, 256);
+        gradient.addColorStop(0, '#FFFFFF');
+        gradient.addColorStop(1, '#ADD8E6');
+        backgroundTexture.update();
 
         // Scene Input Controls
         this.inputManager = new SceneBuilderInput(this.scene);
@@ -312,7 +325,7 @@ export class SceneManager {
             const featuresManager = xrHelper.baseExperience.featuresManager;
 
             // Ring Marker for hit-test placement
-            const marker = MeshBuilder.CreateDisc("marker", {radius: 0.1, tessellation:12}, this.scene);
+            const marker = MeshBuilder.CreateDisc("marker", {radius: 0.001, tessellation:12}, this.scene);
             const markerMaterial = new StandardMaterial("markerMat", this.scene);
             markerMaterial.diffuseColor = new Color3(0,1,0);
             marker.material = markerMaterial;
@@ -355,7 +368,6 @@ export class SceneManager {
                     console.log("WebXR AR Session Ended.");
                 }
             });
-            console.log("WebXR State Changed: ", state);
 
             this.scene.onPointerDown = (evt, pickInfo) => {
                 if (xrHelper?.baseExperience.state === 2 && lastHitResult && marker.isVisible) {
@@ -367,8 +379,6 @@ export class SceneManager {
                     box.material = boxMat;
                 }
             }
-
-            console.log("WebXR AR successfully initialized.");
         } catch (error) {
             console.log("WebXR AR not supported or initialization failed: ", error)
         }
