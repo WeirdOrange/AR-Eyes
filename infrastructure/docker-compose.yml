@@ -5,6 +5,8 @@ services:
     volumes:
       - ./nodeodm_data:/var/www/data
     restart: unless-stopped
+    networks:
+      - supabase-bridge
 
   # Cloudflare Tunnel Service
   cloudflared:
@@ -13,10 +15,10 @@ services:
     environment:
       - TUNNEL_TOKEN=${TUNNEL_TOKEN}
     restart: unless-stopped
-    depends_on:
-      - nodeodm
+    networks:
+      - supabase-bridge
 
-  # Supabase Postgres container
-  # db:
-  #   image: supabase/postgres:latest
-  #   ...
+networks:
+  supabase-bridge:
+    external: true
+    name: supabase_network_AR-Eyes

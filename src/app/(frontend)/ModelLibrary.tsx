@@ -79,7 +79,7 @@ export default function ModelLibraryPage() {
                         
                         <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" >
                             <button type="button" 
-                                className="text-center text-dark-purple font-bold text-xl leading-tight" value="Import<br/>Models"
+                                className="text-center text-dark-purple w-full aspect-4/3 font-bold text-xl leading-tight" value="Import<br/>Models"
                                 onClick={() => fileInputRef.current?.click()}
                             >
                                 Import<br/>Models

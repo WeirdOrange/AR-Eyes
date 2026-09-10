@@ -25,14 +25,14 @@ export const useSceneStore = create<SceneStore>((set) => ({
 }))
 
 // Mesh Count Store
-interface WallCountStore {
-    wallCount: number;
-    setWallCount: (wallCount: number) => void;
+interface MeshCountStore {
+    meshCount: number;
+    setMeshCount: (meshCount: number) => void;
 }
 
-export const useWallCountStore = create<WallCountStore>((set) => ({
-    wallCount: 0,
-    setWallCount: (tool) => set({ wallCount: tool }),
+export const useMeshCountStore = create<MeshCountStore>((set) => ({
+    meshCount: 0,
+    setMeshCount: (tool) => set({ meshCount: tool }),
 }));
 
 // History State
