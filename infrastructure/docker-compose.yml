@@ -1,7 +1,7 @@
 services:
   # NodeODM Service
   nodeodm:
-    image: opendronemap/nodeodm
+    image: opendronemap/nodeodm:gpu
     volumes:
       - ./nodeodm_data:/var/www/data
     restart: unless-stopped

@@ -1,131 +1,102 @@
-import { Layer, Line, Stage } from "react-konva";
-import { useMemo, useRef, useState } from "react";
-import { PolygonMeshBuilder, Scene, Vector2 } from "@babylonjs/core";
-import earcut from "earcut";
+import { useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
 
-export interface Point {
-    x: number;
-    y: number;
-}
+// Initialize Supabase client outside the component to prevent recreation on re-renders
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-interface EditorProps {
-    points: Point[];
-    setPoints: (points: Point[]) => void;
-}
+export default function ConnectionTester() {
+  const [nodeOdmState, setNodeOdmState] = useState<{ status: 'idle' | 'testing' | 'success' | 'error', message: string }>({ status: 'idle', message: 'Waiting to test...' });
+  const [supabaseState, setSupabaseState] = useState<{ status: 'idle' | 'testing' | 'success' | 'error', message: string }>({ status: 'idle', message: 'Waiting to test...' });
 
-export default function FloorPlanEditor ({ points, setPoints }) {
-    const GRID_SIZE = 20;
-    const SNAP_THRESHOLD = 20;
-    
-    const [tool, setTool] = useState('pen');
-    const [lines, setLines] = useState([]);
-    const [count, setCount] = useState(0);
-    const isDrawing = useRef(false);
-
-    const getSnappedPosition = (pos: Point) => {
-        const linesToCheck = isDrawing.current ? lines.slice(0,-1) : lines;
-
-        for (const line of linesToCheck) {
-            const pts = line.points;
-
-            const startDist = Math.hypot(pos.x - pts[0], pos.y - pts[1]);
-            if (startDist < SNAP_THRESHOLD) return { x: pts[0], y: pts[1] };
-
-            const endDist = Math.hypot(pos.x - pts[2], pos.y - pts[3]);
-            if (endDist < SNAP_THRESHOLD) return { x: pts[2], y: pts[3] };
-        }
-        return {
-            x: Math.round(pos.x / GRID_SIZE) * GRID_SIZE,
-            y: Math.round(pos.y / GRID_SIZE) * GRID_SIZE,
-        };
+  const testNodeODM = async () => {
+    setNodeOdmState({ status: 'testing', message: 'Pinging NodeODM via Tunnel...' });
+    try {
+      const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/info`);
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+      
+      const data = await response.json();
+      setNodeOdmState({ 
+        status: 'success', 
+        message: `Connected! Engine: ${data.engine}, Version: ${data.version}` 
+      });
+    } catch (error: any) {
+      setNodeOdmState({ 
+        status: 'error', 
+        message: error.message || 'Failed to connect. Check tunnel routing.' 
+      });
     }
+  };
 
-    const handleMouseDown = (e) => {
-        isDrawing.current = true;
-        const point = e.target.getStage().getPointerPosition();
-        const snappedPos = getSnappedPosition(point);
-        setCount(count + 1);
-        setLines([...lines, { id: count, tool, points: [snappedPos.x, snappedPos.y] }]);
-    };
-
-    const handleMouseMove = (e) => {
-        if (!isDrawing.current) return;
-        const point = e.target.getStage().getPointerPosition();
-        const snappedPos = getSnappedPosition(point);
-
-        setLines((prevLines) => {
-            const lastLine = { ...prevLines[prevLines.length - 1] };
-
-            lastLine.points = [
-                lastLine.points[0],
-                lastLine.points[1],
-                snappedPos.x,
-                snappedPos.y
-            ];
-            return [...prevLines.slice(0,-1), lastLine];
-        })
+  const testSupabase = async () => {
+    setSupabaseState({ status: 'testing', message: 'Pinging Supabase API via Tunnel...' });
+    try {
+      // A lightweight call that proves Kong is reachable and the anon key is valid
+      const { error } = await supabase.auth.getSession();
+      
+      if (error) throw error;
+      
+      setSupabaseState({ 
+        status: 'success', 
+        message: 'Connected! Supabase API gateway is responding.' 
+      });
+    } catch (error: any) {
+      setSupabaseState({ 
+        status: 'error', 
+        message: error.message || 'Failed to connect. Check API URL.' 
+      });
     }
+  };
 
-    const handleMouseUp2 = (e) => {
-        isDrawing.current = false;
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'testing': return 'text-yellow-500 bg-yellow-50';
+      case 'success': return 'text-green-600 bg-green-50';
+      case 'error': return 'text-red-500 bg-red-50';
+      default: return 'text-gray-500 bg-gray-50';
     }
+  };
 
-    const gridLines = useMemo(() => {
-        const lines = [];
-        const width = window.innerWidth;
-        const height = window.innerHeight;
-
-        for (let i = 0; i < width / GRID_SIZE; i++) {
-            lines.push(<Line key={`v${i}`} points={[Math.round(i * GRID_SIZE), 0, Math.round(i * GRID_SIZE), height]} stroke="#e0e0e0" strokeWidth={1} />);
-        }
-        for (let j = 0; j < height / GRID_SIZE; j++) {
-            lines.push(<Line key={`h${j}`} points={[0, Math.round(j * GRID_SIZE), width, Math.round(j * GRID_SIZE)]} stroke="#e0e0e0" strokeWidth={1} />);
-        }
-        return lines;
-    }, []);
-
-    return (
-        <div className="bg-white">
-            <select
-                className="text-text-h"
-                value={tool}
-                onChange={(e) => {
-                setTool(e.target.value);
-                }}
+  return (
+    <div className="max-w-xl mx-auto mt-10 p-6 bg-white rounded-lg shadow-md font-sans">
+      <h2 className="text-2xl font-bold mb-6 text-gray-800">Tunnel Connection Test</h2>
+      
+      <div className="space-y-6">
+        {/* NodeODM Test Section */}
+        <div className="p-4 border rounded-md">
+          <div className="flex justify-between items-center mb-2">
+            <h3 className="text-lg font-semibold text-gray-700">NodeODM Pipeline</h3>
+            <button 
+              onClick={testNodeODM}
+              disabled={nodeOdmState.status === 'testing'}
+              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 transition"
             >
-                <option value="pen">Wall Tool</option>
-                <option value="eraser">Eraser</option>
-            </select>
-            <Stage
-                width={window.innerWidth}
-                height={window.innerHeight}
-                onMouseDown={handleMouseDown}
-                onMouseup={handleMouseUp2}
-                onMouseMove={handleMouseMove}
-                onTouchStart={handleMouseDown}
-                onTouchMove={handleMouseMove}
-                onTouchEnd={handleMouseUp2}
-            >
-                <Layer>
-                    {gridLines}
-                </Layer>
-                <Layer>
-                    {lines.map((line, i) => (
-                        <Line
-                        key={i}
-                        points={line.points}
-                        stroke="#df4b26"
-                        strokeWidth={5}
-                        tension={0.2}
-                        lineCap="round"
-                        lineJoin="round"
-                        globalCompositeOperation={
-                            line.tool === 'eraser' ? 'destination-out' : 'source-over'
-                        }
-                        />
-                    ))}
-                </Layer>
-            </Stage>
+              Test NodeODM
+            </button>
+          </div>
+          <div className={`p-3 rounded text-sm font-medium ${getStatusColor(nodeOdmState.status)}`}>
+            {nodeOdmState.message}
+          </div>
         </div>
-    );
+
+        {/* Supabase Test Section */}
+        <div className="p-4 border rounded-md">
+          <div className="flex justify-between items-center mb-2">
+            <h3 className="text-lg font-semibold text-gray-700">Supabase Database</h3>
+            <button 
+              onClick={testSupabase}
+              disabled={supabaseState.status === 'testing'}
+              className="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 disabled:opacity-50 transition"
+            >
+              Test Supabase
+            </button>
+          </div>
+          <div className={`p-3 rounded text-sm font-medium ${getStatusColor(supabaseState.status)}`}>
+            {supabaseState.message}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
