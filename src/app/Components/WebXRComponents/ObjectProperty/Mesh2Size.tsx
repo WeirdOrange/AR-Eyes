@@ -97,14 +97,14 @@ export const Mesh2AppearanceProperty = ({ manager }: SceneComponentProp) => {
             />
             <input 
                 type="number" 
-                ref={yRef}
+                ref={zRef}
                 onBlur={(e) => handleSizeChange("y", parseFloat(e.target.value))}
                 onKeyDown={(e) => handleKeyDown(e, "y")} 
                 className="meshLength w-auto text-purple-gray border border-text m-2 text-center"
             />
             <input 
                 type="number" 
-                ref={zRef}
+                ref={yRef}
                 onBlur={(e) => handleSizeChange("z", parseFloat(e.target.value))}
                 onKeyDown={(e) => handleKeyDown(e, "z")} 
                 className="meshHeight w-auto text-purple-gray border border-text m-2 text-center"

@@ -11,6 +11,8 @@ import {
     Quaternion,
     AbstractMesh,
     PointerDragBehavior,
+    DynamicTexture,
+    Layer,
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
 
@@ -34,6 +36,17 @@ export class SceneManager {
         this.engine = new Engine(canvas, true);
         this.scene = new Scene(this.engine);
         this.scene.fogMode = 3;
+
+        // Background
+        const backgroundTexture = new DynamicTexture("background", 256, this.scene, true);
+        const backgroundLayer = new Layer("background", null, this.scene, true);
+        backgroundLayer.texture = backgroundTexture;
+
+        const context = backgroundTexture.getContext();
+        const gradient = context.createLinearGradient(0,0,0, 256);
+        gradient.addColorStop(0, '#FFFFFF');
+        gradient.addColorStop(1, '#ADD8E6');
+        backgroundTexture.update();
 
         // Scene Input Controls
         this.inputManager = new SceneBuilderInput(this.scene);
@@ -91,6 +104,7 @@ export class SceneManager {
                     return
                 }else if (mesh) {
                     startMove = mesh.getAbsolutePosition().clone(); // Record Starting Position
+                    console.log("Initial Start Move: ", startMove);
                 }
             })
             
@@ -98,7 +112,8 @@ export class SceneManager {
                 const mesh = this.gizmoManager.attachedMesh;
                 if (mesh && startMove) {
                     const endMove = mesh.getAbsolutePosition().clone();
-                    
+                    console.log("Initial End Move: ", endMove);
+
                     if (startMove != endMove){
                         const command = new MoveMeshCommand(
                             mesh.id, startMove, endMove
@@ -125,31 +140,31 @@ export class SceneManager {
             if (!mesh || !dragStartPos) return;
 
             mesh.computeWorldMatrix(true);
-            let highestY = 0;
-            let isIntersecting = false;
+            // let highestY = 0;
+            // let isIntersecting = false;
 
             // Intersection Checker
-            for (const otherMesh of this.scene.meshes) {
-                if (otherMesh === mesh || otherMesh.name === "plane" || otherMesh.name.includes("gizmo")) continue;
+            // for (const otherMesh of this.scene.meshes) {
+            //     if (otherMesh === mesh || otherMesh.name === "plane" || otherMesh.name.includes("gizmo")) continue;
 
-                if (mesh.intersectsMesh(otherMesh, false)) {
-                    otherMesh.computeWorldMatrix(true);
-                    const topY = otherMesh.getBoundingInfo().boundingBox.maximumWorld.y;
-                    console.log("HighestY: ", topY)
+            //     if (mesh.intersectsMesh(otherMesh, false)) {
+            //         otherMesh.computeWorldMatrix(true);
+            //         const topY = otherMesh.getBoundingInfo().boundingBox.maximumWorld.y;
+            //         console.log("HighestY: ", topY)
 
-                    if (topY != highestY) {
-                        highestY = topY;
-                        isIntersecting = true;
-                    }
-                }
-                // TODO: Close Auto Clipping / Ignore Gravity
-            }
+            //         if (topY != highestY) {
+            //             highestY = topY;
+            //             isIntersecting = true;
+            //         }
+            //     }
+            //     // TODO: Close Auto Clipping / Ignore Gravity
+            // }
 
             // Clip mesh to the top
-            if (isIntersecting) {
-                const bottomOffset = mesh.position.y - mesh.getBoundingInfo().boundingBox.minimumWorld.y;
-                mesh.position.y = highestY + bottomOffset;
-            }
+            // if (isIntersecting) {
+            //     const bottomOffset = mesh.position.y - mesh.getBoundingInfo().boundingBox.minimumWorld.y;
+            //     mesh.position.y = highestY + bottomOffset;
+            // }
 
             const dragEndPos = mesh.position.clone();
             if (!dragStartPos.equals(dragEndPos)) {
@@ -296,6 +311,7 @@ export class SceneManager {
     // WebXR Settings
     private async WebXRHelper(): Promise<any> {
         let xrHelper: WebXRDefaultExperience;
+        console.log("Initializing WebXR AR...");
         try {
             xrHelper = await this.scene.createDefaultXRExperienceAsync({
                 uiOptions: {
@@ -304,11 +320,12 @@ export class SceneManager {
                 },
                 optionalFeatures: true
             });
+            console.log("WebXR AR successfully initialized.");
 
             const featuresManager = xrHelper.baseExperience.featuresManager;
 
             // Ring Marker for hit-test placement
-            const marker = MeshBuilder.CreateDisc("marker", {radius: 0.5, tessellation:12}, this.scene);
+            const marker = MeshBuilder.CreateDisc("marker", {radius: 0.001, tessellation:12}, this.scene);
             const markerMaterial = new StandardMaterial("markerMat", this.scene);
             markerMaterial.diffuseColor = new Color3(0,1,0);
             marker.material = markerMaterial;
@@ -342,6 +359,16 @@ export class SceneManager {
 
             });
 
+            // On State Change Observable
+            xrHelper.baseExperience.onStateChangedObservable.add((state) => {
+                console.log("WebXR State Changed: ", state);
+                if (state === 2) {
+                    console.log("WebXR AR Session Started.");
+                } else if (state === 1) {
+                    console.log("WebXR AR Session Ended.");
+                }
+            });
+
             this.scene.onPointerDown = (evt, pickInfo) => {
                 if (xrHelper?.baseExperience.state === 2 && lastHitResult && marker.isVisible) {
                     const box = MeshBuilder.CreateBox("droppedBox", {size:0.1}, this.scene);
@@ -352,8 +379,6 @@ export class SceneManager {
                     box.material = boxMat;
                 }
             }
-
-            console.log("WebXR AR successfully initialized.");
         } catch (error) {
             console.log("WebXR AR not supported or initialization failed: ", error)
         }

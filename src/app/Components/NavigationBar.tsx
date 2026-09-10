@@ -12,7 +12,7 @@ export default function NavigationBar() {
             <div className="pr-4 gap-4 md:pr-8 md:gap-8 flex">
                 <div className="md:pr-4 gap-1 flex">
                     <button className="bg-transparent text-xs md:text-sm text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/Home"}>
+                    onClick={() => window.location.href = "/"}>
                         Home
                     </button>
                     <button className="bg-transparent text-xs md:text-sm text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"

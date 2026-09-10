@@ -12,6 +12,7 @@ import ConnectCameraPage from "./app/(frontend)/ConnectCamera.tsx";
 import InputGallery from "./app/(frontend)/inputGallery.tsx";
 
 import BabylonARScene from "./app/Components/WebXRComponents/BBLTestARScene.tsx";
+import FloorPlanEditor from "./app/(frontend)/test.tsx"
 
 export default function App() {
   return (
@@ -26,7 +27,7 @@ export default function App() {
             <Route path="/Camera" element={<ConnectCameraPage />} />
             <Route path="/Input-Gallery" element={<InputGallery />} />
 
-            <Route path="/Test" element={<BabylonARScene />} />
+            <Route path="/Test" element={<FloorPlanEditor />} />
         </Routes>
       </Router>
     </>

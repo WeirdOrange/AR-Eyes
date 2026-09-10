@@ -48,7 +48,7 @@ export default function Home() {
                     <div className="flex items-center text-light-white">
                     </div>
                     <button className="bg-transparent text-sm md:text-md text-light-white font-barlow rounded-md w-full py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/Home"}>
+                    onClick={() => window.location.href = "/"}>
                         Home
                     </button>
                     <button className="bg-transparent text-sm md:text-md text-light-white font-barlow rounded-md w-full py-2 md:px-4 hover:bg-blue hover:font-bold"
