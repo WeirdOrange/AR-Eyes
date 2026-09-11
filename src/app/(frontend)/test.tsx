@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 // Initialize Supabase client outside the component to prevent recreation on re-renders
+console.log("URL:", import.meta.env.VITE_SUPABASE_URL);
+console.log("KEY:", import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY);
+
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY;
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
-console.log("URL:", import.meta.env.VITE_SUPABASE_URL);
-console.log("KEY:", import.meta.env.VITE_SUPABASE_ANON_KEY);
 
 export default function ConnectionTester() {
   const [nodeOdmState, setNodeOdmState] = useState<{ status: 'idle' | 'testing' | 'success' | 'error', message: string }>({ status: 'idle', message: 'Waiting to test...' });
