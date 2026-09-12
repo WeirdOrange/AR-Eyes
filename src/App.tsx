@@ -13,6 +13,7 @@ import InputGallery from "./app/(frontend)/inputGallery.tsx";
 
 import BabylonARScene from "./app/Components/WebXRComponents/BBLTestARScene.tsx";
 import FloorPlanEditor from "./app/(frontend)/Connectiontest.tsx"
+import PointCloudUploader from "./app/(frontend)/test.tsx"
 
 export default function App() {
   return (
@@ -27,7 +28,7 @@ export default function App() {
             <Route path="/Camera" element={<ConnectCameraPage />} />
             <Route path="/Input-Gallery" element={<InputGallery />} />
 
-            <Route path="/Test" element={<FloorPlanEditor />} />
+            <Route path="/Test" element={<PointCloudUploader />} />
         </Routes>
       </Router>
     </>

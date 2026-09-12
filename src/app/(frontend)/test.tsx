@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import PointCloudViewer from "./testPointCloudViewer";
 
 export default function PointCloudUploader() {
     const [files, setFiles] = useState<FileList | null>(null);
@@ -7,6 +8,8 @@ export default function PointCloudUploader() {
 
     const [progress, setProgress] = useState<number>(0);
     const [statusCode, setStatusCode] = useState<number | null>(null);
+
+    const [showCLP, setShowCLP] = useState<boolean>(false);
 
     const handleUpload = async () => {
         if (!files || files.length === 0) return;
@@ -98,6 +101,7 @@ export default function PointCloudUploader() {
             )}
 
             {statusCode === 30 && (
+                <>
                 <a 
                     href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
                     download
@@ -105,6 +109,14 @@ export default function PointCloudUploader() {
                 >
                     Download Point Cloud Results (ZIP)
                 </a>
+                <button className="w-48 h-24" onClick={() => setShowCLP(true)}>
+                    Show 3D 
+                </button>
+                <div className={`mt-8 ${showCLP ? "hidden" : ""}`}>
+                    <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
+                    <PointCloudViewer taskId={taskId} />
+                </div>
+                </>
             )}
             
             <div className="mt-4 text-sm font-mono text-gray-700 bg-gray-50 p-2 rounded">
