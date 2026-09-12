@@ -1,105 +1,115 @@
-import { useState } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import { useEffect, useState } from "react";
 
-// Initialize Supabase client outside the component to prevent recreation on re-renders
-console.log("Supabase URL:", import.meta.env.VITE_SUPABASE_URL);
-console.log("NodeODM URL:", import.meta.env.VITE_NODEODM_URL);
+export default function PointCloudUploader() {
+    const [files, setFiles] = useState<FileList | null>(null);
+    const [status, setStatus] = useState<string>('Idle');
+    const [taskId, setTaskId] = useState<string | null>(null);
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY;
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+    const [progress, setProgress] = useState<number>(0);
+    const [statusCode, setStatusCode] = useState<number | null>(null);
 
-export default function ConnectionTester() {
-  const [nodeOdmState, setNodeOdmState] = useState<{ status: 'idle' | 'testing' | 'success' | 'error', message: string }>({ status: 'idle', message: 'Waiting to test...' });
-  const [supabaseState, setSupabaseState] = useState<{ status: 'idle' | 'testing' | 'success' | 'error', message: string }>({ status: 'idle', message: 'Waiting to test...' });
+    const handleUpload = async () => {
+        if (!files || files.length === 0) return;
 
-  const testNodeODM = async () => {
-    setNodeOdmState({ status: 'testing', message: 'Pinging NodeODM via Tunnel...' });
-    try {
-      const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/info`);
-      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-      
-      const data = await response.json();
-      setNodeOdmState({ 
-        status: 'success', 
-        message: `Connected! Engine: ${data.engine}, Version: ${data.version}` 
-      });
-    } catch (error: any) {
-      setNodeOdmState({ 
-        status: 'error', 
-        message: error.message || 'Failed to connect. Check tunnel routing.' 
-      });
+        setStatus('Uploading images to NodeODM...');
+        const formData = new FormData();
+
+        Array.from(files).forEach((file) => {
+            formData.append('images', file);
+        });
+
+        // Cloud Point Generation Options
+        const odmOptions = {
+            "skip-3dmodel": true,
+            "skip-orthophoto": true,
+            "pc-quality": "medium"  //Adjust for speed vs density
+        };
+        formData.append('options', JSON.stringify(odmOptions));
+
+        try {
+            const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new`, {
+                method: 'POST',
+                body: formData,
+            });
+
+            if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
+            
+            const data = await response.json();
+            setTaskId(data.uuid);
+            setStatus(`Success! Task started with UUID: ${data.uuid}`);
+        } catch (error: any) {
+            setStatus(`Error: ${error.message}`);
+        }
     }
-  };
 
-  const testSupabase = async () => {
-    setSupabaseState({ status: 'testing', message: 'Pinging Supabase API via Tunnel...' });
-    try {
-      // A lightweight call that proves Kong is reachable and the anon key is valid
-      const { error } = await supabase.auth.getSession();
-      
-      if (error) throw error;
-      
-      setSupabaseState({ 
-        status: 'success', 
-        message: 'Connected! Supabase API gateway is responding.' 
-      });
-    } catch (error: any) {
-      setSupabaseState({ 
-        status: 'error', 
-        message: error.message || 'Failed to connect. Check API URL.' 
-      });
-    }
-  };
+    useEffect(() => {
+        if (!taskId || statusCode === 30 || statusCode === 40) return;
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'testing': return 'text-yellow-500 bg-yellow-50';
-      case 'success': return 'text-green-600 bg-green-50';
-      case 'error': return 'text-red-500 bg-red-50';
-      default: return 'text-gray-500 bg-gray-50';
-    }
-  };
+        const intervalId = setInterval(async () => {
+            try {
+                const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/info`);
+                if (!response.ok) throw new Error('Failed to fetch status');
 
-  return (
-    <div className="max-w-xl mx-auto mt-10 p-6 bg-white rounded-lg shadow-md font-sans">
-      <h2 className="text-2xl font-bold mb-6 text-gray-800">Tunnel Connection Test</h2>
-      
-      <div className="space-y-6">
-        {/* NodeODM Test Section */}
-        <div className="p-4 border rounded-md">
-          <div className="flex justify-between items-center mb-2">
-            <h3 className="text-lg font-semibold text-gray-700">NodeODM Pipeline</h3>
+                const data = await response.json();
+                setStatusCode(data.status.code);
+                setProgress(data.progress || 0);
+
+                if (data.status.code === 20) {
+                    setStatus(`Processing: ${data.progress} complete...`);
+                } else if (data.status.code === 30) {
+                    setStatus('Task Completed!')
+                } else if (data.status.code === 40) {
+                    setStatus(`Task Failed: ${data.status.errorMessage || 'Unknown error'}`);
+                }
+            } catch (error) {
+                console.error("Polling error: ", error);
+            }
+        }, 3000)
+
+        return () => clearInterval(intervalId);
+    }, [taskId, statusCode]);
+
+    return (
+        <div className="p-6 border rounded-md max-w-xl mx-auto mt-6 bg-white shadow-sm">
+            <h3 className="text-xl font-bold mb-4">Generate Preliminary Point Cloud</h3>
+            
+            <input 
+                type="file" 
+                multiple 
+                accept="image/jpeg, image/png"
+                onChange={(e) => setFiles(e.target.files)}
+                className="mb-4 block w-full border border-gray-200 p-2 rounded"
+            />
+            
             <button 
-              onClick={testNodeODM}
-              disabled={nodeOdmState.status === 'testing'}
-              className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 transition"
+                onClick={handleUpload}
+                disabled={!files || status.includes('Uploading')}
+                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
             >
-              Test NodeODM
+                Start Processing
             </button>
-          </div>
-          <div className={`p-3 rounded text-sm font-medium ${getStatusColor(nodeOdmState.status)}`}>
-            {nodeOdmState.message}
-          </div>
-        </div>
+            {taskId && statusCode === 20 && (
+                <div className="mt-4 w-full bg-gray-200 rounded-full h-2.5">
+                    <div 
+                    className="bg-blue-600 h-2.5 rounded-full transition-all duration-500" 
+                    style={{ width: `${progress}%` }}
+                    ></div>
+                </div>
+            )}
 
-        {/* Supabase Test Section */}
-        <div className="p-4 border rounded-md">
-          <div className="flex justify-between items-center mb-2">
-            <h3 className="text-lg font-semibold text-gray-700">Supabase Database</h3>
-            <button 
-              onClick={testSupabase}
-              disabled={supabaseState.status === 'testing'}
-              className="px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 disabled:opacity-50 transition"
-            >
-              Test Supabase
-            </button>
-          </div>
-          <div className={`p-3 rounded text-sm font-medium ${getStatusColor(supabaseState.status)}`}>
-            {supabaseState.message}
-          </div>
+            {statusCode === 30 && (
+                <a 
+                    href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                    download
+                    className="mt-4 inline-block px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
+                >
+                    Download Point Cloud Results (ZIP)
+                </a>
+            )}
+            
+            <div className="mt-4 text-sm font-mono text-gray-700 bg-gray-50 p-2 rounded">
+                Status: {status}
+            </div>
         </div>
-      </div>
-    </div>
-  );
+    )
 }

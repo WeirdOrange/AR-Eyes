@@ -12,7 +12,7 @@ import ConnectCameraPage from "./app/(frontend)/ConnectCamera.tsx";
 import InputGallery from "./app/(frontend)/inputGallery.tsx";
 
 import BabylonARScene from "./app/Components/WebXRComponents/BBLTestARScene.tsx";
-import FloorPlanEditor from "./app/(frontend)/test.tsx"
+import FloorPlanEditor from "./app/(frontend)/Connectiontest.tsx"
 
 export default function App() {
   return (
