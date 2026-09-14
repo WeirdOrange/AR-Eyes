@@ -15,6 +15,7 @@ export default function PointCloudUploader() {
         if (!files || files.length === 0) return;
 
         setStatus('Uploading images to NodeODM...');
+        setStatusCode(null);
         const formData = new FormData();
 
         Array.from(files).forEach((file) => {
@@ -59,9 +60,9 @@ export default function PointCloudUploader() {
 
                 if (data.status.code === 20) {
                     setStatus(`Processing: ${data.progress} complete...`);
-                } else if (data.status.code === 30) {
-                    setStatus('Task Completed!')
                 } else if (data.status.code === 40) {
+                    setStatus('Task Completed!')
+                } else if (data.status.code === 30) {
                     setStatus(`Task Failed: ${data.status.errorMessage || 'Unknown error'}`);
                 }
             } catch (error) {
@@ -100,7 +101,7 @@ export default function PointCloudUploader() {
                 </div>
             )}
 
-            {statusCode === 30 && (
+            {statusCode === 40 && (
                 <>
                 <a 
                     href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
