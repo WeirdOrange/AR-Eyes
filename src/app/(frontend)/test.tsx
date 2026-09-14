@@ -74,14 +74,14 @@ export default function PointCloudUploader() {
 
     return (
         <div className="p-6 border rounded-md max-w-xl mx-auto mt-6 bg-white shadow-sm">
-            <h3 className="text-xl font-bold mb-4">Generate Preliminary Point Cloud</h3>
+            <h3 className="text-xl font-bold mb-4 text-text">Generate Preliminary Point Cloud</h3>
             
             <input 
                 type="file" 
                 multiple 
                 accept="image/jpeg, image/png"
                 onChange={(e) => setFiles(e.target.files)}
-                className="mb-4 block w-full border border-gray-200 p-2 rounded"
+                className="mb-4 block w-full border border-gray-200 p-2 rounded text-text"
             />
             
             <button 

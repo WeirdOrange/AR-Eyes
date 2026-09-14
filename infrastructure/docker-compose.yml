@@ -2,11 +2,23 @@ services:
   # NodeODM Service
   nodeodm:
     image: opendronemap/nodeodm:gpu
+    environment:
+      - ODM_CONCURRENCY=2
     volumes:
-      - ./nodeodm_data:/var/www/data
+      - nodeodm_data:/var/www/data
+      - nodeodm_tmp:/var/www/tmp
     restart: unless-stopped
     networks:
       - supabase-bridge
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+        reservations:
+          devices:
+            - driver : nvidia
+              count: 1
+              capabilities: [gpu]
 
   # Cloudflare Tunnel Service
   cloudflared:
@@ -22,3 +34,7 @@ networks:
   supabase-bridge:
     external: true
     name: supabase_network_AR-Eyes
+
+volumes:
+  nodeodm_data:
+  nodeodm_tmp:
