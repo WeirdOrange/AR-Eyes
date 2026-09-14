@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Engine, Scene, ArcRotateCamera, Vector3, Color4 } from '@babylonjs/core';
-import '@babylonjs/loaders/PLY';
+import { Engine, Scene, ArcRotateCamera, Vector3, Color4, ImportMeshAsync } from '@babylonjs/core';
+import "@babylonjs/loaders/SPLAT/splatFileLoader";
+
 
 export default function PointCloudViewer({ taskId }: { taskId: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -27,7 +28,7 @@ export default function PointCloudViewer({ taskId }: { taskId: string }) {
 
     // 4. Fetch and Render the PLY file
     // SceneLoader takes (rootUrl, fileName, scene). Passing the full URL as root and "" as filename works perfectly.
-    SceneLoader.ImportMeshAsync("", fullAssetUrl, "", scene)
+    ImportMeshAsync( fullAssetUrl, scene)
       .then((result) => {
         const pointCloudMesh = result.meshes[0];
         
