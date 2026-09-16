@@ -39,11 +39,12 @@ export default function PointCloudUploader() {
                 body: formData,
             });
 
-            if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
-            
             const data = await response.json();
             setTaskId(data.uuid);
+            console.log("TaskID: ", taskId)
 
+            if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
+            
             const fileArray = Array.from(files);
             const CHUNK_SIZE = 10;
             const totalChunks = Math.ceil(fileArray.length / CHUNK_SIZE);
@@ -66,11 +67,15 @@ export default function PointCloudUploader() {
 
                 if (!uploadRes.ok) throw new Error(`Chunk ${chunkNumber} failed: ${uploadRes.statusText}`);
             }
+            setTaskId(data.uuid);
+            console.log("TaskID: ", taskId)
 
             setStatus('Committing task to engine...');
             const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskId}`, {
                 method: 'POST'
             });
+            setTaskId(data.uuid);
+            console.log("TaskID: ", taskId)
 
             if (!commitRes.ok) throw new Error(`Commit failed: ${commitRes.statusText}`)
             setStatus(`Upload Complete! Task queued with UUID: ${data.uuid}`);

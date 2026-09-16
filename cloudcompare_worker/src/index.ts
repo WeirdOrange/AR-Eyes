@@ -40,6 +40,10 @@ app.post('/compress', async (req: Request, res: Response) => {
     }
 });
 
+app.get('/', (req: Request, res: Response) => {
+    res.send('CloudCompare Worker Online and Ready')
+})
+
 app.listen(PORT, '0.0.0.0', () => {
     console.log('Worker API listening on port ', PORT);
 })
