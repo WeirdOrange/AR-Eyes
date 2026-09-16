@@ -40,6 +40,7 @@ export default function PointCloudUploader() {
             });
 
             const data = await response.json();
+            console.log("response: ", data)
             setTaskId(data.uuid);
             console.log("TaskID: ", taskId)
 
@@ -64,6 +65,7 @@ export default function PointCloudUploader() {
                     method: 'POST',
                     body: uploadFormData,
                 });
+                console.log("Upload response: ", uploadRes.json())
 
                 if (!uploadRes.ok) throw new Error(`Chunk ${chunkNumber} failed: ${uploadRes.statusText}`);
             }
@@ -74,6 +76,7 @@ export default function PointCloudUploader() {
             const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskId}`, {
                 method: 'POST'
             });
+            console.log("Upload response: ", commitRes.json())
             setTaskId(data.uuid);
             console.log("TaskID: ", taskId)
 
