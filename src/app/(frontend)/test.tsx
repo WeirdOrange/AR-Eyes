@@ -16,21 +16,24 @@ export default function PointCloudUploader() {
 
         setStatus('Uploading images to NodeODM...');
         setStatusCode(null);
-        const formData = new FormData();
-
-        Array.from(files).forEach((file) => {
-            formData.append('images', file);
-        });
-
-        // Cloud Point Generation Options
-        const odmOptions = {
-            "skip-3dmodel": true,
-            "skip-orthophoto": true,
-            "pc-quality": "medium"  //Adjust for speed vs density
-        };
-        formData.append('options', JSON.stringify(odmOptions));
 
         try {
+            const formData = new FormData();
+
+            // Array.from(files).forEach((file) => {
+            //     formData.append('images', file);
+            // });
+
+            // Cloud Point Generation Options
+            const odmOptions = {
+                "skip-3dmodel": true,
+                "skip-orthophoto": true,
+                "pc-quality": "medium",  //Adjust for speed vs density
+                "feature-quality": "medium",
+                "max-concurrency": 2
+            };
+            formData.append('options', JSON.stringify(odmOptions));
+
             const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new`, {
                 method: 'POST',
                 body: formData,
@@ -40,7 +43,38 @@ export default function PointCloudUploader() {
             
             const data = await response.json();
             setTaskId(data.uuid);
-            setStatus(`Success! Task started with UUID: ${data.uuid}`);
+
+            const fileArray = Array.from(files);
+            const CHUNK_SIZE = 10;
+            const totalChunks = Math.ceil(fileArray.length / CHUNK_SIZE);
+
+            for (let i = 0; i < fileArray.length; i += CHUNK_SIZE) {
+                const chunkNumber = Math.floor(i / CHUNK_SIZE) + 1;
+                setStatus(`Uploading chunk ${chunkNumber} of ${totalChunks}...`);
+
+                const chunk = fileArray.slice(i, i + CHUNK_SIZE);
+                const uploadFormData = new FormData();
+
+                chunk.forEach(file => {
+                    uploadFormData.append('images', file);
+                })
+
+                const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskId}`, {
+                    method: 'POST',
+                    body: uploadFormData,
+                });
+
+                if (!uploadRes.ok) throw new Error(`Chunk ${chunkNumber} failed: ${uploadRes.statusText}`);
+            }
+
+            setStatus('Committing task to engine...');
+            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskId}`, {
+                method: 'POST'
+            });
+
+            if (!commitRes.ok) throw new Error(`Commit failed: ${commitRes.statusText}`)
+            setStatus(`Upload Complete! Task queued with UUID: ${data.uuid}`);
+            setStatusCode(10);
         } catch (error: any) {
             setStatus(`Error: ${error.message}`);
         }

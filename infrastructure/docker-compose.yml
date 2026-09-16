@@ -30,6 +30,14 @@ services:
     networks:
       - supabase-bridge
 
+  cloudcompare-worker:
+    build: ../cloudcompare_worker
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    volumes:
+      - nodeodm_data:/var/www/data
+
 networks:
   supabase-bridge:
     external: true
