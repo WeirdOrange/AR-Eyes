@@ -37,8 +37,9 @@ export default function PointCloudUploader() {
 
             const data = await response.json();
             console.log("data: ", data);
-            setTaskId(data.uuid);
-            console.log("TaskID: ", taskId)
+            const taskuuid = data.uuid;
+            setTaskId(taskuuid);
+            console.log("TaskID: ", taskuuid)
 
             if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
             
@@ -57,7 +58,7 @@ export default function PointCloudUploader() {
                     uploadFormData.append('images', file);
                 })
 
-                const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskId}`, {
+                const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskuuid}`, {
                     method: 'POST',
                     body: uploadFormData,
                 });
@@ -65,18 +66,17 @@ export default function PointCloudUploader() {
 
                 if (!uploadRes.ok) throw new Error(`Chunk ${chunkNumber} failed: ${uploadRes.statusText}`);
             }
-            setTaskId(data.uuid);
-            console.log("TaskID: ", taskId)
+            console.log("State TaskID: ", taskId)
 
             setStatus('Committing task to engine...');
-            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskId}`, {
+            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}`, {
                 method: 'POST'
             });
             console.log("Upload response: ", commitRes.json())
-            console.log("TaskID: ", taskId)
+            console.log("Saved TaskID: ", taskuuid)
 
             if (!commitRes.ok) throw new Error(`Commit failed: ${commitRes.statusText}`)
-            setStatus(`Upload Complete! Task queued with UUID: ${data.uuid}`);
+            setStatus(`Upload Complete! Task queued with UUID: ${taskuuid}`);
             setStatusCode(10);
         } catch (error: any) {
             setStatus(`Error: ${error.message}`);
