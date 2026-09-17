@@ -20,27 +20,23 @@ export default function PointCloudUploader() {
         try {
             const formData = new FormData();
 
-            // Array.from(files).forEach((file) => {
-            //     formData.append('images', file);
-            // });
-
             // Cloud Point Generation Options
-            const odmOptions = {
-                "skip-3dmodel": true,
-                "skip-orthophoto": true,
-                "pc-quality": "medium",  //Adjust for speed vs density
-                "feature-quality": "medium",
-                "max-concurrency": 2
-            };
+            const odmOptions = [
+                { "skip-3dmodel": true },
+                { "skip-orthophoto": true },
+                { "pc-quality": "medium" },  //Adjust for speed vs density
+                { "feature-quality": "medium" },
+                { "max-concurrency": 2 }
+            ];
             formData.append('options', JSON.stringify(odmOptions));
 
-            const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new`, {
+            const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/init`, {
                 method: 'POST',
                 body: formData,
             });
+            console.log("response: ", response)
 
             const data = await response.json();
-            console.log("response: ", data)
             setTaskId(data.uuid);
             console.log("TaskID: ", taskId)
 
