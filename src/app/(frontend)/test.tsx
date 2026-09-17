@@ -34,7 +34,7 @@ export default function PointCloudUploader() {
                 method: 'POST',
                 body: formData,
             });
-            console.log("response: ", response)
+            console.log("response: ", response.json())
 
             const data = await response.json();
             setTaskId(data.uuid);
@@ -73,7 +73,6 @@ export default function PointCloudUploader() {
                 method: 'POST'
             });
             console.log("Upload response: ", commitRes.json())
-            setTaskId(data.uuid);
             console.log("TaskID: ", taskId)
 
             if (!commitRes.ok) throw new Error(`Commit failed: ${commitRes.statusText}`)

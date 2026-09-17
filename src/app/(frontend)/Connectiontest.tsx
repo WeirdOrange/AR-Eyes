@@ -2,9 +2,6 @@ import { useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 // Initialize Supabase client outside the component to prevent recreation on re-renders
-console.log("Supabase URL:", import.meta.env.VITE_SUPABASE_URL);
-console.log("NodeODM URL:", import.meta.env.VITE_NODEODM_URL);
-
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY;
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
