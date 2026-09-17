@@ -34,9 +34,9 @@ export default function PointCloudUploader() {
                 method: 'POST',
                 body: formData,
             });
-            console.log("response: ", response.json())
 
             const data = await response.json();
+            console.log("data: ", data);
             setTaskId(data.uuid);
             console.log("TaskID: ", taskId)
 
