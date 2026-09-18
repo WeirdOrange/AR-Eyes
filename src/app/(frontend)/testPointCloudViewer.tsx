@@ -3,11 +3,11 @@ import { Engine, Scene, ArcRotateCamera, Vector3, Color4, ImportMeshAsync } from
 import "@babylonjs/loaders/SPLAT/splatFileLoader";
 
 
-export default function PointCloudViewer({ taskId }: { taskId: string }) {
+export default function PointCloudViewer({ assetUrl }: { assetUrl: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (!canvasRef.current || !taskId) return;
+    if (!canvasRef.current || !assetUrl) return;
 
     // 1. Initialize Engine and Scene
     const engine = new Engine(canvasRef.current, true);
@@ -19,16 +19,9 @@ export default function PointCloudViewer({ taskId }: { taskId: string }) {
     camera.attachControl(canvasRef.current, true);
     camera.wheelPrecision = 50; // Slower zoom for large models
 
-    // 3. Construct the NodeODM Asset URL
-    // NodeODM usually stores the final point cloud here. 
-    // If it fails to load, check 'odm_filterpoints/point_cloud.ply' instead.
-    const odmUrl = import.meta.env.VITE_NODEODM_URL;
-    const assetPath = `/task/${taskId}/download/odm_georeferencing/odm_georeferenced_model.ply`;
-    const fullAssetUrl = `${odmUrl}${assetPath}`;
-
     // 4. Fetch and Render the PLY file
     // SceneLoader takes (rootUrl, fileName, scene). Passing the full URL as root and "" as filename works perfectly.
-    ImportMeshAsync( fullAssetUrl, scene)
+    ImportMeshAsync( assetUrl, scene)
       .then((result) => {
         const pointCloudMesh = result.meshes[0];
         
@@ -49,10 +42,10 @@ export default function PointCloudViewer({ taskId }: { taskId: string }) {
     return () => {
       engine.dispose();
     };
-  }, [taskId]);
+  }, [assetUrl]);
 
   return (
-    <div className="w-full h-[600px] border border-gray-300 rounded-lg overflow-hidden">
+    <div className="w-full h-150 border border-gray-300 rounded-lg overflow-hidden">
       <canvas ref={canvasRef} className="w-full h-full outline-none" />
     </div>
   );

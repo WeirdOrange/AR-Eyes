@@ -10,6 +10,7 @@ export default function PointCloudUploader() {
     const [statusCode, setStatusCode] = useState<number | null>(null);
 
     const [showCLP, setShowCLP] = useState<boolean>(false);
+    const [compressedModelUrl, setCompressedModelUrl] = useState<string | null>(null);
 
     const handleUpload = async () => {
         if (!files || files.length === 0) return;
@@ -85,6 +86,44 @@ export default function PointCloudUploader() {
 
     useEffect(() => {
         if (!taskId || statusCode === 30 || statusCode === 40) return;
+        if (statusCode === 40 && taskId && files) {
+            setStatusCode(45);
+
+            const triggerCompression = async () => {
+                try {
+                    setStatus('Optimizing point cloud...');
+
+                    const response = await fetch(`${import.meta.env.VITE_CLOUDCOMPARE_URL}/compress`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            taskId: taskId,
+                            imageCount: files.length
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData.error || 'Compression failed');
+                    }
+
+                    const data = await response.json();
+                    console.log("CC data: ",data)
+                    const plyUrl = `${import.meta.env.VITE_CLOUDCOMPARE_URL}${data.relativeDownloadUrl}`;
+
+                    setCompressedModelUrl(plyUrl);
+                    setStatusCode(50);
+                    setStatus('Optimization Complete! 3D Model is Ready to View.');
+
+                } catch (error: any) {
+                    console.error("Compression error: ", error);
+                    setStatus(`Compression Error: ${error.message}`);
+                    setStatusCode(30);
+                }
+            }
+
+            triggerCompression();
+        }
 
         const intervalId = setInterval(async () => {
             try {
@@ -108,7 +147,7 @@ export default function PointCloudUploader() {
         }, 3000)
 
         return () => clearInterval(intervalId);
-    }, [taskId, statusCode]);
+    }, [taskId, statusCode, files]);
 
     return (
         <div className="p-6 border rounded-md max-w-xl mx-auto mt-6 bg-white shadow-sm">
@@ -138,7 +177,7 @@ export default function PointCloudUploader() {
                 </div>
             )}
 
-            {statusCode === 40 && (
+            {statusCode === 50 && (
                 <>
                 <a 
                     href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
@@ -152,7 +191,7 @@ export default function PointCloudUploader() {
                 </button>
                 <div className={`mt-8 ${showCLP ? "hidden" : ""}`}>
                     <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
-                    <PointCloudViewer taskId={taskId} />
+                    <PointCloudViewer assetUrl={compressedModelUrl} />
                 </div>
                 </>
             )}
