@@ -85,7 +85,7 @@ export default function PointCloudUploader() {
     }
 
     useEffect(() => {
-        if (!taskId || statusCode === 30 || statusCode === 40) return;
+        if (!taskId || statusCode === 30) return;
         if (statusCode === 40 && taskId && files) {
             setStatusCode(45);
 
@@ -135,7 +135,7 @@ export default function PointCloudUploader() {
                 setProgress(data.progress || 0);
 
                 if (data.status.code === 20) {
-                    setStatus(`Processing: ${data.progress} complete...`);
+                    setStatus(`Processing: ${data.progress.toFixed(2)} complete...`);
                 } else if (data.status.code === 40) {
                     setStatus('Task Completed!')
                 } else if (data.status.code === 30) {
