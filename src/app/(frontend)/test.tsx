@@ -122,7 +122,10 @@ export default function PointCloudUploader() {
                 }
             }
 
-            triggerCompression();
+            // Hold until NodeODM releases RAM
+            setTimeout(() => {
+                triggerCompression();
+            }, 2000);
         }
 
         const intervalId = setInterval(async () => {
@@ -135,7 +138,7 @@ export default function PointCloudUploader() {
                 setProgress(data.progress || 0);
 
                 if (data.status.code === 20) {
-                    setStatus(`Processing: ${data.progress.toFixed(2)} complete...`);
+                    setStatus(`Processing: ${data.progress.toFixed(2)}% complete...`);
                 } else if (data.status.code === 40) {
                     setStatus('Task Completed!')
                 } else if (data.status.code === 30) {

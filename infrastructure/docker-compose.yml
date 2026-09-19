@@ -33,10 +33,15 @@ services:
   cloudcompare-worker:
     build: ../cloudcompare_worker
     restart: unless-stopped
+    shm_size: '4gb'
     ports:
       - "4000:4000"
     volumes:
       - nodeodm_data:/var/www/data
+    deploy:
+      resources:
+        limits:
+          memory: 8G
 
 networks:
   supabase-bridge:
