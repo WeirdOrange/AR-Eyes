@@ -4,7 +4,7 @@ export async function optimizePointCloud(inputLazPath: string, outputPlyPath: st
     return new Promise((resolve, reject) => {
         const decimationStrategy = imageCount <= 150 ? '-SS RANDOM 1000000' : '-SS SPATIAL 0.01';
 
-        const command = `xvfb-run cloudcompare -SILENT -O ${inputLazPath} -C_EXPORT_FMT PLY ${decimationStrategy} -SAVE_CLOUDS FILE ${outputPlyPath}`
+        const command = `xvfb-run --auto-servernum CloudCompare -SILENT -O ${inputLazPath} -C_EXPORT_FMT PLY ${decimationStrategy} -SAVE_CLOUDS FILE ${outputPlyPath}`
         console.log(`Executing Compression for ${imageCount}: ${decimationStrategy}`)
 
         exec(command, (error, stdout, stderr) => {
