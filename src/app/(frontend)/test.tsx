@@ -139,8 +139,6 @@ export default function PointCloudUploader() {
 
                 if (data.status.code === 20) {
                     setStatus(`Processing: ${data.progress.toFixed(2)}% complete...`);
-                } else if (data.status.code === 40) {
-                    setStatus('Task Completed!')
                 } else if (data.status.code === 30) {
                     setStatus(`Task Failed: ${data.status.errorMessage || 'Unknown error'}`);
                 }

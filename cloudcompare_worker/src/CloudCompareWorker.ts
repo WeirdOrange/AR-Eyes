@@ -4,12 +4,20 @@ export async function optimizePointCloud(inputLazPath: string, outputPlyPath: st
     return new Promise((resolve, reject) => {
         const decimationStrategy = imageCount <= 150 ? '-SS RANDOM 1000000' : '-SS SPATIAL 0.01';
 
-        const command = `xvfb-run --auto-servernum CloudCompare -SILENT -O ${inputLazPath} -C_EXPORT_FMT PLY ${decimationStrategy} -SAVE_CLOUDS FILE ${outputPlyPath}`
+        // Uncompress Laz file
+        const tempPlyPath = inputLazPath.replace('.laz', '_temp.ply');
+        const pdalCommand = `pdal translate ${inputLazPath} ${tempPlyPath}`;
+
+        const ccCommand = `xvfb-run --auto-servernum CloudCompare -SILENT -O ${tempPlyPath} -C_EXPORT_FMT PLY ${decimationStrategy} -SAVE_CLOUDS FILE ${outputPlyPath}`;
+        const cleanupCommand = `rm ${tempPlyPath}`;
+        const command = `${pdalCommand} && ${ccCommand} && ${cleanupCommand}`;
+
         console.log(`Executing Compression for ${imageCount}: ${decimationStrategy}`)
 
         exec(command, (error, stdout, stderr) => {
             if(error) {
-                console.error(`CloudCompare Crash: ${stderr}`);
+                console.error(`CloudCompare STDERR Crash: ${stderr}`);
+                console.error(`CloudCompare STDOUT Crash: ${stdout}`);
                 return reject(error);
             }
             console.log(`Optimization successful! Saved to ${outputPlyPath}`);
