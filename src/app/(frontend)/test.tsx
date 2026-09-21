@@ -135,10 +135,10 @@ export default function PointCloudUploader() {
                 if (!response.ok) throw new Error('Failed to fetch status');
 
                 const data = await response.json();
-                if (statusCode !>= 40) {
+                setProgress(data.progress || 0);
+                if (statusCode < 40) {
                     setStatusCode(data.status.code);
                 }
-                setProgress(data.progress || 0);
 
                 if (data.status.code === 20) {
                     setStatus(`Processing: ${data.progress.toFixed(2)}% complete...`);
