@@ -131,14 +131,13 @@ export default function PointCloudUploader() {
 
         const intervalId = setInterval(async () => {
             try {
+                if (statusCode === null || statusCode === 40) return;
                 const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/info`);
                 if (!response.ok) throw new Error('Failed to fetch status');
 
                 const data = await response.json();
                 setProgress(data.progress || 0);
-                if (statusCode < 40) {
-                    setStatusCode(data.status.code);
-                }
+                setStatusCode(data.status.code);
 
                 if (data.status.code === 20) {
                     setStatus(`Processing: ${data.progress.toFixed(2)}% complete...`);
@@ -195,6 +194,7 @@ export default function PointCloudUploader() {
                 </button>
                 <div className={`mt-8 ${showCLP ? "hidden" : ""}`}>
                     <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
+                    <p>{compressedModelUrl}</p>
                     <PointCloudViewer assetUrl={compressedModelUrl} />
                 </div>
                 </>
