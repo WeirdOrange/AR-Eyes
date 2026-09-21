@@ -126,6 +126,7 @@ export default function PointCloudUploader() {
             setTimeout(() => {
                 triggerCompression();
             }, 2000);
+            // triggerCompression();
         }
 
         const intervalId = setInterval(async () => {
@@ -134,7 +135,9 @@ export default function PointCloudUploader() {
                 if (!response.ok) throw new Error('Failed to fetch status');
 
                 const data = await response.json();
-                setStatusCode(data.status.code);
+                if (statusCode !>= 40) {
+                    setStatusCode(data.status.code);
+                }
                 setProgress(data.progress || 0);
 
                 if (data.status.code === 20) {
