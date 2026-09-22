@@ -132,7 +132,7 @@ export default function PointCloudUploader() {
 
         const intervalId = setInterval(async () => {
             try {
-                if (statusCode === null || statusCode === 40) return;
+                if (statusCode === null || statusCode >= 40) return;
                 const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/info`);
                 if (!response.ok) throw new Error('Failed to fetch status');
 
@@ -145,6 +145,7 @@ export default function PointCloudUploader() {
                 } else if (data.status.code === 30) {
                     setStatus(`Task Failed: ${data.status.errorMessage || 'Unknown error'}`);
                 }
+                console.log("hehe im loading new status code")
             } catch (error) {
                 console.error("Polling error: ", error);
             }
