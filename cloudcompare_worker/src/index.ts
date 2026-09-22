@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
-import { optimizePointCloud } from './CloudCompareWorker';
+import { optimizePointCloud, rotateMesh } from './CloudCompareWorker';
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '4000', 10);
@@ -29,15 +29,19 @@ app.post('/compress', async (req: Request, res: Response) => {
         return res.status(404).json({ error: `Source file not found at ${inputLaz}` });
     }
 
+    const inputObj = `${taskFolder}/odm_texturing/odm_textured_model_geo.obj`;
+    const outputObj = `${taskFolder}/odm_texturing/model_rotated.obj`;
+
     try {
         console.log(`Starting compression for task: ${taskId} (${imageCount} images)`);
         await optimizePointCloud(inputLaz, outputPly, imageCount);
+        await rotateMesh(inputObj, outputObj);
 
         return res.json({
             success: true,
             taskId,
             relativeDownloadUrl: `/files/${taskId}/odm_georeferencing/model_compressed.ply`,
-            modelDownloadUrl: `/files/${taskId}/odm_meshing/odm_mesh.ply`
+            modelDownloadUrl: `/files/${taskId}/odm_texturing/model_rotated.obj`
         });
     } catch (error: any) {
         console.error('Compression failed: ', error);
