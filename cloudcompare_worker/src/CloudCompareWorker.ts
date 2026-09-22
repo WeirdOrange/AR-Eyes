@@ -8,9 +8,19 @@ export async function optimizePointCloud(inputLazPath: string, outputPlyPath: st
         const tempPlyPath = inputLazPath.replace('.laz', '_temp.ply');
         const pdalCommand = `pdal translate ${inputLazPath} ${tempPlyPath}`;
 
+        exec(pdalCommand, (error, stdout, stderr) => {
+            if(error) {
+                console.error(`CloudCompare STDERR Crash: ${stderr}`);
+                console.error(`CloudCompare STDOUT Crash: ${stdout}`);
+                return reject(error);
+            }
+            console.log(`Translate successful! Starting Compression...`);
+            resolve(outputPlyPath);
+        })
+
         const ccCommand = `xvfb-run --auto-servernum CloudCompare -SILENT -O ${tempPlyPath} -C_EXPORT_FMT PLY ${decimationStrategy} -SAVE_CLOUDS FILE ${outputPlyPath}`;
         const cleanupCommand = `rm ${tempPlyPath}`;
-        const command = `${pdalCommand} && ${ccCommand} && ${cleanupCommand}`;
+        const command = `${ccCommand} && ${cleanupCommand}`;
 
         console.log(`Executing Compression for ${imageCount}: ${decimationStrategy}`)
 

@@ -85,6 +85,7 @@ export default function PointCloudUploader() {
     }
 
     useEffect(() => {
+        console.log("Status Code: ", statusCode);
         if (!taskId || statusCode === 30) return;
         if (statusCode === 40 && taskId && files) {
             setStatusCode(45);
