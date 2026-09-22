@@ -9,23 +9,20 @@ export default function PointCloudViewer({ assetUrl }: { assetUrl: string }) {
   useEffect(() => {
     if (!canvasRef.current || !assetUrl) return;
 
-    // 1. Initialize Engine and Scene
     const engine = new Engine(canvasRef.current, true);
     const scene = new Scene(engine);
     scene.clearColor = new Color4(0.1, 0.1, 0.1, 1); // Dark grey background
 
-    // 2. Setup Camera
+    // Camera
     const camera = new ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 50, Vector3.Zero(), scene);
     camera.attachControl(canvasRef.current, true);
     camera.wheelPrecision = 50; // Slower zoom for large models
 
-    // 4. Fetch and Render the PLY file
-    // SceneLoader takes (rootUrl, fileName, scene). Passing the full URL as root and "" as filename works perfectly.
+    // Loading Mesh URL
     ImportMeshAsync( assetUrl, scene)
       .then((result) => {
         const pointCloudMesh = result.meshes[0];
         
-        // Re-center the camera on the newly loaded point cloud
         camera.setTarget(pointCloudMesh);
         
         // Optional: Increase point size if the cloud looks too sparse
@@ -38,7 +35,6 @@ export default function PointCloudViewer({ assetUrl }: { assetUrl: string }) {
       scene.render();
     });
 
-    // 6. Cleanup on unmount
     return () => {
       engine.dispose();
     };

@@ -11,6 +11,7 @@ export default function PointCloudUploader() {
 
     const [showCLP, setShowCLP] = useState<boolean>(false);
     const [compressedModelUrl, setCompressedModelUrl] = useState<string | null>(null);
+    const [completeModelUrl, setCompleteModelUrl] = useState<string | null>(null);
 
     const handleUpload = async () => {
         if (!files || files.length === 0) return;
@@ -23,10 +24,16 @@ export default function PointCloudUploader() {
 
             // Cloud Point Generation Options
             const odmOptions = [
-                { "skip-3dmodel": true },
+                { "auto-boundary": true},
+                { "depthmap-resolution": 2016},
+                { "mesh-octree-depth": 12},
+                { "orthophoto-resolution": 0.05},
+                { "pc-filter": 5},
+                { "pc-geometric": true},
+                { "use-3dmesh": true},
                 { "skip-orthophoto": true },
                 { "pc-quality": "medium" },  //Adjust for speed vs density
-                { "feature-quality": "medium" },
+                { "feature-quality": "ultra" },
                 { "max-concurrency": 2 }
             ];
             formData.append('options', JSON.stringify(odmOptions));
@@ -111,8 +118,10 @@ export default function PointCloudUploader() {
                     const data = await response.json();
                     console.log("CC data: ",data)
                     const plyUrl = `${import.meta.env.VITE_CLOUDCOMPARE_URL}${data.relativeDownloadUrl}`;
+                    const modelUrl = `${import.meta.env.VITE_CLOUDCOMPARE_URL}${data.modelDownloadUrl}`;
 
                     setCompressedModelUrl(plyUrl);
+                    setCompleteModelUrl(modelUrl);
                     setStatusCode(50);
                     setStatus('Optimization Complete! 3D Model is Ready to View.');
 
@@ -145,7 +154,6 @@ export default function PointCloudUploader() {
                 } else if (data.status.code === 30) {
                     setStatus(`Task Failed: ${data.status.errorMessage || 'Unknown error'}`);
                 }
-                console.log("hehe im loading new status code")
             } catch (error) {
                 console.error("Polling error: ", error);
             }
@@ -191,14 +199,23 @@ export default function PointCloudUploader() {
                 >
                     Download Point Cloud Results (ZIP)
                 </a>
-                <button className="w-48 h-24" onClick={() => setShowCLP(true)}>
-                    Show 3D 
+                <button className="w-48 h-24 text-text border border-amber-500" onClick={() => setShowCLP(true)}>
+                    Process 3D Reconstruction
                 </button>
-                <div className={`mt-8 ${showCLP ? "hidden" : ""}`}>
-                    <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
-                    <p>{compressedModelUrl}</p>
-                    <PointCloudViewer assetUrl={compressedModelUrl} />
-                </div>
+
+                {showCLP ? (
+                    <div className={`mt-8`}>
+                        <h3 className="text-xl font-bold mb-4 text-gray-800">Point Cloud Preview</h3>
+                        <p>{compressedModelUrl}</p>
+                        <PointCloudViewer assetUrl={compressedModelUrl} />
+                    </div>
+                ) : (
+                    <div className={`mt-8`}>
+                        <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
+                        <p>{compressedModelUrl}</p>
+                        <PointCloudViewer assetUrl={compressedModelUrl} />
+                    </div>
+                )}
                 </>
             )}
             

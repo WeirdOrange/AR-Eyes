@@ -36,7 +36,8 @@ app.post('/compress', async (req: Request, res: Response) => {
         return res.json({
             success: true,
             taskId,
-            relativeDownloadUrl: `/files/${taskId}/odm_georeferencing/model_compressed.ply`
+            relativeDownloadUrl: `/files/${taskId}/odm_georeferencing/model_compressed.ply`,
+            modelDownloadUrl: `/files/${taskId}/odm_meshing/odm_mesh.ply`
         });
     } catch (error: any) {
         console.error('Compression failed: ', error);
