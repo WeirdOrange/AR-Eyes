@@ -213,7 +213,7 @@ export default function PointCloudUploader() {
                     <div className={`mt-8`}>
                         <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
                         <p>{compressedModelUrl}</p>
-                        <PointCloudViewer assetUrl={compressedModelUrl} />
+                        <PointCloudViewer assetUrl={completeModelUrl} />
                     </div>
                 )}
                 </>
