@@ -29,8 +29,8 @@ app.post('/compress', async (req: Request, res: Response) => {
         return res.status(404).json({ error: `Source file not found at ${inputLaz}` });
     }
 
-    const inputObj = `${taskFolder}/odm_texturing/odm_textured_model_geo.obj`;
-    const outputObj = `${taskFolder}/odm_texturing/model_rotated.obj`;
+    const inputObj = path.join(taskFolder, 'odm_texturing', 'odm_textured_model_geo.obj');
+    const outputObj = path.join(taskFolder, 'odm_texturing', 'model_rotated.obj');
 
     try {
         console.log(`Starting compression for task: ${taskId} (${imageCount} images)`);
@@ -40,7 +40,7 @@ app.post('/compress', async (req: Request, res: Response) => {
         return res.json({
             success: true,
             taskId,
-            relativeDownloadUrl: `/files/${taskId}/odm_georeferencing/model_compressed.ply`,
+            relativeDownloadUrl: `/files/${taskId}/odm_georeferencing/model_compressed.obj`,
             modelDownloadUrl: `/files/${taskId}/odm_texturing/model_rotated.obj`
         });
     } catch (error: any) {

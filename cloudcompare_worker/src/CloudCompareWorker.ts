@@ -10,7 +10,7 @@ export async function optimizePointCloud(inputLazPath: string, outputPlyPath: st
         const pdalCommand = `pdal translate ${inputLazPath} ${tempPlyPath}`;
 
         const matrixPath = inputLazPath.replace('.laz', '_matrix.txt');
-        const matrixData = "1 0 0 0\n0 0 -1 0\n0 1 0 0\n0 0 0 1";
+        const matrixData = "1 0 0 0\n0 0 1 0\n0 -1 0 0\n0 0 0 1";
         fs.writeFileSync(matrixPath, matrixData);
 
         // exec(pdalCommand, (error, stdout, stderr) => {
