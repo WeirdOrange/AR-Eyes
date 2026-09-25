@@ -40,7 +40,7 @@ app.post('/compress', async (req: Request, res: Response) => {
         return res.json({
             success: true,
             taskId,
-            relativeDownloadUrl: `/files/${taskId}/odm_georeferencing/model_compressed.obj`,
+            relativeDownloadUrl: `/files/${taskId}/odm_georeferencing/model_compressed.ply`,
             modelDownloadUrl: `/files/${taskId}/odm_texturing/model_rotated.obj`
         });
     } catch (error: any) {
