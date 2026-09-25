@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import PointCloudViewer from "./testPointCloudViewer";
+import "@babylonjs/loaders";
 
 export default function PointCloudUploader() {
     const [files, setFiles] = useState<FileList | null>(null);
@@ -24,17 +25,17 @@ export default function PointCloudUploader() {
 
             // Cloud Point Generation Options
             const odmOptions = [
-                { "auto-boundary": true},
-                { "depthmap-resolution": 2016},
-                { "mesh-octree-depth": 12},
-                { "orthophoto-resolution": 0.05},
-                { "pc-filter": 5},
-                { "pc-geometric": true},
-                { "use-3dmesh": true},
-                { "skip-orthophoto": true },
-                { "pc-quality": "medium" },  //Adjust for speed vs density
-                { "feature-quality": "ultra" },
-                { "max-concurrency": 2 }
+                { name: "auto-boundary", value: true},
+                { name: "depthmap-resolution", value: 2016},
+                { name: "mesh-octree-depth", value: 12},
+                { name: "orthophoto-resolution", value: 0.05},
+                { name: "pc-filter", value: 5},
+                { name: "pc-geometric", value: true},
+                { name: "skip-orthophoto", value: true},
+                { name: "pc-quality", value: "medium"},
+                { name: "feature-quality", value: "ultra"},
+                { name: "use-3dmesh", value: true},
+                { name: "max-concurrency", value: 2}
             ];
             formData.append('options', JSON.stringify(odmOptions));
 
@@ -199,7 +200,7 @@ export default function PointCloudUploader() {
                 >
                     Download Point Cloud Results (ZIP)
                 </a>
-                <button className="w-48 h-24 text-text border border-amber-500" onClick={() => setShowCLP(true)}>
+                <button className="w-48 h-24 text-text border border-amber-500" onClick={() => setShowCLP(!showCLP)}>
                     Process 3D Reconstruction
                 </button>
 

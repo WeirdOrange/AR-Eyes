@@ -29,13 +29,20 @@ app.post('/compress', async (req: Request, res: Response) => {
         return res.status(404).json({ error: `Source file not found at ${inputLaz}` });
     }
 
-    const inputObj = path.join(taskFolder, 'odm_texturing', 'odm_textured_model_geo.obj');
-    const outputObj = path.join(taskFolder, 'odm_texturing', 'model_rotated.obj');
+    const taskFolder2 = path.join('/var/www/data', taskId);
+    let inputObj = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model_geo.obj');
+    if (!fs.existsSync(inputObj)) {
+        inputObj = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model.obj');
+    }
+
+    const outputObj = path.join(taskFolder2, 'odm_texturing', 'model_rotated.obj');
 
     try {
         console.log(`Starting compression for task: ${taskId} (${imageCount} images)`);
         await optimizePointCloud(inputLaz, outputPly, imageCount);
-        await rotateMesh(inputObj, outputObj);
+        if (fs.existsSync(inputObj)) {
+            await rotateMesh(inputObj, outputObj);
+        }
 
         return res.json({
             success: true,
