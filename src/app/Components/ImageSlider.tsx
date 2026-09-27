@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export default function ImageSlider( { imageUrl }: { imageUrl: string }) {
   const containerRef = useRef(null);
@@ -51,7 +51,7 @@ export default function ImageSlider( { imageUrl }: { imageUrl: string }) {
       >
         <img
           src={imageUrl}
-          alt="Grayscale"
+          alt=""
           className="absolute inset-0 w-full h-full object-contain filter grayscale pointer-events-none"
         />
 
@@ -61,7 +61,7 @@ export default function ImageSlider( { imageUrl }: { imageUrl: string }) {
         >
           <img
             src={imageUrl}
-            alt="Color"
+            alt=""
             className="absolute w-full h-full object-contain pointer-events-none"
           />
         </div>

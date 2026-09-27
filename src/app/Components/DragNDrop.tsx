@@ -127,7 +127,7 @@ export default function DragNDropBox ({onFilesSelected, maxSizeMB = 5, allowedTy
             )}
 
             {/* File Previews List */}
-            {files.length > 0 && (
+            {/* {files.length > 0 && (
                 <div className="mt-5 space-y-2">
                     <h4 className="text-sm font-semibold text-gray-700">Selected Files:</h4>
                     <div className="max-h-40 overflow-y-auto space-y-2 pr-1">
@@ -141,7 +141,7 @@ export default function DragNDropBox ({onFilesSelected, maxSizeMB = 5, allowedTy
                                     <img
                                     src={URL.createObjectURL(file)}
                                     alt="preview"
-                                    className="w-8 h-8 object-cover rounded bg-gray-200 flex-shrink-0"
+                                    className="w-8 h-8 object-cover rounded bg-gray-200 shrink-0"
                                     />
                                 ) : (
                                     <div className="w-8 h-8 rounded bg-gray-200 text-gray-500 font-bold flex items-center justify-center text-xxs uppercase flex-shrink-0">
@@ -149,7 +149,7 @@ export default function DragNDropBox ({onFilesSelected, maxSizeMB = 5, allowedTy
                                     </div>
                                 )}
                                 <span className="truncate font-medium text-gray-700">{file.name}</span>
-                                <span className="text-xs text-gray-400 flex-shrink-0">
+                                <span className="text-xs text-gray-400 shrink-0">
                                     ({(file.size / 1024).toFixed(1)} KB)
                                 </span>
                             </div>
@@ -174,7 +174,7 @@ export default function DragNDropBox ({onFilesSelected, maxSizeMB = 5, allowedTy
                         ))}
                     </div>
                 </div>
-            )}
+            )} */}
         </div>
     )
 }

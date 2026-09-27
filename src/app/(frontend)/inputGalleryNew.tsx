@@ -14,19 +14,20 @@ import TabSelect from "../Components/SelectorTabs.tsx";
 import StaggeredDropDown from "../Components/Dropdown.tsx";
 import ImageSlider from "../Components/ImageSlider.tsx";
 import { Rnd } from "react-rnd";
+import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 
 //TEMPORARY DATA
-const context = import.meta.glob('../assets/*.{png,jpg,jpeg,svg}',{eager:true})
-const imageDataset = Object.entries(context).map(([path,module], index) => {
-    const idNo = index + 1;
-    return{
-        id: idNo.toString(),
-        name: path.split('/').pop(),
-        url: module.default,
-        edits: { normalize: false, clahe: false, sharpenAmount: 0 }
+// const context = import.meta.glob('../assets/*.{png,jpg,jpeg,svg}',{eager:true})
+// const imageDataset = Object.entries(context).map(([path,module], index) => {
+//     const idNo = index + 1;
+//     return{
+//         id: idNo.toString(),
+//         name: path.split('/').pop(),
+//         url: module.default,
+//         edits: { normalize: false, clahe: false, sharpenAmount: 0 }
         
-    }
-})
+//     }
+// })
 
 const tabs = [
     {
@@ -80,24 +81,40 @@ export default function InputGallery() {
         }
     }
     
-    const [active, setActive] = useState<string>("gallery");
-    const focusWindow = (windowName:string) => {
-        setActive(windowName);
+    const [isEditOpen, setIsEditOpen] = useState(true);
+    const toggleEditDrawer = () => {
+        setIsEditOpen(!isEditOpen);
     };
+    
+    // const [active, setActive] = useState<string>("gallery");
+    // const focusWindow = (windowName:string) => {
+    //     setActive(windowName);
+    // };
 
     const imageSliderRef = useRef<Rnd | null>(null);
     const [rndHeight, setRndHeight] = useState<number>(0);
     const [elementHeight, setEleHeight] = useState<number>(window.innerHeight*0.6);
 
-    const getZIndex = (windowName:string) => (active === windowName ? 50 : 0);
+    // const getZIndex = (windowName:string) => (active === windowName ? 50 : 0);
     const [startY, setStartY] = useState<number>(0);
     
     // Temp Data Handling
-    const [childData, setChildData] = useState('');
-    const handleFromChild = (data) => {
+    const [childData, setChildData] = useState('No Image Found');
+    // const handleFromChild = (data) => {
+    //     const index = parseInt(data) - 1;
+    //     setChildData(imageDataset[index]?.url);
+    //     console.log(childData);
+    // }
+    
+    const [imageFiles, setImageFiles] = useState<File[]>([]);
+    const handleImagefromGallery = (data) => {
         setChildData(data);
         console.log(childData);
     }
+    const handleSaveUploadedImages = (files:File[]) => {
+        setImageFiles(files)
+    }
+
     const [fileData, setFileData] = useState<number>(0);
     const handleFromFile = (data) => {
         setFileData(parseInt(data));
@@ -112,6 +129,10 @@ export default function InputGallery() {
         setActiveDropdown("");
     }
 
+    const handleStartReconstruction = () =>{
+        
+    }
+
     useEffect(() => {
         const setInitialPosition = () => {
             const screenHeight = window.innerHeight;
@@ -121,6 +142,7 @@ export default function InputGallery() {
             setEleHeight(screenHeight * 1.01 - rndHeight)
         };
         setInitialPosition();
+        console.log(imageFiles)
         
     }, [rndHeight]);
     
@@ -128,14 +150,22 @@ export default function InputGallery() {
         <div className="relative bg-steel-gray w-full h-screen items-center justify-center overflow-hidden">
             <ShortNavBar />
             
+            <div className={`absolute top-[2.5%] z-50 ${isEditOpen ? 'left-[2%]' : 'left-[5%]'}`}>
+                <button type="button" className="font-dm text-xs flex text-normal-gray">
+                    <ArrowLeftIcon className="w-4 mr-2" />
+                    Return
+                </button>
+            </div>
+
             <div className="Main-Image-Viewer pt-8">
-                <ImageSlider imageUrl={imageDataset[childData-1]?.url}/>
+                <ImageSlider imageUrl={childData}/>
             </div>
 
             <div className="Editing"
-                style={{zIndex: getZIndex("edits")}}
-                onMouseDown={() => focusWindow("edits")}>
-                <ImageEditing initialImages={imageDataset} elementHeight={elementHeight}/>
+                // style={{zIndex: getZIndex("edits")}}
+                // onMouseDown={() => focusWindow("edits")}
+                >
+                <ImageEditing elementHeight={elementHeight} isEditOpen={isEditOpen} toggleEditDrawer={toggleEditDrawer}/>
             </div>
 
             {startY !== 0 && (
@@ -145,19 +175,20 @@ export default function InputGallery() {
                     bounds="parent"
                     dragHandleClassName="window-drag-handle"
                     className="relative flex-col overflow-hidden border border-neutral-300"
-                    onMouseDown={() => focusWindow("gallery")}
+                    // onMouseDown={() => focusWindow("gallery")}
                     onResizeStop={(e, direction, ref, delta, position) => {
                         setRndHeight(ref.offsetHeight);
                     }}
-                    style={{ zIndex: getZIndex("gallery"), }}
+                    // style={{ zIndex: getZIndex("gallery"), }}
                 >
-                    <ImportedGallery initialImages={imageDataset} onDataSubmit={handleFromChild}/>
+                    <ImportedGallery onDataSubmit={handleSaveUploadedImages} onImageSelected={handleImagefromGallery}/>
                 </Rnd>
             )}
 
             <div className="Properties"
-                onMouseDown={() => focusWindow("properties")}
-                style={{ zIndex: getZIndex("properties") }}>
+                // onMouseDown={() => focusWindow("properties")}
+                // style={{ zIndex: getZIndex("properties") }}
+                >
 
                 <button onClick={togglePropDrawer}
                     className="fixed top-0 bottom-0 -right-20 bg-blue-lavender text-light-white hover:bg-mooder-blue hover:right-0 transition-colors"
@@ -236,7 +267,8 @@ export default function InputGallery() {
                             </div>
 
                             <div className="mt-auto h-[20%]">
-                                <button className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors">
+                                <button className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors"
+                                onClick={() => handleStartReconstruction(imageFiles)}>
                                     Create Model Now
                                 </button>
                             </div>

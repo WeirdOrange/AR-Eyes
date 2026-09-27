@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { CiEdit } from "react-icons/ci";
+import Slider from "../Slider";
+import EditorSlider from "./ImageEditingSlider";
 
 export interface ODMEdits {
   normalize: boolean;
@@ -15,19 +17,15 @@ export interface DatasetImage {
 }
 
 interface imageEditingProps {
-    initialImages: DatasetImage[];
     elementHeight: number;
+    isEditOpen: boolean
+    toggleEditDrawer: () => void;
 }
 
-export default function ImageEditing({initialImages, elementHeight}:imageEditingProps) {
-    // Drawer Functions
-    const [isEditOpen, setIsEditOpen] = useState(true);
-    const toggleEditDrawer = () => {
-        setIsEditOpen(!isEditOpen);
-    };
+export default function ImageEditing({elementHeight, isEditOpen, toggleEditDrawer}:imageEditingProps) {
 
     // Edits Functions
-    const [images, setImages] = useState<DatasetImage[]>(initialImages)
+    const [images, setImages] = useState<File[]>()
     const [selectedIds, setSelectedIds] = useState(new Set());
 
     const toggleSelection = (id:string) => {
@@ -55,6 +53,12 @@ export default function ImageEditing({initialImages, elementHeight}:imageEditing
         // await fetch('api/')
     };
 
+    // Slider stuffs (total 13 values)
+    const [value, setElementValue] = useState(0);
+    const setValue = (newValue:number) => {
+        setElementValue(newValue);
+    }
+
     return (
         <>
         <button onClick={toggleEditDrawer}
@@ -78,259 +82,45 @@ export default function ImageEditing({initialImages, elementHeight}:imageEditing
             </button>
 
             <div className="w-[90%] h-full pt-4 pl-6 pb-4 flex flex-col space-y-4">
-                <div className="overflow-y-auto no-scrollbar">
-                    <h2 className="text-sm font-bold text-light-white">Image Editor</h2>
+                <div className="overflow-y-auto no-scrollbar mt-[9%]">
+                    <div className="flex justify-between">
+                        <h2 className="text-sm font-bold font-dm text-light-white text-left">Image Editor</h2>
+                        <button className="text-light-gray bg-text text-xs font-barlow w-[40%] text-center rounded-md hover:bg-dark-gray hover:text-light-white">Reset to default</button>
+                    </div>
                 
                     <div className="flex flex-col gap-4 mt-4">
-                        <div>
-                            {/* <div className="histogram-block w-full h-24 bg-dark-gray">
-                                Histogram
-                            </div> */}
-                            <button className="text-light-white text-sm font-barlow w-full text-right pr-2 hover:bg-blue-periwinkle hover:text-light-white">Reset to default</button>
+
+                        <div className="flex gap-2 space-x-2">
+                            <button type="button" className="bg-blue-periwinkle text-xs w-full py-2 rounded-xl text-dark-black">
+                                CLACHE (Local Contrast)
+                            </button>
+                            <button type="button" className="bg-blue-periwinkle text-xs w-full py-2 rounded-xl text-dark-black">
+                                Normalize Exposure Histogram
+                            </button>
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                            <label className="flex items-center justify-between gap-3 cursor-pointer">
-                                <span className="text-xs font-medium font-barlow text-left text-light-white">CLAHE (Local Contrast)</span>
-                                <input 
-                                type="checkbox" 
-                                className="w-4 h-4 accent-blue-500"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('clahe', e.target.checked)}
-                                />
-                            </label>
-
-                            <label className="flex items-center justify-between gap-3 cursor-pointer">
-                                <span className="text-xs font-medium font-barlow text-left text-light-white">Normalize Exposure Histogram</span>
-                                <input 
-                                type="checkbox" 
-                                className="w-4 h-4 accent-blue-500"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('normalize', e.target.checked)}
-                                />
-                            </label>
+                        <div className="flex flex-col gap-2 mt-2 pb-12 border-b-2 border-text">
+                            <EditorSlider title={"White Balance"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Temperature"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Tint"} value={value} setValue={setValue} />
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                White Balance:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Temperature:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Tint:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
+                        <div className="flex flex-col gap-2 pb-12 border-b-2 border-text">
+                            <EditorSlider title={"Exposure"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Contrast"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Highlights"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Shadows"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Whites"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Blacks"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Noise"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Sharpen"} value={value} setValue={setValue} />
                         </div>
 
-                        <div className="flex flex-col gap-2">
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Exposure:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Contrast:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Highlights:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Shadows:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Whites:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Blacks:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Noise:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Sharpen:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
+                        <div className="flex flex-col gap-2 pb-12 border-b-2 border-text">
+                            <EditorSlider title={"Clarity"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Vibrance"} value={value} setValue={setValue} />
+                            <EditorSlider title={"Saturation"} value={value} setValue={setValue} />
                         </div>
-
-                        <div className="flex flex-col gap-2">
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Clarity:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Vibrance:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                            
-                            <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
-                                Saturation:
-                                </label>
-                                <input 
-                                type="range" 
-                                min="0" max="5" step="0.5"
-                                disabled={selectedIds.size === 0}
-                                onChange={(e) => applyBatchEdit('sharpenAmount', Number(e.target.value))}
-                                className="w-full accent-blue-500 "
-                                />
-                            </div>
-                        </div>
-                    </div>
-                    
-                    {/* Image List */}
-                    <div className="flex-col mt-8 overflow-y-auto gap-2">
-                        {images.map(img => (
-                        <div 
-                            key={img.id}
-                            onClick={() => toggleSelection(img.id)}
-                            className={`
-                            cursor-pointer rounded transition-all relative w-full text-light-white font-barlow font-xs text-left
-                            ${selectedIds.has(img.id) ? ' border-2 border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.5)]' : ''}
-                            `}
-                        >
-                            {img.name}
-                            {/* CSS Filter Approximation for Preview */}
-                            {/* <img 
-                            src={img.url} 
-                            alt="Dataset frame"
-                            className="w-full h-40 object-cover"
-                            style={{
-                                filter: `
-                                ${img.edits.normalize ? 'contrast(120%)' : ''} 
-                                ${img.edits.clahe ? 'saturate(110%) contrast(110%)' : ''}
-                                `.trim()
-                            }}
-                            /> */}
-                            {img.edits.sharpenAmount > 0 && (
-                            <div className="absolute bottom-2 right-2 bg-black/70 text-xs px-2 py-1 rounded">
-                                Sharpened
-                            </div>
-                            )}
-                        </div>
-                        ))}
                     </div>
                 </div>
 

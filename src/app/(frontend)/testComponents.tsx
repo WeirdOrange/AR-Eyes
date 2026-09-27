@@ -1,5 +1,6 @@
 import { useState } from "react";
 import DragNDropBox from "../Components/DragNDrop";
+import Slider from "../Components/Slider";
 
 export default function TestComponent () {
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -39,6 +40,9 @@ export default function TestComponent () {
             >
                 Submit Files
             </button>
+            <div className="w-200 h-200">
+                <Slider />
+            </div>
         </div>
     )
 }

@@ -63,7 +63,6 @@
 }
 
 @layer utilities {
-
   /* Firefox */
   .scrollbar-minimal {
     scrollbar-width: thin;
