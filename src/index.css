@@ -36,6 +36,7 @@
   --color-moody-blue-partial-transparent-bg: #3F256866;
   --color-container-partial-transparent-bg: rgba(237, 235, 255, 0.85);
   --color-container-transparent-bg: rgba(87, 91, 153, 0.25);
+  --color-moody-blue-semi-transparent: #6365B344;
   --color-camera-bg: #000807BF;
 
   --color-accent: #EEEFFF;
@@ -59,6 +60,34 @@
 
 @utility no-scrollbar {
   @apply [scrollbar-width:none] [&::-webkit-scrollbar]:hidden;
+}
+
+@layer utilities {
+
+  /* Firefox */
+  .scrollbar-minimal {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  /* Browser WebKit (Chrome, Safari, Edge) */
+  .scrollbar-minimal::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-minimal::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-minimal::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 20px;
+  }
+
+  .scrollbar-minimal::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
+  }
 }
 
 /* @theme light {

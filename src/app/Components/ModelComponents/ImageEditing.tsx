@@ -8,15 +8,20 @@ export interface ODMEdits {
 }
 
 export interface DatasetImage {
-  id: string;
-  name?: string;
-  url: string;
-  edits: ODMEdits;
+    id: string;
+    name?: string;
+    url: string;
+    edits: ODMEdits;
 }
 
-export default function ImageEditing({initialImages}:{initialImages:DatasetImage[]}) {
+interface imageEditingProps {
+    initialImages: DatasetImage[];
+    elementHeight: number;
+}
+
+export default function ImageEditing({initialImages, elementHeight}:imageEditingProps) {
     // Drawer Functions
-    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [isEditOpen, setIsEditOpen] = useState(true);
     const toggleEditDrawer = () => {
         setIsEditOpen(!isEditOpen);
     };
@@ -54,6 +59,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
         <>
         <button onClick={toggleEditDrawer}
             className="fixed top-0 bottom-0 -left-23 bg-blue-lavender text-light-white hover:bg-mooder-blue hover:left-0 transition-colors"
+            style={{height: elementHeight}}
         >
             <div className="flex items-center pl-2 pr-1">
                 Edit Images   
@@ -61,31 +67,31 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
             </div>
         </button>
 
-        <div className={`fixed top-0 left-0 w-[20vw] h-full bg-titan-white transition-transform transform"
-        ${isEditOpen ? 
-             "translate-x-0" :  "-translate-x-full"}`}
+        <div className={`fixed top-0 left-0 w-[23vw] bg-trendy-blue transition-transform transform"
+            ${isEditOpen ? "translate-x-0" :  "translate-x-[-110%]"}`}
+            style={{height: elementHeight}}
             >
             <button onClick={toggleEditDrawer}
-                className="fixed left-[20vw] h-full bg-titan-white text-mooder-blue border-r-2 hover:bg-blue-periwinkle transition-colors"
+                className="fixed left-[23vw] h-full bg-mooder-blue hover:bg-anastasia transition-colors"
             >
-                <CiEdit className="w-8 h-8 -scale-x-100"/>
+                <CiEdit className="w-8 h-8 -scale-x-100 text-titan-white"/>
             </button>
 
             <div className="w-[90%] h-full pt-4 pl-6 pb-4 flex flex-col space-y-4">
-                <div className="overflow-auto no-scrollbar">
-                    <h2 className="text-sm font-bold text-dark-purple">Image Preprocessing</h2>
+                <div className="overflow-y-auto no-scrollbar">
+                    <h2 className="text-sm font-bold text-light-white">Image Editor</h2>
                 
                     <div className="flex flex-col gap-4 mt-4">
                         <div>
-                            <div className="histogram-block w-full h-24 bg-dark-gray">
+                            {/* <div className="histogram-block w-full h-24 bg-dark-gray">
                                 Histogram
-                            </div>
-                            <button className="text-text text-sm font-barlow w-full text-right pr-2 hover:bg-blue-periwinkle hover:text-light-white">Reset to default</button>
+                            </div> */}
+                            <button className="text-light-white text-sm font-barlow w-full text-right pr-2 hover:bg-blue-periwinkle hover:text-light-white">Reset to default</button>
                         </div>
 
                         <div className="flex flex-col gap-2">
                             <label className="flex items-center justify-between gap-3 cursor-pointer">
-                                <span className="text-xs font-medium font-barlow text-left text-text">CLAHE (Local Contrast)</span>
+                                <span className="text-xs font-medium font-barlow text-left text-light-white">CLAHE (Local Contrast)</span>
                                 <input 
                                 type="checkbox" 
                                 className="w-4 h-4 accent-blue-500"
@@ -95,7 +101,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </label>
 
                             <label className="flex items-center justify-between gap-3 cursor-pointer">
-                                <span className="text-xs font-medium font-barlow text-left text-text">Normalize Exposure Histogram</span>
+                                <span className="text-xs font-medium font-barlow text-left text-light-white">Normalize Exposure Histogram</span>
                                 <input 
                                 type="checkbox" 
                                 className="w-4 h-4 accent-blue-500"
@@ -107,7 +113,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
 
                         <div className="flex flex-col gap-2">
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 White Balance:
                                 </label>
                                 <input 
@@ -120,7 +126,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Temperature:
                                 </label>
                                 <input 
@@ -133,7 +139,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Tint:
                                 </label>
                                 <input 
@@ -148,7 +154,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
 
                         <div className="flex flex-col gap-2">
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Exposure:
                                 </label>
                                 <input 
@@ -161,7 +167,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Contrast:
                                 </label>
                                 <input 
@@ -174,7 +180,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Highlights:
                                 </label>
                                 <input 
@@ -187,7 +193,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Shadows:
                                 </label>
                                 <input 
@@ -200,7 +206,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Whites:
                                 </label>
                                 <input 
@@ -213,7 +219,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Blacks:
                                 </label>
                                 <input 
@@ -226,7 +232,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Noise:
                                 </label>
                                 <input 
@@ -239,7 +245,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Sharpen:
                                 </label>
                                 <input 
@@ -254,7 +260,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
 
                         <div className="flex flex-col gap-2">
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Clarity:
                                 </label>
                                 <input 
@@ -267,7 +273,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Vibrance:
                                 </label>
                                 <input 
@@ -280,7 +286,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             </div>
                             
                             <div className="flex gap-2">
-                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-text">
+                                <label className="w-[40%] text-xs font-medium font-barlow text-left text-light-white">
                                 Saturation:
                                 </label>
                                 <input 
@@ -301,7 +307,7 @@ export default function ImageEditing({initialImages}:{initialImages:DatasetImage
                             key={img.id}
                             onClick={() => toggleSelection(img.id)}
                             className={`
-                            cursor-pointer rounded transition-all relative w-full text-text font-barlow font-xs text-left
+                            cursor-pointer rounded transition-all relative w-full text-light-white font-barlow font-xs text-left
                             ${selectedIds.has(img.id) ? ' border-2 border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.5)]' : ''}
                             `}
                         >

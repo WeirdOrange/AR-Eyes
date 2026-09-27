@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 
-export default function ImageSlider({ imageUrl }: { imageUrl: string }) {
+export default function ImageSlider( { imageUrl }: { imageUrl: string }) {
   const containerRef = useRef(null);
   const [position, setPosition] = useState(50);
 
@@ -43,11 +43,11 @@ export default function ImageSlider({ imageUrl }: { imageUrl: string }) {
   };
 
   return (
-    <div className="relative w-full min-h-screen flex justify-center items-center">
+    <div className="relative w-full h-full flex justify-center items-center">
       <div
         ref={containerRef}
         onClick={(e) => handleMove(e.clientX)}
-        className="relative w-full max-w-[90vw] h-[90vh] rounded-xl shadow-2xl overflow-hidden select-none"
+        className="relative w-full max-w-lg md:max-w-xl aspect-3/2 md:aspect-7/5 bg-dark-gray rounded-sm shadow-2xl overflow-hidden select-none"
       >
         <img
           src={imageUrl}
@@ -68,17 +68,23 @@ export default function ImageSlider({ imageUrl }: { imageUrl: string }) {
         <div
           onMouseDown={startDrag}
           onTouchStart={startTouch}
-          className="absolute top-0 h-full w-1 bg-white shadow-lg"
+          className="absolute top-0 h-full w-0.5 bg-light-white shadow-lg"
           style={{ left: `${position}%`, transform: "translateX(-50%)" }}
         >
-          <div className="absolute top-1/2 left-1/2 w-10 h-10 bg-blue-900 border-4 border-blue-500 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
+          <div className="absolute top-1/2 left-1/2 w-3 h-10 bg-mooder-blue border-4 border-purple rounded-full -translate-x-1/2 -translate-y-1/2"></div>
         </div>
         <div className="absolute top-4 left-4 bg-black/50 text-white px-3 py-1 rounded-lg text-sm backdrop-blur-sm">
-          Original
+          Compare
         </div>
-        <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-lg text-sm backdrop-blur-sm">
+        <div className="absolute top-4 left-26 bg-black/50 text-white px-3 py-1 rounded-lg text-sm backdrop-blur-sm opacity-60">
+          Raw
+        </div>
+        <div className="absolute top-4 left-40 bg-black/50 text-white px-3 py-1 rounded-lg text-sm backdrop-blur-sm opacity-60">
           Edited
         </div>
+        {/* <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-lg text-sm backdrop-blur-sm opacity-60">
+          Edited
+        </div> */}
       </div>
     </div>
   );
