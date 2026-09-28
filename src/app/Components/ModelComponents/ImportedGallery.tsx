@@ -6,9 +6,10 @@ import CheckBox from "../CheckBox";
 interface gallery {
     onDataSubmit: (file:File[]) => void;
     onImageSelected: (id:string) => void;
+    isAddImageValid: boolean;
 }
 
-export default function ImportedGallery ({onDataSubmit, onImageSelected}: gallery) {    
+export default function ImportedGallery ({onDataSubmit, onImageSelected, isAddImageValid}: gallery) {    
     const [selectedIds, setSelectedIds] = useState(new Set());
 
     // const toggleSelection = (id:string) => {
@@ -38,13 +39,6 @@ export default function ImportedGallery ({onDataSubmit, onImageSelected}: galler
         console.log("Files received in test: ", files);
         setSelectedFiles(files);
         onDataSubmit(selectedFiles);
-    }
-
-    const handleUploadSubmit = () => {
-        if (selectedFiles.length === 0) {
-            alert(`Please select files first`);
-        };
-        alert(`Ready to upload ${selectedFiles.length} files to the server!`);
     }
 
     // const handleRemoveItem = (id: number) => {
@@ -93,7 +87,7 @@ export default function ImportedGallery ({onDataSubmit, onImageSelected}: galler
             <button type="button" className="bg-red-300 px-3 mr-1 h-full rounded-lg" onClick={handleDeleteAll}>Delete All</button>
         </div>
         <div className="flex w-full h-[84%]">
-            <div className="flex flex-col bg-white p-4 w-[70%] h-full overflow-y-scroll scrollbar-minimal">
+            <div className={`flex flex-col bg-white p-4 h-full overflow-y-scroll scrollbar-minimal ${isAddImageValid ? "w-[70%]" : "w-full"}`}>
                 {selectedFiles.map((item, idx) => (
                     <div key={`${item.name}-${idx}`} className={`
                                 w-full h-[18%] cursor-pointer rounded transition-all flex justify-between items-center
@@ -126,38 +120,17 @@ export default function ImportedGallery ({onDataSubmit, onImageSelected}: galler
                         )}
                     </div>
                 ))}
-                {/* {initialImages.map((item, idx) => (
-                    <div key={item.id} className={`
-                                w-full h-[18%] cursor-pointer rounded transition-all flex justify-between items-center
-                                ${selectedIds.has(item.id) ? 'bg-light-blue' : 'bg-light-white'}
-                                `}
-                    onClick={() => toggleSelection(item.id)}
-                    >
-                        <div className="w-8 ml-2">
-                            <CheckBox isSelected={selectedIds.has(item.id)} />
-                        </div>
-                        <img src={item.url} alt={item.name} className="h-full p-1 aspect-square object-contain" />
-                        <div className="pl-4 pr-4 w-full">
-                            <p className="text-left truncate text-xs font-dm text-black">{item.name}</p>
-                            <p className="text-left truncate text-xs font-barlow text-purple-gray">{item.name}</p>
-                        </div>
-
-                        {selectedIds.has(item.id) && (
-                            <div className="pr-2">
-                                <button type="button" className="px-2 py-1 text-xs bg-red-500 text-white" onClick={() => handleRemoveItem(idx)}>Remove</button>
-                            </div>
-                        )}
-                    </div>
-                ))} */}
             </div>
 
+            {isAddImageValid && (
             <div className="w-[30%] bg-light-white pt-[0.5%] pl-1 pr-1 pb-1">
-                <DragNDropBox 
-                    onFilesSelected={handleFilesSelected} 
-                    maxSizeMB={5} 
-                    allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 
-                />
+                    <DragNDropBox 
+                        onFilesSelected={handleFilesSelected} 
+                        maxSizeMB={5} 
+                        allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 
+                    />
             </div>
+            )}
         </div>
         </>
     );

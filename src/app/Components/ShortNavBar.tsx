@@ -4,7 +4,11 @@ import { useState } from 'react';
 export default function ShortNavBar() {
     const [isNavHover, setisNavHover] = useState(false);
     const toggleHover = () => {
-        setisNavHover(!isNavHover);
+        if (isNavHover) {
+            setisNavHover(false);
+        } else {
+            setisNavHover(true);
+        }
     };
 
     return (

@@ -15,19 +15,11 @@ import StaggeredDropDown from "../Components/Dropdown.tsx";
 import ImageSlider from "../Components/ImageSlider.tsx";
 import { Rnd } from "react-rnd";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
-
-//TEMPORARY DATA
-// const context = import.meta.glob('../assets/*.{png,jpg,jpeg,svg}',{eager:true})
-// const imageDataset = Object.entries(context).map(([path,module], index) => {
-//     const idNo = index + 1;
-//     return{
-//         id: idNo.toString(),
-//         name: path.split('/').pop(),
-//         url: module.default,
-//         edits: { normalize: false, clahe: false, sharpenAmount: 0 }
-        
-//     }
-// })
+// import StartModelReconstruction from "../Components/ModelComponents/StartModelReconstruction.tsx";
+// import ProcessingPage, { type ProcessedImage } from "./LoadingReconstruction.tsx";
+import { useNavigate } from "react-router-dom";
+import type { ProcessedImage } from "../Components/ModelComponents/LoadingComponent.tsx";
+import LoadingTerminal from "../Components/ModelComponents/LoadingTerminal.tsx";
 
 const tabs = [
     {
@@ -68,6 +60,181 @@ const options = [
 
 
 export default function InputGallery() {
+    const [childData, setChildData] = useState('No Image Found'); // Transfer to Image Slider
+    const [imageFiles, setImageFiles] = useState<File[]>([]);
+    const handleImagefromGallery = (data) => {
+        setChildData(data);
+        console.log(childData);
+    }
+    const handleSaveUploadedImages = (files:File[]) => {
+        setImageFiles(files)
+    }
+
+    const [fileData, setFileData] = useState<number>(0);
+    const handleFromFile = (data) => {
+        setFileData(parseInt(data));
+        console.log("File: ", tabs[fileData]);
+    }
+
+    // Uploading
+    const [status, setStatus] = useState<string>('Idle');
+    const [taskId, setTaskId] = useState<string | null>(null);
+
+    const [progress, setProgress] = useState<number>(0);
+    const [statusCode, setStatusCode] = useState<number | null>(null);
+
+    const [showCLP, setShowCLP] = useState<boolean>(false);
+    const [compressedModelUrl, setCompressedModelUrl] = useState<string | null>(null);
+    const [completeModelUrl, setCompleteModelUrl] = useState<string | null>(null);
+
+    const handleUpload = async () => {
+        if (!imageFiles || imageFiles.length === 0) return;
+
+        setStatus('Uploading images to NodeODM...');
+        setStatusCode(null);
+
+        try {
+            const formData = new FormData();
+
+            // Cloud Point Generation Options
+            const odmOptions = [
+                { name: "auto-boundary", value: true},
+                { name: "depthmap-resolution", value: 2016},
+                { name: "mesh-octree-depth", value: 12},
+                { name: "orthophoto-resolution", value: 0.05},
+                { name: "pc-filter", value: 5},
+                { name: "pc-geometric", value: true},
+                { name: "skip-orthophoto", value: true},
+                { name: "pc-quality", value: "medium"},
+                { name: "feature-quality", value: "ultra"},
+                { name: "use-3dmesh", value: true},
+                { name: "max-concurrency", value: 2}
+            ];
+            formData.append('options', JSON.stringify(odmOptions));
+
+            const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/init`, {
+                method: 'POST',
+                body: formData,
+            });
+
+            const data = await response.json();
+            console.log("data: ", data);
+            const taskuuid = data.uuid;
+            setTaskId(taskuuid);
+            console.log("TaskID: ", taskuuid)
+
+            if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
+            
+            const fileArray = Array.from(imageFiles);
+            const CHUNK_SIZE = 10;
+            const totalChunks = Math.ceil(fileArray.length / CHUNK_SIZE);
+
+            for (let i = 0; i < fileArray.length; i += CHUNK_SIZE) {
+                const chunkNumber = Math.floor(i / CHUNK_SIZE) + 1;
+                setStatus(`Uploading chunk ${chunkNumber} of ${totalChunks}...`);
+
+                const chunk = fileArray.slice(i, i + CHUNK_SIZE);
+                const uploadFormData = new FormData();
+
+                chunk.forEach(file => {
+                    uploadFormData.append('images', file);
+                })
+
+                const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskuuid}`, {
+                    method: 'POST',
+                    body: uploadFormData,
+                });
+                console.log("Upload response: ", uploadRes.json())
+
+                if (!uploadRes.ok) throw new Error(`Chunk ${chunkNumber} failed: ${uploadRes.statusText}`);
+            }
+            console.log("State TaskID: ", taskId)
+
+            setStatus('Committing task to engine...');
+            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}`, {
+                method: 'POST'
+            });
+            console.log("Upload response: ", commitRes.json())
+            console.log("Saved TaskID: ", taskuuid)
+
+            if (!commitRes.ok) throw new Error(`Commit failed: ${commitRes.statusText}`)
+            setStatus(`Upload Complete! Task queued with UUID: ${taskuuid}`);
+            setStatusCode(10);
+        } catch (error: any) {
+            setStatus(`Error: ${error.message}`);
+        }
+    }
+    
+    useEffect(() => {
+        console.log("Status Code: ", statusCode);
+        if (statusCode === 40 && taskId && imageFiles) {
+            setStatusCode(45);
+
+            const triggerCompression = async () => {
+                try {
+                    setStatus('Optimizing point cloud...');
+
+                    const response = await fetch(`${import.meta.env.VITE_CLOUDCOMPARE_URL}/compress`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            taskId: taskId,
+                            imageCount: imageFiles.length
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData.error || 'Compression failed');
+                    }
+
+                    const data = await response.json();
+                    console.log("CC data: ",data)
+                    const plyUrl = `${import.meta.env.VITE_CLOUDCOMPARE_URL}${data.relativeDownloadUrl}`;
+                    const modelUrl = `${import.meta.env.VITE_CLOUDCOMPARE_URL}${data.modelDownloadUrl}`;
+
+                    setCompressedModelUrl(plyUrl);
+                    setCompleteModelUrl(modelUrl);
+                    setStatusCode(50);
+                    setStatus('Optimization Complete! 3D Model is Ready to View.');
+
+                } catch (error: any) {
+                    console.error("Compression error: ", error);
+                    setStatus(`Compression Error: ${error.message}`);
+                    setStatusCode(30);
+                }
+            }
+
+            // Hold until NodeODM releases RAM
+            setTimeout(() => {
+                triggerCompression();
+            }, 2000);
+            // triggerCompression();
+        }
+
+        const intervalId = setInterval(async () => {
+            try {
+                if (statusCode === null || statusCode >= 40) return;
+                const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/info`);
+                if (!response.ok) throw new Error('Failed to fetch status');
+
+                const data = await response.json();
+                setProgress(data.progress || 0);
+                setStatusCode(data.status.code);
+
+                if (data.status.code === 20) {
+                    setStatus(`Processing: ${data.progress.toFixed(2)}% complete...`);
+                } else if (data.status.code === 30) {
+                    setStatus(`Task Failed: ${data.status.errorMessage || 'Unknown error'}`);
+                }
+            } catch (error) {
+                console.error("Polling error: ", error);
+            }
+        }, 3000)
+
+        return () => clearInterval(intervalId);
+    }, [taskId, statusCode, imageFiles]);
+    
     const [isPropOpen, setIsPropOpen] = useState(true);
     const togglePropDrawer = () => {
         setIsPropOpen(!isPropOpen);
@@ -85,41 +252,13 @@ export default function InputGallery() {
     const toggleEditDrawer = () => {
         setIsEditOpen(!isEditOpen);
     };
-    
-    // const [active, setActive] = useState<string>("gallery");
-    // const focusWindow = (windowName:string) => {
-    //     setActive(windowName);
-    // };
 
-    const imageSliderRef = useRef<Rnd | null>(null);
-    const [rndHeight, setRndHeight] = useState<number>(0);
+    const imageRndrRef = useRef<Rnd | null>(null);
+    const [rndHeight, setRndHeight] = useState<number>(window.innerHeight*0.4);
     const [elementHeight, setEleHeight] = useState<number>(window.innerHeight*0.6);
 
     // const getZIndex = (windowName:string) => (active === windowName ? 50 : 0);
     const [startY, setStartY] = useState<number>(0);
-    
-    // Temp Data Handling
-    const [childData, setChildData] = useState('No Image Found');
-    // const handleFromChild = (data) => {
-    //     const index = parseInt(data) - 1;
-    //     setChildData(imageDataset[index]?.url);
-    //     console.log(childData);
-    // }
-    
-    const [imageFiles, setImageFiles] = useState<File[]>([]);
-    const handleImagefromGallery = (data) => {
-        setChildData(data);
-        console.log(childData);
-    }
-    const handleSaveUploadedImages = (files:File[]) => {
-        setImageFiles(files)
-    }
-
-    const [fileData, setFileData] = useState<number>(0);
-    const handleFromFile = (data) => {
-        setFileData(parseInt(data));
-        console.log("File: ", tabs[fileData]);
-    }
     
     const [activeDropdown, setActiveDropdown] = useState<string>("");
     const toggleDropdown = (data:string) => {
@@ -129,8 +268,28 @@ export default function InputGallery() {
         setActiveDropdown("");
     }
 
+    const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+
+    const navigate = useNavigate();
+    const handleReturn = () => {
+        console.log("hey it's me")
+        navigate(-1);
+    }
+    const handleStopReconstruction = () => {
+        console.log("I am clicked")
+        setIsSubmitted(false);
+        setIsEditOpen(true);
+        setIsPropOpen(true);
+        imageRndrRef.current?.updateSize({width: "100vw", height: "40vh"})
+    }
+
     const handleStartReconstruction = () =>{
+        setIsSubmitted(true);
+        setIsEditOpen(false);
+        setIsPropOpen(false);
+        imageRndrRef.current?.updateSize({width: "50vw", height: "40vh"})
         
+        // handleUpload();
     }
 
     useEffect(() => {
@@ -138,22 +297,26 @@ export default function InputGallery() {
             const screenHeight = window.innerHeight;
             setStartY(screenHeight * 0.6);
 
-            if (!imageSliderRef.current) return;
-            setEleHeight(screenHeight * 1.01 - rndHeight)
+            if (!imageRndrRef.current) return;
+            setEleHeight(screenHeight * 1.01 - rndHeight);
         };
+
         setInitialPosition();
         console.log(imageFiles)
         
     }, [rndHeight]);
-    
+
     return (
         <div className="relative bg-steel-gray w-full h-screen items-center justify-center overflow-hidden">
             <ShortNavBar />
             
-            <div className={`absolute top-[2.5%] z-50 ${isEditOpen ? 'left-[2%]' : 'left-[5%]'}`}>
-                <button type="button" className="font-dm text-xs flex text-normal-gray">
-                    <ArrowLeftIcon className="w-4 mr-2" />
-                    Return
+            <div className={`absolute top-[1%] z-50 ${isEditOpen ? 'left-[2%]' : 'left-[5%]'}`}>
+                <button type="button" className="font-dm text-xs flex text-normal-gray px-2 py-2 -ml-2" 
+                onClick={isSubmitted ? () => handleStopReconstruction() : () => handleReturn()}
+                // onClick={isSubmitted ? () => console.log("Testing Onclick") : () => console.log("Testing if it works") }
+                >
+                    <ArrowLeftIcon className="w-4 mr-2" style={isSubmitted ? { strokeWidth: "20" } : {}}/>
+                    <p className={`${isSubmitted ? "font-bold" : "font-normal"}`}>Return</p>
                 </button>
             </div>
 
@@ -168,22 +331,6 @@ export default function InputGallery() {
                 <ImageEditing elementHeight={elementHeight} isEditOpen={isEditOpen} toggleEditDrawer={toggleEditDrawer}/>
             </div>
 
-            {startY !== 0 && (
-                <Rnd
-                    ref={imageSliderRef}
-                    default={{ x: 0, y: startY, width: "100%", height: "40vh" }}
-                    bounds="parent"
-                    dragHandleClassName="window-drag-handle"
-                    className="relative flex-col overflow-hidden border border-neutral-300"
-                    // onMouseDown={() => focusWindow("gallery")}
-                    onResizeStop={(e, direction, ref, delta, position) => {
-                        setRndHeight(ref.offsetHeight);
-                    }}
-                    // style={{ zIndex: getZIndex("gallery"), }}
-                >
-                    <ImportedGallery onDataSubmit={handleSaveUploadedImages} onImageSelected={handleImagefromGallery}/>
-                </Rnd>
-            )}
 
             <div className="Properties"
                 // onMouseDown={() => focusWindow("properties")}
@@ -268,7 +415,7 @@ export default function InputGallery() {
 
                             <div className="mt-auto h-[20%]">
                                 <button className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors"
-                                onClick={() => handleStartReconstruction(imageFiles)}>
+                                onClick={() => handleStartReconstruction()}>
                                     Create Model Now
                                 </button>
                             </div>
@@ -277,6 +424,43 @@ export default function InputGallery() {
                     </div>
                 </div>
             </div>
+
+            {isSubmitted && (
+                <>
+                <div className={`absolute min-w-screen h-[60vh] top-0 left-0 bg-shadow-semi-transparent text-light-white z-5`} style={{height: elementHeight}}></div>
+                <div className="absolute bottom-0 right-0 w-[50vw] h-[40vh] bg-light-white z-6" style={{height:rndHeight}}> 
+                    <LoadingTerminal 
+                    progress={progress}
+                    imageCount={imageFiles?.length || 0}
+                    statusCode={statusCode}/>
+                </div>
+                </>
+            )}
+            
+            {startY !== 0 && (
+                <Rnd
+                    ref={imageRndrRef}
+                    default={{ x: 0, y: startY, width: "100vw", height: "40vh" }}
+                    bounds="parent"
+                    dragHandleClassName="window-drag-handle"
+                    className="mt-auto relative flex-col overflow-hidden border border-neutral-300 z-7"
+                    onResizeStop={(e, direction, ref, delta, position) => {
+                        setRndHeight(ref.offsetHeight);
+                    }}
+                    enableResizing={{
+                        top: true,
+                        right: false,      // Disable right resize
+                        bottom: false,
+                        left: false,       // Disable left resize
+                        topRight: false,   // Disable diagonal width change
+                        bottomRight: false,// Disable diagonal width change
+                        bottomLeft: false, // Disable diagonal width change
+                        topLeft: false,    // Disable diagonal width change
+                    }}
+                >
+                    <ImportedGallery onDataSubmit={handleSaveUploadedImages} onImageSelected={handleImagefromGallery} isAddImageValid={!isSubmitted}/>
+                </Rnd>
+            )}
         </div>
     )
 }
