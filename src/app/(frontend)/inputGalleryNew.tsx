@@ -89,7 +89,13 @@ export default function InputGallery() {
     const [completeModelUrl, setCompleteModelUrl] = useState<string | null>(null);
 
     const handleUpload = async () => {
-        if (!imageFiles || imageFiles.length === 0) return;
+        console.log("Uploading to NodeODM")
+
+        if (!imageFiles || imageFiles.length === 0) {
+            console.error("No images found to upload!");
+            setStatus('Error: No images selected');
+            return;
+        };
 
         setStatus('Uploading images to NodeODM...');
         setStatusCode(null);
@@ -109,7 +115,8 @@ export default function InputGallery() {
                 { name: "pc-quality", value: "medium"},
                 { name: "feature-quality", value: "ultra"},
                 { name: "use-3dmesh", value: true},
-                { name: "max-concurrency", value: 2}
+                { name: "max-concurrency", value: 2},
+                { name: "resize-to", value: 2048 }
             ];
             formData.append('options', JSON.stringify(odmOptions));
 
@@ -118,14 +125,14 @@ export default function InputGallery() {
                 body: formData,
             });
 
+            if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
+            
             const data = await response.json();
             console.log("data: ", data);
             const taskuuid = data.uuid;
             setTaskId(taskuuid);
             console.log("TaskID: ", taskuuid)
 
-            if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
-            
             const fileArray = Array.from(imageFiles);
             const CHUNK_SIZE = 10;
             const totalChunks = Math.ceil(fileArray.length / CHUNK_SIZE);
@@ -162,12 +169,16 @@ export default function InputGallery() {
             setStatus(`Upload Complete! Task queued with UUID: ${taskuuid}`);
             setStatusCode(10);
         } catch (error: any) {
+            console.error("Upload process error:", error);
             setStatus(`Error: ${error.message}`);
+            setStatusCode(30);
         }
     }
     
     useEffect(() => {
         console.log("Status Code: ", statusCode);
+
+        if (!taskId) return;
         if (statusCode === 40 && taskId && imageFiles) {
             setStatusCode(45);
 
@@ -210,30 +221,31 @@ export default function InputGallery() {
             setTimeout(() => {
                 triggerCompression();
             }, 2000);
-            // triggerCompression();
         }
 
-        const intervalId = setInterval(async () => {
-            try {
-                if (statusCode === null || statusCode >= 40) return;
-                const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/info`);
-                if (!response.ok) throw new Error('Failed to fetch status');
+        if (statusCode === null || statusCode < 40) {
+            const intervalId = setInterval(async () => {
+                try {
+                    if (statusCode === null || statusCode >= 40) return;
+                    const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/info`);
+                    if (!response.ok) throw new Error('Failed to fetch status');
 
-                const data = await response.json();
-                setProgress(data.progress || 0);
-                setStatusCode(data.status.code);
+                    const data = await response.json();
+                    setProgress(data.progress || 0);
+                    setStatusCode(data.status.code);
 
-                if (data.status.code === 20) {
-                    setStatus(`Processing: ${data.progress.toFixed(2)}% complete...`);
-                } else if (data.status.code === 30) {
-                    setStatus(`Task Failed: ${data.status.errorMessage || 'Unknown error'}`);
+                    if (data.status.code === 20) {
+                        setStatus(`Processing: ${data.progress.toFixed(2)}% complete...`);
+                    } else if (data.status.code === 30) {
+                        setStatus(`Task Failed: ${data.status.errorMessage || 'Unknown error'}`);
+                    }
+                } catch (error) {
+                    console.error("Polling error: ", error);
                 }
-            } catch (error) {
-                console.error("Polling error: ", error);
-            }
-        }, 3000)
+            }, 3000)
 
-        return () => clearInterval(intervalId);
+            return () => clearInterval(intervalId);
+        }
     }, [taskId, statusCode, imageFiles]);
     
     const [isPropOpen, setIsPropOpen] = useState(true);
@@ -273,11 +285,9 @@ export default function InputGallery() {
 
     const navigate = useNavigate();
     const handleReturn = () => {
-        console.log("hey it's me")
         navigate(-1);
     }
     const handleStopReconstruction = () => {
-        console.log("I am clicked")
         setIsSubmitted(false);
         setIsEditOpen(true);
         setIsPropOpen(true);
