@@ -1,26 +1,16 @@
-import { useState } from "react";
-import type { DatasetImage } from "./ImageEditing";
+import { useEffect, useState } from "react";
 import DragNDropBox from "../DragNDrop";
 import CheckBox from "../CheckBox";
 
 interface gallery {
+    importedImages: File[];
     onDataSubmit: (file:File[]) => void;
     onImageSelected: (id:string) => void;
     isAddImageValid: boolean;
 }
 
-export default function ImportedGallery ({onDataSubmit, onImageSelected, isAddImageValid}: gallery) {    
+export default function ImportedGallery ({importedImages, onDataSubmit, onImageSelected, isAddImageValid}: gallery) {    
     const [selectedIds, setSelectedIds] = useState(new Set());
-
-    // const toggleSelection = (id:string) => {
-    //     setSelectedIds(prev => {
-    //         const newSet = new Set(prev);
-    //         if (newSet.has(id)) newSet.delete(id);
-    //         else newSet.add(id);
-    //         onDataSubmit(id);
-    //         return newSet
-    //     })
-    // }
 
     const toggleImageSelection = (id:string, url:string) => {
         setSelectedIds(prev => {
@@ -36,14 +26,9 @@ export default function ImportedGallery ({onDataSubmit, onImageSelected, isAddIm
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
 
     const handleFilesSelected = (files: File[]) => {
-        console.log("Files received in test: ", files);
         setSelectedFiles(files);
-        onDataSubmit(selectedFiles);
     }
 
-    // const handleRemoveItem = (id: number) => {
-    //     initialImages.splice(id, 1)
-    // }
     const handleRemoveImageItem = (id: number) => {
         selectedFiles.splice(id, 1)
     }
@@ -76,6 +61,11 @@ export default function ImportedGallery ({onDataSubmit, onImageSelected, isAddIm
         const emptyArray: File[] = []
         setSelectedFiles(emptyArray)
     }
+
+    useEffect(() => {
+        console.log("Imported: ", importedImages)
+        onDataSubmit(selectedFiles);
+    }, [selectedFiles])
 
     return (
         <>
@@ -125,6 +115,7 @@ export default function ImportedGallery ({onDataSubmit, onImageSelected, isAddIm
             {isAddImageValid && (
             <div className="w-[30%] bg-light-white pt-[0.5%] pl-1 pr-1 pb-1">
                     <DragNDropBox 
+                        importedImages={importedImages}
                         onFilesSelected={handleFilesSelected} 
                         maxSizeMB={5} 
                         allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 

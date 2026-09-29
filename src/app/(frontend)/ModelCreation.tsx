@@ -10,6 +10,9 @@ import exporting from '../assets/export.png';
 import upload from '../assets/upload.png';
 
 import { useEffect, useState } from "react";
+import DragNDropBox from "../Components/DragNDrop.tsx";
+import { useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 // import { supabaseClient } from '../../supabaseClient.ts';
 
 const pipelineContent = [
@@ -24,15 +27,30 @@ const pipelineContent = [
 export default function ModelLibraryPage() {
     const [photo, setPhoto] = useState(null);
 
-    const handleCapture = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            setPhoto(reader.result);
+    // Upload Images
+    const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+    const [openDialog, setOpenDialog] = useState<boolean>();
+
+    const handleFilesSelected = (files: File[]) => {
+        console.log("Files received in test: ", files);
+        setSelectedFiles(files);
+    }
+
+    const navigate = useNavigate();
+    
+    const handleUploadSubmit = () => {
+        if (selectedFiles.length === 0) {
+            alert(`Please select files first`);
         };
-        reader.readAsDataURL(file);
-        }
+
+        navigate('/Input-Gallery', { 
+            state: { importedImages: selectedFiles satisfies File[] } 
+        });
+    }
+    
+    const removeFile = (removalIndex: number) => {
+        const filteredFiles = selectedFiles.filter((_, idx) => idx !== removalIndex);
+        setSelectedFiles(filteredFiles);
     };
 
     // useEffect(() => {
@@ -47,10 +65,9 @@ export default function ModelLibraryPage() {
     // }, []);
 
     return (
-        <div className="bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
+        <div className="bg-light-white w-full h-full items-center justify-center overflow-y-auto scrollbar-minimal">
             <NavigationBar />
 
-            
             <div className="relative flex-col w-full h-full pb-4 overflow-hidden">
                 <div className="octagon absolute w-80 h-80 -left-12 top-8 bg-light-gray opacity-90 blur-3xl z-0 rotate-24">
                 </div>
@@ -84,29 +101,112 @@ export default function ModelLibraryPage() {
                             <MaskedPng src={upload} color="bg-light-blue"/>
                         </div>
 
-                        <label className="absolute bottom-4 right-4 w-[80%] h-10 bg-purple text-titan-white font-barlow font-bold rounded-xl text-left pl-8 content-center hover:bg-dark-purple"
-                          >
+                        <button 
+                            type="button" 
+                            className="absolute bottom-4 right-4 w-[80%] h-10 bg-purple text-titan-white font-barlow font-bold rounded-xl text-left pl-8 content-center hover:bg-dark-purple"
+                            onClick={() => setOpenDialog(true)}
+                        >
                             Upload Photos →
-                            <input
-                            type="file"
-                            accept="image/*"
-                            capture="environment"
-                            onChange={handleCapture}
-                            className="hidden"
-                            />
-                        </label>
+                        </button>
 
-                        {/* TODO: MAKE CENTRALIZED IMAGE HANDLER */}
-                        {photo && (
-                            <div className="mt-4 max-w-sm rounded-lg overflow-hidden shadow-md border p-2 bg-white">
-                            <img src={photo} alt="Captured" className="w-full h-auto rounded" />
-                            </div>
-                        )}
+                        <AnimatePresence>
+                            {openDialog && (
+                                <motion.div 
+                                    // 1. Fade in/out the dark overlay background
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    className="fixed inset-0 z-80 overflow-x-hidden overflow-y-auto bg-black/50 flex items-center justify-center p-4" 
+                                    role="dialog"
+                                >
+                                    <motion.div 
+                                        // 2. Slide up and fade in the actual modal box
+                                        initial={{ opacity: 0, y: 40 }} // Starts 40px down and invisible
+                                        animate={{ opacity: 1, y: 0 }}  // Slides to normal position
+                                        exit={{ opacity: 0, y: 40 }}    // Slides back down on close
+                                        transition={{ 
+                                            type: "spring", 
+                                            damping: 25, 
+                                            stiffness: 300 
+                                        }}
+                                        className="bg-white rounded-xl shadow-lg sm:max-w-lg sm:w-full p-6 relative"
+                                        onClick={(e) => e.stopPropagation()} 
+                                    >
+                                        
+                                        <button 
+                                            onClick={() => setOpenDialog(false)}
+                                            className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors"
+                                        >
+                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                            </svg>
+                                        </button>
+
+                                        <div className="w-full text-center mb-2 mt-2">
+                                            <h1 className="text-3xl font-bold text-gray-800 mb-1">Image Upload</h1>
+                                            <p className="text-gray-600">Testing Image Upload Component.</p>
+                                        </div>
+
+                                        <DragNDropBox 
+                                            onFilesSelected={handleFilesSelected} 
+                                            maxSizeMB={5} 
+                                            allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 
+                                        />
+
+                                        <div className="max-h-[30vh] overflow-y-scroll">
+                                            {selectedFiles.length > 0 && (
+                                                <ul className="mt-4 space-y-2">
+                                                {selectedFiles.map((file, idx) => (
+                                                    <li
+                                                    key={`${file.name}-${idx}`}
+                                                    className="flex items-center justify-between p-3 bg-light-blue rounded-md border border-gray-100"
+                                                    >
+                                                    <div className="flex items-center space-x-3 overflow-hidden">
+                                                        <svg className="w-5 h-5 text-gray-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                                            <path d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" />
+                                                        </svg>
+                                                        <div className="flex flex-col truncate">
+                                                            <span className="text-sm font-medium text-text truncate">{file.name}</span>
+                                                            <span className="text-xs text-gray-400">{(file.size / 1024).toFixed(1)} KB</span>
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={(e) => {
+                                                        e.stopPropagation(); // Avoid triggering file input window click
+                                                        removeFile(idx);
+                                                        }}
+                                                        className="text-text hover:text-titan-white p-1 rounded-lg hover:bg-purple-gray transition-colors"
+                                                        aria-label="Remove file"
+                                                    >
+                                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                                                        </svg>
+                                                    </button>
+                                                    </li>
+                                                ))}
+                                                </ul>
+                                            )}
+                                        </div>
+
+                                        <button
+                                            onClick={handleUploadSubmit}
+                                            className={`mt-4 w-full px-6 py-2 rounded-lg font-semibold text-white transition-colors ${
+                                                selectedFiles.length > 0 
+                                                    ? "bg-mooder-blue hover:bg-blue-700" 
+                                                    : "bg-gray-400 cursor-not-allowed"
+                                            }`}
+                                        >
+                                            Submit Files
+                                        </button>
+                                    </motion.div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
                 </div>
             </div>
         
-
             <div className="flex flex-col items-start w-full h-full bg-linear-to-r from-dark-blue to-moody-blue p-4">
                 <h2 className="text-xl font-barlow text-blue-periwinkle pl-4 pt-4">Photogrammetry Pipeline</h2>
                 <p className="text-xs font-dm text-light-blue w-[80%] md:w-[60%] text-left mt-2 pl-4">Transform real-world photography into AR-ready 3D models through our fully automated reconstruction pipeline.</p>

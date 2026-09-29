@@ -15,10 +15,7 @@ import StaggeredDropDown from "../Components/Dropdown.tsx";
 import ImageSlider from "../Components/ImageSlider.tsx";
 import { Rnd } from "react-rnd";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
-// import StartModelReconstruction from "../Components/ModelComponents/StartModelReconstruction.tsx";
-// import ProcessingPage, { type ProcessedImage } from "./LoadingReconstruction.tsx";
-import { useNavigate } from "react-router-dom";
-import type { ProcessedImage } from "../Components/ModelComponents/LoadingComponent.tsx";
+import { useLocation, useNavigate } from "react-router-dom";
 import LoadingTerminal from "../Components/ModelComponents/LoadingTerminal.tsx";
 import PointCloudViewer from "./testPointCloudViewer.tsx";
 
@@ -59,8 +56,10 @@ const options = [
     {icon: FiTrash, text: "Remove"},
 ]
 
-
 export default function InputGallery() {
+    const location = useLocation();
+    const importedImages = location.state as File[];
+
     const [childData, setChildData] = useState('No Image Found'); // Transfer to Image Slider
     const [imageFiles, setImageFiles] = useState<File[]>([]);
     const handleImagefromGallery = (data) => {
@@ -76,6 +75,12 @@ export default function InputGallery() {
         setFileData(parseInt(data));
         console.log("File: ", tabs[fileData]);
     }
+
+    useEffect(() => {
+        if (importedImages) {
+            setImageFiles(importedImages.importedImages);
+        }
+    },[])
 
     // Uploading
     const [status, setStatus] = useState<string>('Idle');
@@ -177,6 +182,7 @@ export default function InputGallery() {
     
     useEffect(() => {
         console.log("Status Code: ", statusCode);
+        console.log("Imported Gallery from Creation: ", importedImages);
 
         if (!taskId) return;
         if (statusCode === 40 && taskId && imageFiles) {
@@ -313,9 +319,9 @@ export default function InputGallery() {
         };
 
         setInitialPosition();
-        console.log(imageFiles)
+        console.log("Current Image Files: ", imageFiles);
         
-    }, [rndHeight]);
+    }, [rndHeight, imageFiles]);
 
     return (
         <div className="relative bg-steel-gray w-full h-screen items-center justify-center overflow-hidden">
@@ -501,7 +507,7 @@ export default function InputGallery() {
                         topLeft: false,    // Disable diagonal width change
                     }}
                 >
-                    <ImportedGallery onDataSubmit={handleSaveUploadedImages} onImageSelected={handleImagefromGallery} isAddImageValid={!isSubmitted}/>
+                    <ImportedGallery importedImages={imageFiles} onDataSubmit={handleSaveUploadedImages} onImageSelected={handleImagefromGallery} isAddImageValid={!isSubmitted}/>
                 </Rnd>
             )}
         </div>
