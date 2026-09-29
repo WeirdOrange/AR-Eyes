@@ -110,17 +110,20 @@ export default function ImportedGallery ({importedImages, onDataSubmit, onImageS
                         )}
                     </div>
                 ))}
+                {isAddImageValid === false && (
+                    <div className="w-full h-full bg-gray-100"></div>
+                )}
             </div>
 
             {isAddImageValid && (
-            <div className="w-[30%] bg-light-white pt-[0.5%] pl-1 pr-1 pb-1">
-                    <DragNDropBox 
-                        importedImages={importedImages}
-                        onFilesSelected={handleFilesSelected} 
-                        maxSizeMB={5} 
-                        allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 
-                    />
-            </div>
+                <div className="w-[30%] bg-light-white pt-[0.5%] pl-1 pr-1 pb-1">
+                        <DragNDropBox 
+                            importedImages={importedImages}
+                            onFilesSelected={handleFilesSelected} 
+                            maxSizeMB={5} 
+                            allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 
+                        />
+                </div>
             )}
         </div>
         </>

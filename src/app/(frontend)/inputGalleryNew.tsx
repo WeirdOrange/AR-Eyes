@@ -438,7 +438,7 @@ export default function InputGallery() {
 
             {isSubmitted && (
                 <>
-                <div className={`absolute min-w-screen h-[60vh] top-0 left-0 bg-shadow-semi-transparent text-light-white z-5 content-middle`} style={{height: elementHeight}}>
+                <div className={`absolute min-w-screen h-[60vh] top-0 left-0 bg-shadow-semi-transparent text-light-white z-5`} style={{height: elementHeight}}>
                     {statusCode != null && statusCode >= 0 && statusCode < 50 && (
                         <div className="w-[50%] h-[50%] bg-light-white rounded-xl self-center">
                             <p>Starting 3D Reconstruction</p>
@@ -458,34 +458,35 @@ export default function InputGallery() {
                     )}
                     
                     {statusCode === 50 && (
-                        <div className="w-full h-full z-100">        
-                        {showCLP ? (
-                            <div className="w-[60%] h-[40%]">
-                                <h3 className="text-xl font-bold mb-4 text-gray-800">Point Cloud Preview</h3>
-                                <PointCloudViewer assetUrl={compressedModelUrl} />
+                        <div className="w-full h-full z-100 content-center items-center">
+                            <div className="flex gap-4">
+                                <a 
+                                    href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                                    download
+                                    className="mt-4 inline-block px-2 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-700 transition"
+                                >
+                                    Download Point Cloud Results (ZIP)
+                                </a>
+                                <button className="w-48 h-12 text-text text-sm border border-amber-500" bg-light-white onClick={() => setShowCLP(!showCLP)}>
+                                    Process 3D Reconstruction
+                                </button>
                             </div>
-                        ) : (
-                            <div className="w-[60%] h-[40%]">
-                                <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
-                                <PointCloudViewer assetUrl={completeModelUrl} />
-                            </div>
-                        )}
 
-                        <div className="flex gap-4">
-                            <a 
-                                href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
-                                download
-                                className="mt-4 inline-block px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
-                            >
-                                Download Point Cloud Results (ZIP)
-                            </a>
-                            <button className="w-48 h-24 text-text border border-amber-500" onClick={() => setShowCLP(!showCLP)}>
-                                Process 3D Reconstruction
-                            </button>
-                        </div>
+                            {showCLP ? (
+                                <div className="w-[80%] h-[70%]">
+                                    <h3 className="text-xl font-bold mb-4 text-light-white">Point Cloud Preview</h3>
+                                    <PointCloudViewer assetUrl={compressedModelUrl} />
+                                </div>
+                            ) : (
+                                <div className="w-[80%] h-[70%]">
+                                    <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
+                                    <PointCloudViewer assetUrl={completeModelUrl} />
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>
+
                 <div className="absolute bottom-0 right-0 w-[50vw] h-[40vh] bg-light-white z-6" style={{height:rndHeight}}> 
                     <LoadingTerminal 
                     progress={progress}
@@ -501,7 +502,7 @@ export default function InputGallery() {
                     default={{ x: 0, y: startY, width: "100vw", height: "40vh" }}
                     bounds="parent"
                     dragHandleClassName="window-drag-handle"
-                    className="mt-auto relative flex-col overflow-hidden border border-neutral-300 z-3"
+                    className="mt-auto relative flex-col overflow-hidden border border-neutral-300 z-7"
                     onResizeStop={(e, direction, ref, delta, position) => {
                         setRndHeight(ref.offsetHeight);
                     }}
