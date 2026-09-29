@@ -103,7 +103,7 @@ export default function InputGallery() {
         };
 
         setStatus('Uploading images to NodeODM...');
-        setStatusCode(null);
+        setStatusCode(0);
 
         try {
             const formData = new FormData();
@@ -438,22 +438,24 @@ export default function InputGallery() {
 
             {isSubmitted && (
                 <>
-                <div className={`absolute min-w-screen h-[60vh] top-0 left-0 bg-shadow-semi-transparent text-light-white z-5`} style={{height: elementHeight}}>
-                    <div className="w-[50%] h-[50%] bg-light-white rounded-xl">
-                        <p>Starting 3D Reconstruction</p>
-                        <div className="mt-4 text-sm font-mono text-gray-700 bg-gray-50 p-2 rounded">
-                            Status: {status}
-                        </div>
-
-                        {taskId && statusCode === 20 && (
-                            <div className="mt-4 w-full bg-gray-200 rounded-full h-2.5">
-                                <div 
-                                className="bg-blue-600 h-4 rounded-full transition-all duration-500" 
-                                style={{ width: `${progress}%` }}
-                                ></div>
+                <div className={`absolute min-w-screen h-[60vh] top-0 left-0 bg-shadow-semi-transparent text-light-white z-5 content-middle`} style={{height: elementHeight}}>
+                    {statusCode != null && statusCode >= 0 && statusCode < 50 && (
+                        <div className="w-[50%] h-[50%] bg-light-white rounded-xl self-center">
+                            <p>Starting 3D Reconstruction</p>
+                            <div className="mt-4 text-sm font-mono text-gray-700 bg-gray-50 p-2 rounded">
+                                Status: {status}
                             </div>
-                        )}
-                    </div>
+
+                            {taskId && statusCode === 20 && (
+                                <div className="mt-4 w-full bg-gray-200 rounded-full h-2.5">
+                                    <div 
+                                    className="bg-blue-600 h-4 rounded-full transition-all duration-500" 
+                                    style={{ width: `${progress}%` }}
+                                    ></div>
+                                </div>
+                            )}
+                        </div>
+                    )}
                     
                     {statusCode === 50 && (
                         <div className="w-full h-full z-100">        
@@ -463,7 +465,7 @@ export default function InputGallery() {
                                 <PointCloudViewer assetUrl={compressedModelUrl} />
                             </div>
                         ) : (
-                            <div>
+                            <div className="w-[60%] h-[40%]">
                                 <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
                                 <PointCloudViewer assetUrl={completeModelUrl} />
                             </div>
@@ -499,7 +501,7 @@ export default function InputGallery() {
                     default={{ x: 0, y: startY, width: "100vw", height: "40vh" }}
                     bounds="parent"
                     dragHandleClassName="window-drag-handle"
-                    className="mt-auto relative flex-col overflow-hidden border border-neutral-300 z-7"
+                    className="mt-auto relative flex-col overflow-hidden border border-neutral-300 z-3"
                     onResizeStop={(e, direction, ref, delta, position) => {
                         setRndHeight(ref.offsetHeight);
                     }}
