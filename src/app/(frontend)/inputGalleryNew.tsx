@@ -20,6 +20,7 @@ import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import { useNavigate } from "react-router-dom";
 import type { ProcessedImage } from "../Components/ModelComponents/LoadingComponent.tsx";
 import LoadingTerminal from "../Components/ModelComponents/LoadingTerminal.tsx";
+import PointCloudViewer from "./testPointCloudViewer.tsx";
 
 const tabs = [
     {
@@ -289,7 +290,7 @@ export default function InputGallery() {
         setIsPropOpen(false);
         imageRndrRef.current?.updateSize({width: "50vw", height: "40vh"})
         
-        // handleUpload();
+        handleUpload();
     }
 
     useEffect(() => {
@@ -324,18 +325,12 @@ export default function InputGallery() {
                 <ImageSlider imageUrl={childData}/>
             </div>
 
-            <div className="Editing"
-                // style={{zIndex: getZIndex("edits")}}
-                // onMouseDown={() => focusWindow("edits")}
-                >
+            <div className="Editing" >
                 <ImageEditing elementHeight={elementHeight} isEditOpen={isEditOpen} toggleEditDrawer={toggleEditDrawer}/>
             </div>
 
 
-            <div className="Properties"
-                // onMouseDown={() => focusWindow("properties")}
-                // style={{ zIndex: getZIndex("properties") }}
-                >
+            <div className="Properties" >
 
                 <button onClick={togglePropDrawer}
                     className="fixed top-0 bottom-0 -right-20 bg-blue-lavender text-light-white hover:bg-mooder-blue hover:right-0 transition-colors"
@@ -427,7 +422,45 @@ export default function InputGallery() {
 
             {isSubmitted && (
                 <>
-                <div className={`absolute min-w-screen h-[60vh] top-0 left-0 bg-shadow-semi-transparent text-light-white z-5`} style={{height: elementHeight}}></div>
+                <div className={`absolute min-w-screen h-[60vh] top-0 left-0 bg-shadow-semi-transparent text-light-white z-5`} style={{height: elementHeight}}>
+                    {taskId && statusCode === 20 && (
+                        <div className="mt-4 w-full bg-gray-200 rounded-full h-2.5">
+                            <div 
+                            className="bg-blue-600 h-4 rounded-full transition-all duration-500" 
+                            style={{ width: `${progress}%` }}
+                            ></div>
+                        </div>
+                    )}
+                    
+                    {statusCode === 50 && (
+                        <>
+                        <a 
+                            href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                            download
+                            className="mt-4 inline-block px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
+                        >
+                            Download Point Cloud Results (ZIP)
+                        </a>
+                        <button className="w-48 h-24 text-text border border-amber-500" onClick={() => setShowCLP(!showCLP)}>
+                            Process 3D Reconstruction
+                        </button>
+        
+                        {showCLP ? (
+                            <div className={`mt-8`}>
+                                <h3 className="text-xl font-bold mb-4 text-gray-800">Point Cloud Preview</h3>
+                                <p>{compressedModelUrl}</p>
+                                <PointCloudViewer assetUrl={compressedModelUrl} />
+                            </div>
+                        ) : (
+                            <div className={`mt-8`}>
+                                <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
+                                <p>{compressedModelUrl}</p>
+                                <PointCloudViewer assetUrl={completeModelUrl} />
+                            </div>
+                        )}
+                        </>
+                    )}
+                </div>
                 <div className="absolute bottom-0 right-0 w-[50vw] h-[40vh] bg-light-white z-6" style={{height:rndHeight}}> 
                     <LoadingTerminal 
                     progress={progress}
