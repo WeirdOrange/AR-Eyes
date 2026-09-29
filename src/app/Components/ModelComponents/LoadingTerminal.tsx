@@ -19,6 +19,7 @@ export default function LoadingTerminal ({ progress, imageCount, statusCode }: T
     const processedThresholds = useRef<Set<number>>(new Set());
     
     const effectiveProgress = statusCode === 45 ? 105 : progress;
+    const currentProgress = (progress / 105) * 100;
     
     const masterLogs: LogEntry[] = [
         // 0.00% - Task Started / Initializing
@@ -108,7 +109,7 @@ export default function LoadingTerminal ({ progress, imageCount, statusCode }: T
     </div>
 
     <div className="flex w-full h-[84%] text-left">        
-        <div className="flex-1 overflow-y-auto p-2 space-y-1 font-dm text-[0.5rem] text-text leading-relaxed scrollbar-minimal">
+        <div className="flex-1 overflow-y-auto p-2 space-y-1 font-dm text-[0.55rem] text-text leading-relaxed scrollbar-minimal">
             {visibleLogs.map((log, idx) => {
                 if (log.type === 'major') {
                     return (
@@ -128,7 +129,8 @@ export default function LoadingTerminal ({ progress, imageCount, statusCode }: T
                 );
             })}
             {progress < 100 && (
-                <div className="animate-pulse w-2 h-3 bg-green-500 inline-block ml-1 mt-1"></div>
+                <div className="animate-pulse w-2 h-3 bg-green-500 inline-block ml-1 mt-1"
+                style={{ width: `${currentProgress}%` }}></div>
             )}
             <div ref={logsEndRef} />
         </div>
