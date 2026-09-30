@@ -69,7 +69,7 @@ export default function ImportedGallery ({importedImages, onDataSubmit, onImageS
 
     return (
         <>
-        <div className="flex gap-4 bg-light-white border-b h-48 p-2 pt-[1%] cursor-grab active:cursor-grabbing text-dark-black text-xs font-mono text-left items-center">
+        <div className="flex gap-4 bg-light-white border-b h-[16%] p-2 pt-[1%] cursor-grab active:cursor-grabbing text-dark-black text-xs font-mono text-left items-center">
             <p>Selected Images</p>
             <p className="text-purple-gray">{selectedIds.size} /{selectedFiles.length}</p>
             <p className="text-purple-gray hover:text-black" onClick={handleSelectAll}>All</p>
@@ -80,7 +80,7 @@ export default function ImportedGallery ({importedImages, onDataSubmit, onImageS
             <div className={`flex flex-col bg-white p-4 h-full overflow-y-scroll scrollbar-minimal ${isAddImageValid ? "w-[70%]" : "w-full"}`}>
                 {selectedFiles.map((item, idx) => (
                     <div key={`${item.name}-${idx}`} className={`
-                                w-full h-16 cursor-pointer rounded transition-all flex justify-between items-center
+                                w-full h-12 cursor-pointer rounded transition-all flex justify-between items-center
                                 ${selectedIds.has(`${item.name}-${idx}`) ? 'bg-light-blue' : 'bg-light-white'}
                                 `}
                     onClick={() => toggleImageSelection(`${item.name}-${idx}`, URL.createObjectURL(item))}
@@ -104,7 +104,7 @@ export default function ImportedGallery ({importedImages, onDataSubmit, onImageS
                             <p className="text-left truncate text-xs font-barlow text-purple-gray">({(item.size / 1024).toFixed(1)} KB)</p>
                         </div>
                         {selectedIds.has(`${item.name}-${idx}`) && (
-                            <div className="pr-2">
+                            <div className="pr-2 h-4">
                                 <button type="button" className="px-2 py-1 text-xs bg-red-500 text-white" onClick={() => handleRemoveImageItem(idx)}>Remove</button>
                             </div>
                         )}

@@ -459,7 +459,7 @@ export default function InputGallery() {
                     )}
                     
                     {statusCode === 50 && (
-                        <div className="w-full h-full z-100 content-center items-center">
+                        <div className="w-full h-full z-100 content-center place-items-center">
                             <div className="flex gap-4 mb-0">
                                 <a 
                                     href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
@@ -474,7 +474,7 @@ export default function InputGallery() {
                             </div>
 
                             {showCLP ? (
-                                <div className="w-[80%] h-[70%]">
+                                <div className="w-[70%] h-[60%]">
                                     <h3 className="text-xl font-bold mb-4 text-light-white">Point Cloud Preview</h3>
                                     <PointCloudViewer assetUrl={compressedModelUrl} />
                                 </div>
