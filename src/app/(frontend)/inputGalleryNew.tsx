@@ -60,6 +60,11 @@ export default function InputGallery() {
     const location = useLocation();
     const importedImages = location.state as File[];
 
+    const imageRndrRef = useRef<Rnd | null>(null);
+    const [rndHeight, setRndHeight] = useState<number>(window.innerHeight*0.4);
+    const [elementHeight, setEleHeight] = useState<number>(window.innerHeight*0.6);
+    const [startY, setStartY] = useState<number>(0);
+
     const [childData, setChildData] = useState('No Image Found'); // Transfer to Image Slider
     const [imageFiles, setImageFiles] = useState<File[]>([]);
     const handleImagefromGallery = (data) => {
@@ -216,6 +221,7 @@ export default function InputGallery() {
                     setStatusCode(50);
                     setStatus('Optimization Complete! 3D Model is Ready to View.');
                     imageRndrRef.current?.updateSize({width: "100vw", height: "20vh"})
+                    setStartY(window.innerHeight * 0.8);
 
                 } catch (error: any) {
                     console.error("Compression error: ", error);
@@ -273,12 +279,7 @@ export default function InputGallery() {
         setIsEditOpen(!isEditOpen);
     };
 
-    const imageRndrRef = useRef<Rnd | null>(null);
-    const [rndHeight, setRndHeight] = useState<number>(window.innerHeight*0.4);
-    const [elementHeight, setEleHeight] = useState<number>(window.innerHeight*0.6);
-
     // const getZIndex = (windowName:string) => (active === windowName ? 50 : 0);
-    const [startY, setStartY] = useState<number>(0);
     
     const [activeDropdown, setActiveDropdown] = useState<string>("");
     const toggleDropdown = (data:string) => {
@@ -450,7 +451,7 @@ export default function InputGallery() {
                             {taskId && statusCode === 20 && (
                                 <div className="mt-4 w-full bg-gray-200 rounded-full h-2.5">
                                     <div 
-                                    className="bg-blue-600 h-2.8 rounded-full transition-all duration-500" 
+                                    className="bg-blue-600 h-4 rounded-full transition-all duration-500" 
                                     style={{ width: `${progress}%` }}
                                     ></div>
                                 </div>
@@ -460,27 +461,43 @@ export default function InputGallery() {
                     
                     {statusCode === 50 && (
                         <div className="w-full h-full z-100 content-center place-items-center">
-                            <div className="flex gap-4 mb-0">
-                                <a 
-                                    href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
-                                    download
-                                    className="inline-block px-2 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-700 transition"
-                                >
-                                    Download Point Cloud Results (ZIP)
-                                </a>
-                                <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => setShowCLP(!showCLP)}>
-                                    Process 3D Reconstruction
-                                </button>
-                            </div>
 
                             {showCLP ? (
                                 <div className="w-[70%] h-[60%]">
                                     <h3 className="text-xl font-bold mb-4 text-light-white">Point Cloud Preview</h3>
+                                    
+                                    <div className="flex gap-4 mb-0">
+                                        <a 
+                                            href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                                            download
+                                            className="inline-block px-2 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-700 transition"
+                                        >
+                                            Download Point Cloud Results (ZIP)
+                                        </a>
+                                        <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => setShowCLP(!showCLP)}>
+                                            Process 3D Reconstruction
+                                        </button>
+                                    </div>
+
                                     <PointCloudViewer assetUrl={compressedModelUrl} />
                                 </div>
                             ) : (
                                 <div className="w-[80%] h-[70%]">
-                                    <h3 className="text-xl font-bold mb-4 text-gray-800">3D Preview</h3>
+                                    <h3 className="text-xl font-bold mb-4 text-light-white">3D Preview</h3>
+
+                                    <div className="flex gap-4 mb-0">
+                                        <a 
+                                            href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                                            download
+                                            className="inline-block px-2 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-700 transition"
+                                        >
+                                            Download Point Cloud Results (ZIP)
+                                        </a>
+                                        <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => setShowCLP(!showCLP)}>
+                                            Process 3D Reconstruction
+                                        </button>
+                                    </div>
+
                                     <PointCloudViewer assetUrl={completeModelUrl} />
                                 </div>
                             )}
