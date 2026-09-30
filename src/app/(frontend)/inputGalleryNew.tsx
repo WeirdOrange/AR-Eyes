@@ -215,6 +215,7 @@ export default function InputGallery() {
                     setCompleteModelUrl(modelUrl);
                     setStatusCode(50);
                     setStatus('Optimization Complete! 3D Model is Ready to View.');
+                    imageRndrRef.current?.updateSize({width: "100vw", height: "20vh"})
 
                 } catch (error: any) {
                     console.error("Compression error: ", error);
@@ -438,9 +439,9 @@ export default function InputGallery() {
 
             {isSubmitted && (
                 <>
-                <div className={`absolute min-w-screen h-[60vh] top-0 left-0 bg-shadow-semi-transparent text-light-white z-5`} style={{height: elementHeight}}>
+                <div className={`absolute min-w-screen ${statusCode === 50 ? "h-[80vh]" : "h-[60vh]"} top-0 left-0 bg-shadow-semi-transparent text-light-white z-5 content-center`} style={{height: elementHeight}}>
                     {statusCode != null && statusCode >= 0 && statusCode < 50 && (
-                        <div className="w-[50%] h-[50%] bg-light-white rounded-xl self-center">
+                        <div className="w-[50%] h-[50%] bg-light-white rounded-xl justify-self-center">
                             <p>Starting 3D Reconstruction</p>
                             <div className="mt-4 text-sm font-mono text-gray-700 bg-gray-50 p-2 rounded">
                                 Status: {status}
@@ -449,7 +450,7 @@ export default function InputGallery() {
                             {taskId && statusCode === 20 && (
                                 <div className="mt-4 w-full bg-gray-200 rounded-full h-2.5">
                                     <div 
-                                    className="bg-blue-600 h-4 rounded-full transition-all duration-500" 
+                                    className="bg-blue-600 h-2.8 rounded-full transition-all duration-500" 
                                     style={{ width: `${progress}%` }}
                                     ></div>
                                 </div>
@@ -459,15 +460,15 @@ export default function InputGallery() {
                     
                     {statusCode === 50 && (
                         <div className="w-full h-full z-100 content-center items-center">
-                            <div className="flex gap-4">
+                            <div className="flex gap-4 mb-0">
                                 <a 
                                     href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
                                     download
-                                    className="mt-4 inline-block px-2 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-700 transition"
+                                    className="inline-block px-2 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-700 transition"
                                 >
                                     Download Point Cloud Results (ZIP)
                                 </a>
-                                <button className="w-48 h-12 text-text text-sm border border-amber-500" bg-light-white onClick={() => setShowCLP(!showCLP)}>
+                                <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => setShowCLP(!showCLP)}>
                                     Process 3D Reconstruction
                                 </button>
                             </div>
