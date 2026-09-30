@@ -1,4 +1,5 @@
 import { MdKeyboardDoubleArrowLeft, MdKeyboardDoubleArrowRight } from "react-icons/md";
+import { LuDownload } from "react-icons/lu";
 import ShortNavBar from "../Components/ShortNavBar.tsx"
 import {
   FiEdit,
@@ -444,7 +445,7 @@ export default function InputGallery() {
                 <div className={`absolute min-w-screen ${statusCode === 50 ? "h-[80vh]" : "h-[60vh]"} top-0 left-0 bg-shadow-semi-transparent text-light-white z-5 content-center`} style={{height: elementHeight}}>
                     {statusCode != null && statusCode >= 0 && statusCode < 50 && (
                         <div className="w-[50%] h-[50%] bg-light-white rounded-xl justify-self-center">
-                            <p>Starting 3D Reconstruction</p>
+                            <p className="text-2xl font-bold text-text">Starting 3D Reconstruction</p>
                             <div className="mt-4 text-sm font-mono text-gray-700 bg-gray-50 p-2 rounded">
                                 Status: {status}
                             </div>
@@ -464,26 +465,30 @@ export default function InputGallery() {
                         <div className="w-full h-full z-100 content-center place-items-center">
 
                             {showCLP ? (
-                                <div className="w-[70%] h-[80%] bg-dark-gray">
+                                <div className="w-[80%] h-[90%] bg-dark-gray">
                                     <h3 className="text-xl font-bold mb-4 font-mono text-light-white">Point Cloud Preview</h3>
-                                    
-                                    <div className="flex gap-4 mb-0 grid-cols-3">
-                                        <div></div>
-
-                                        <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-blue-periwinkle font-bold" onClick={() => setShowCLP(!showCLP)}>
-                                            Process 3D Reconstruction
-                                        </button>
-                                        
-                                        <a 
-                                            href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
-                                            download
-                                            className="inline-block px-2 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-700 transition"
-                                        >
-                                            <ToolTipButton />
-                                        </a>
-                                    </div>
 
                                     <PointCloudViewer assetUrl={compressedModelUrl} />
+                                    
+                                    <div className="flex gap-4 mb-0 grid-cols-3">
+                                        <div className="w-full"></div>
+
+                                        <div className="w-full">
+                                            <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => setShowCLP(!showCLP)}>
+                                                Process 3D Reconstruction
+                                            </button>
+                                        </div>
+                                        
+                                        <div className="w-full ">
+                                            <a 
+                                                href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                                                download
+                                                className="inline-block text-sm  text-white rounded hover:bg-green-700 transition"
+                                            >
+                                                <ToolTipButton text={"Download ZIP file"} children={<LuDownload />} position={'top'}/>
+                                            </a>
+                                        </div>
+                                    </div>
                                 </div>
                             ) : (
                                 <div className="w-[70%] h-[80%] bg-light-white">

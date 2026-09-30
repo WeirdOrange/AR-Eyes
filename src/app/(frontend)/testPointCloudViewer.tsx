@@ -48,7 +48,7 @@ export default function PointCloudViewer({ assetUrl }: { assetUrl: string }) {
   }, [assetUrl]);
 
   return (
-    <div className="w-[80%] h-[80%] border border-gray-300 rounded-lg overflow-hidden">
+    <div className="w-[95%] h-[80%] border border-gray-300 rounded-lg overflow-hidden justify-self-center">
       <canvas ref={canvasRef} className="w-full h-full outline-none" />
     </div>
   );

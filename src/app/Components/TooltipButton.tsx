@@ -1,20 +1,47 @@
-import { LuDownload } from "react-icons/lu";
 
-export default function ToolTipButton () {
-    return (
-        <>
-        <div id="hs-tooltip" className="grid grid-cols-3 gap-y-4 gap-x-2 max-w-60 mx-auto">
-            <div className="col-start-2 text-center">
-                <div className="hs-tooltip [--placement:auto] inline-block">
-                <button type="button" className="hs-tooltip-toggle size-10 inline-flex justify-center items-center gap-2 rounded-full bg-muted border border-line-2 text-muted-foreground-2 hover:bg-primary-50 hover:border-primary-200 hover:text-primary focus:outline-hidden focus:bg-primary-50 focus:border-primary-200 focus:text-primary dark:hover:bg-primary-500/20 dark:hover:border-primary-900 dark:focus:bg-primary-500/20 dark:focus:border-primary-900">
-                    <LuDownload />
-                    <span className="hs-tooltip-content hs-tooltip-shown:opacity-100 hs-tooltip-shown:visible opacity-0 transition-opacity inline-block absolute invisible z-10 py-1 px-2 bg-tooltip border border-tooltip-line text-xs font-medium text-tooltip-foreground rounded-md shadow-2xs" role="tooltip">
-                    Tooltip on top
-                    </span>
-                </button>
-                </div>
-            </div>
-        </div>
-        </>
-    )
+import { type FC, type ReactNode } from 'react';
+
+interface TooltipProps {
+  text: string;
+  children: ReactNode;
+  position?: 'top' | 'bottom' | 'left' | 'right';
 }
+
+export const TooltipButton: FC<TooltipProps> = ({
+  text,
+  children,
+  position = 'top',
+}) => {
+  // Map positional variants to absolute positioning Tailwind classes
+  const positionClasses = {
+    top: 'bottom-full left-1/2 -translate-x-1/2 mb-2',
+    bottom: 'top-full left-1/2 -translate-x-1/2 mt-2',
+    left: 'right-full top-1/2 -translate-y-1/2 mr-2',
+    right: 'left-full top-1/2 -translate-y-1/2 ml-2',
+  };
+
+  // Map positional variants to arrow shape orientations
+  const arrowClasses = {
+    top: 'top-full left-1/2 -translate-x-1/2 border-t-gray-900 border-x-transparent border-b-transparent',
+    bottom: 'bottom-full left-1/2 -translate-x-1/2 border-b-gray-900 border-x-transparent border-t-transparent',
+    left: 'left-full top-1/2 -translate-y-1/2 border-l-gray-900 border-y-transparent border-r-transparent',
+    right: 'right-full top-1/2 -translate-y-1/2 border-r-gray-900 border-y-transparent border-l-transparent',
+  };
+
+  return (
+    <div className="group relative inline-block">
+      {/* Trigger element (Button) */}
+      {children}
+
+      {/* Tooltip Content wrapper */}
+      <div
+        className={`absolute pointer-events-none invisible opacity-0 transition-opacity duration-200 group-hover:visible group-hover:opacity-100 z-50 px-2.5 py-1.5 text-xs font-medium text-white bg-green-400 rounded shadow-md whitespace-nowrap ${positionClasses[position]}`}
+        role="tooltip"
+      >
+        {text}
+        {/* Tooltip Arrow */}
+        <div className={`absolute border-4 ${arrowClasses[position]}`} />
+      </div>
+    </div>
+  );
+};
