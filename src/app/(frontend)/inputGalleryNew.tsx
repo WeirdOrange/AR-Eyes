@@ -18,6 +18,7 @@ import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import { useLocation, useNavigate } from "react-router-dom";
 import LoadingTerminal from "../Components/ModelComponents/LoadingTerminal.tsx";
 import PointCloudViewer from "./testPointCloudViewer.tsx";
+import ToolTipButton from "../Components/TooltipButton.tsx";
 
 const tabs = [
     {
@@ -220,8 +221,8 @@ export default function InputGallery() {
                     setCompleteModelUrl(modelUrl);
                     setStatusCode(50);
                     setStatus('Optimization Complete! 3D Model is Ready to View.');
-                    imageRndrRef.current?.updateSize({width: "100vw", height: "20vh"})
-                    setStartY(window.innerHeight * 0.8);
+                    imageRndrRef.current?.updateSize({width: "50vw", height: "20vh"})
+                    imageRndrRef.current?.updatePosition({x: 0, y: window.innerHeight * 0.8})
 
                 } catch (error: any) {
                     console.error("Compression error: ", error);
@@ -463,27 +464,30 @@ export default function InputGallery() {
                         <div className="w-full h-full z-100 content-center place-items-center">
 
                             {showCLP ? (
-                                <div className="w-[70%] h-[60%]">
-                                    <h3 className="text-xl font-bold mb-4 text-light-white">Point Cloud Preview</h3>
+                                <div className="w-[70%] h-[80%] bg-dark-gray">
+                                    <h3 className="text-xl font-bold mb-4 font-mono text-light-white">Point Cloud Preview</h3>
                                     
-                                    <div className="flex gap-4 mb-0">
+                                    <div className="flex gap-4 mb-0 grid-cols-3">
+                                        <div></div>
+
+                                        <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-blue-periwinkle font-bold" onClick={() => setShowCLP(!showCLP)}>
+                                            Process 3D Reconstruction
+                                        </button>
+                                        
                                         <a 
                                             href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
                                             download
                                             className="inline-block px-2 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-700 transition"
                                         >
-                                            Download Point Cloud Results (ZIP)
+                                            <ToolTipButton />
                                         </a>
-                                        <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => setShowCLP(!showCLP)}>
-                                            Process 3D Reconstruction
-                                        </button>
                                     </div>
 
                                     <PointCloudViewer assetUrl={compressedModelUrl} />
                                 </div>
                             ) : (
-                                <div className="w-[80%] h-[70%]">
-                                    <h3 className="text-xl font-bold mb-4 text-light-white">3D Preview</h3>
+                                <div className="w-[70%] h-[80%] bg-light-white">
+                                    <h3 className="text-xl font-bold mb-4 text-text">3D Preview</h3>
 
                                     <div className="flex gap-4 mb-0">
                                         <a 
