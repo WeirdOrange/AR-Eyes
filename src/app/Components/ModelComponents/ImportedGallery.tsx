@@ -71,7 +71,7 @@ export default function ImportedGallery ({importedImages, onDataSubmit, onImageS
 
     return (
         <>
-        <div className={`flex gap-4 bg-light-white border-b h-[16%] p-2 pt-[1%] cursor-grab active:cursor-grabbing text-dark-black text-xs font-mono text-left items-center ${isAddImageValid ? "pointer-events-none" : ""}`}>
+        <div className={`flex gap-4 bg-light-white border-b h-[16%] p-2 pt-[1%] cursor-grab active:cursor-grabbing text-dark-black text-xs font-mono text-left items-center ${isAddImageValid ? "" : "opacity-50 pointer-events-none"}`}>
             <p>Selected Images</p>
             <p className="text-purple-gray">{selectedIds.size} /{selectedFiles.length}</p>
             <p className="text-purple-gray hover:text-black" onClick={handleSelectAll}>All</p>

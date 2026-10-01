@@ -42,11 +42,13 @@ export class ModelSceneManager {
         light.intensity = 0.7;
         
         if (this.assetUrl != "") {
+            
             ImportMeshAsync(this.assetUrl, this.scene)
                 .then((result) => {
                 this.model = result.meshes[0];
                 
                 camera.setTarget(this.model);
+                console.log("Model loaded:", this.model.name);
                 
                 // Optional: Increase point size if the cloud looks too sparse
                 // pointCloudMesh.material.pointSize = 3; 
@@ -58,6 +60,8 @@ export class ModelSceneManager {
                 .then((result) => {
                 this.pointCloud = result.meshes[0];
                 this.pointCloud.setEnabled(false);
+
+                console.log("Point Cloud loaded:", this.pointCloud.name);
                 })
                 .catch(console.error);
         }
@@ -75,10 +79,12 @@ export class ModelSceneManager {
     }
 
     public updateModelToPointCloud() {
+        console.log("Switching to Point Cloud view...");
         this.model?.setEnabled(false);
         this.pointCloud?.setEnabled(true);
     }
     public updatePointCloudToModel() {
+        console.log("Switching to Model view...");
         this.model?.setEnabled(true);
         this.pointCloud?.setEnabled(false);
     }

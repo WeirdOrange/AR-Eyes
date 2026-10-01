@@ -93,7 +93,7 @@ export default function InputGallery() {
     const [progress, setProgress] = useState<number>(0);
     const [statusCode, setStatusCode] = useState<number | null>(null);
 
-    const [showCLP, setShowCLP] = useState<boolean>(false);
+    const [showCLP, setShowCLP] = useState<boolean>(true);
     const [compressedModelUrl, setCompressedModelUrl] = useState<string | null>(null);
     const [completeModelUrl, setCompleteModelUrl] = useState<string | null>(null);
 

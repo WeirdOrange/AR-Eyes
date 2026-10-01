@@ -90,7 +90,10 @@ export default function ImageEditing({elementHeight, isEditOpen, toggleEditDrawe
                 
                     <div className="flex flex-col gap-4 mt-4">
 
-                        <div className="flex gap-2 space-x-2">
+                        <div className="flex gap-2 space-x-3">
+                            <button type="button" className="bg-blue-periwinkle text-xs w-full py-2 rounded-xl text-dark-black">
+                                Object Masking
+                            </button>
                             <button type="button" className="bg-blue-periwinkle text-xs w-full py-2 rounded-xl text-dark-black">
                                 CLACHE (Local Contrast)
                             </button>

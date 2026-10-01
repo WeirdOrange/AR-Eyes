@@ -23,6 +23,8 @@ export default function ModelViewer () {
     // Setup Basic Babylon Scene and Engine
     useEffect(() => {
     if (!reactCanvas.current) return;
+    console.log("Model URL:", modelUrl);
+    console.log("Point Cloud URL:", pointCloudUrl);
 
     managerRef.current = new ModelSceneManager(reactCanvas.current, modelUrl, pointCloudUrl);
 
@@ -67,7 +69,7 @@ export default function ModelViewer () {
                     onToggle={() => handleDropdownToggle("modelName")} 
                     onClose={() => setOpenDropdown(null)}
                     divStyle="flex flex-col w-full h-fit items-end"
-                    buttonStyle="w-80 h-10 bg-trendy-blue hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 hover:text-text text-light-white text-xs rounded-sm"
+                    buttonStyle="w-80 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 text-dark-gray text-xs rounded-sm"
                     />
 
                 <DropDownButton 
@@ -76,7 +78,7 @@ export default function ModelViewer () {
                     onToggle={() => handleDropdownToggle("share")} 
                     onClose={() => setOpenDropdown(null)}
                     divStyle="flex flex-col w-full h-fit items-end"
-                    buttonStyle="w-30 h-10 bg-trendy-blue hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 hover:text-text text-light-white text-xs rounded-sm"
+                    buttonStyle="w-30 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 text-dark-gray text-xs rounded-sm"
                     />
                 
                 <DropDownButton 
@@ -85,7 +87,7 @@ export default function ModelViewer () {
                     onToggle={() => handleDropdownToggle("edit")} 
                     onClose={() => setOpenDropdown(null)}
                     divStyle="flex flex-col w-full h-fit items-end"
-                    buttonStyle="w-30 h-10 bg-blue-periwinkle hover:bg-trendy-blue rounded-sm border-[0.40px] border-indigo-300  hover:text-indigo-50 text-dark-gray text-xs rounded-sm"
+                    buttonStyle="w-30 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 text-dark-gray text-xs rounded-sm"
                     />
 
                 <DropDownButton 
@@ -94,7 +96,7 @@ export default function ModelViewer () {
                     onToggle={() => handleDropdownToggle("shading")} 
                     onClose={() => setOpenDropdown(null)}
                     divStyle="flex flex-col w-full h-fit items-end"
-                    buttonStyle="w-30 h-10 bg-blue-periwinkle hover:bg-trendy-blue rounded-sm border-[0.40px] border-indigo-300  hover:text-indigo-50 text-dark-gray text-xs rounded-sm"
+                    buttonStyle="w-30 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 text-dark-gray text-xs rounded-sm"
                     />
                     
                 <DropDownButton 
@@ -103,10 +105,10 @@ export default function ModelViewer () {
                     onToggle={() => handleDropdownToggle("measure")} 
                     onClose={() => setOpenDropdown(null)}
                     divStyle="flex flex-col w-full h-fit items-end"
-                    buttonStyle="w-30 h-10 bg-blue-periwinkle hover:bg-trendy-blue rounded-sm border-[0.40px] border-indigo-300  hover:text-indigo-50 text-dark-gray text-xs rounded-sm"
+                    buttonStyle="w-30 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 text-dark-gray text-xs rounded-sm"
                     />
                         
-                <button className="w-30 h-10 bg-blue-periwinkle rounded-sm text-xs font-dm self-end content-center text-dark-gray"
+                <button className="w-30 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm text-xs font-dm self-end content-center text-dark-gray"
                 onClick={handleModelToPointCloud}>
                     Point Clouds
                 </button>
