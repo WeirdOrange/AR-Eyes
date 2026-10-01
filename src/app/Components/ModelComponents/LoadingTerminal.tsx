@@ -7,6 +7,7 @@ interface TerminalProps {
 }
 type LogEntry = {
     threshold: number;
+    time?: string;
     text: string;
     type: 'major' | 'detail';
 };
@@ -86,7 +87,8 @@ export default function LoadingTerminal ({ progress, imageCount, statusCode }: T
             const delay = pendingQueue[0].type === 'major' ? 600 : (Math.random() * 250 + 150);
 
             const timer = setTimeout(() => {
-                setVisibleLogs(prev => [...prev, pendingQueue[0]]);
+                const nextLog = { time: new Date().toISOString().substring(11, 19), ...pendingQueue[0] };
+                setVisibleLogs(prev => [...prev, nextLog]);
                 setPendingQueue(prev => prev.slice(1));
             }, delay);
 

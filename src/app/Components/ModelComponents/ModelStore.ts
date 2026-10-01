@@ -21,25 +21,3 @@ export const useImageStore = create<ImageStore>((set) => ({
   
   clearImages: () => set({ imageFiles: [] }),
 }));
-
-
-// Abandoned Model Store (for future use if needed)
-// interface ModelStore {
-//   modelUrl: string;
-//   pointCloudUrl: string;
-//   setModelUrl: (url: string) => void;
-//   setPointCloudUrl: (url: string) => void;
-// }
-
-// export const useModelStore = create<ModelStore>()(persist(
-//     (set) => ({
-//         modelUrl: '',
-//         pointCloudUrl: '',
-
-//         setPointCloudUrl: (url) => set({ pointCloudUrl: url }),
-//         setModelUrl: (url) => set({ modelUrl: url }),
-//     }),
-//     {
-//         name: 'temp-model-storage',
-//     }
-// ));
