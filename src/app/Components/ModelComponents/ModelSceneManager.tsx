@@ -15,6 +15,7 @@ import {
     Layer,
     ArcRotateCamera,
     ImportMeshAsync,
+    TransformNode,
     } from "@babylonjs/core";
 
 export class ModelSceneManager {
@@ -22,8 +23,8 @@ export class ModelSceneManager {
     public scene: Scene;
     public assetUrl: string;
     public pointCloudUrl?: string;
-    private model: AbstractMesh | null = null;
-    private pointCloud: AbstractMesh | null = null;
+    private model: TransformNode | null = null;
+    private pointCloud: TransformNode | null = null;
 
     constructor(canvas: HTMLCanvasElement, assetUrl: string, pointCloudUrl?: string) {
         this.assetUrl = assetUrl;
@@ -42,26 +43,41 @@ export class ModelSceneManager {
         light.intensity = 0.7;
         
         if (this.assetUrl != "") {
-            
             ImportMeshAsync(this.assetUrl, this.scene)
                 .then((result) => {
-                this.model = result.meshes[0];
-                
-                camera.setTarget(this.model);
-                console.log("Model loaded:", this.model.name);
-                
-                // Optional: Increase point size if the cloud looks too sparse
-                // pointCloudMesh.material.pointSize = 3; 
+                    const masterAnchor = new TransformNode(`{modelAnchor_${result.meshes[0].name}}`, this.scene);
+
+                    result.meshes.forEach((mesh) => {
+                        if (!mesh.parent) {
+                            mesh.parent = masterAnchor;
+                        }
+                    });
+
+                    this.model = masterAnchor;
+                    
+                    camera.setTarget(result.meshes[0]);
+                    console.log("Model loaded:", this.model.name);
+                    
+                    // Optional: Increase point size if the cloud looks too sparse
+                    // pointCloudMesh.material.pointSize = 3; 
                 })
                 .catch(console.error);
         }
         if (this.pointCloudUrl) {
             ImportMeshAsync(this.pointCloudUrl, this.scene)
                 .then((result) => {
-                this.pointCloud = result.meshes[0];
-                this.pointCloud.setEnabled(false);
+                    const pcAnchor = new TransformNode("pcAnchor", this.scene);
 
-                console.log("Point Cloud loaded:", this.pointCloud.name);
+                    result.meshes.forEach((mesh) => {
+                        if (!mesh.parent) {
+                            mesh.setParent(pcAnchor);
+                        }
+                    });
+
+                    this.pointCloud = pcAnchor;
+                    this.pointCloud.setEnabled(false);
+
+                    console.log("Point Cloud loaded and grouped!");
                 })
                 .catch(console.error);
         }

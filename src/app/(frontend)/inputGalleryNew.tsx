@@ -97,6 +97,8 @@ export default function InputGallery() {
     const [compressedModelUrl, setCompressedModelUrl] = useState<string | null>(null);
     const [completeModelUrl, setCompleteModelUrl] = useState<string | null>(null);
 
+    const abortControllerRef = useRef<AbortController | null>(null);
+
     const handleUpload = async () => {
         console.log("Uploading to NodeODM")
 
@@ -132,6 +134,7 @@ export default function InputGallery() {
             const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/init`, {
                 method: 'POST',
                 body: formData,
+                signal: abortControllerRef.current?.signal
             });
 
             if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
@@ -160,6 +163,7 @@ export default function InputGallery() {
                 const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskuuid}`, {
                     method: 'POST',
                     body: uploadFormData,
+                    signal: abortControllerRef.current?.signal
                 });
                 console.log("Upload response: ", uploadRes.json())
 
@@ -169,7 +173,8 @@ export default function InputGallery() {
 
             setStatus('Committing task to engine...');
             const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}`, {
-                method: 'POST'
+                method: 'POST',
+                signal: abortControllerRef.current?.signal
             });
             console.log("Upload response: ", commitRes.json())
             console.log("Saved TaskID: ", taskuuid)
@@ -178,9 +183,15 @@ export default function InputGallery() {
             setStatus(`Upload Complete! Task queued with UUID: ${taskuuid}`);
             setStatusCode(10);
         } catch (error: any) {
-            console.error("Upload process error:", error);
-            setStatus(`Error: ${error.message}`);
-            setStatusCode(30);
+            if (error.name === 'AbortError') {
+                console.log("Upload process aborted by user.");
+                setStatus('Process Aborted.');
+                setStatusCode(30);
+            } else {
+                console.error("Upload process error:", error);
+                setStatus(`Error: ${error.message}`);
+                setStatusCode(30);
+            }
         }
     }
     
@@ -297,14 +308,36 @@ export default function InputGallery() {
         navigate(-1);
     }
     const handleStopReconstruction = async () => {
+        console.log("Aborting ongoing upload or processing...");
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+            abortControllerRef.current = null;
+        }
+
+        if (taskId) {
+            try {
+                const cancelData = new FormData();
+                cancelData.append('uuid', taskId); 
+                await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/cancel`, {
+                    method: 'POST',
+                    body: cancelData
+                });
+                console.log(`Task ${taskId} canceled successfully.`);
+            } catch (error) {
+                console.error("Error canceling task:", error);
+            }
+        }
+        
         setIsSubmitted(false);
         setIsEditOpen(true);
         setIsPropOpen(true);
-        imageRndrRef.current?.updateSize({width: "100vw", height: "40vh"})
 
-        const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}`, {
-                method: 'POST'
-            });
+        setTaskId(null);
+        setStatusCode(null);
+        setProgress(0);
+        setStatus('Idle');
+
+        imageRndrRef.current?.updateSize({width: "100vw", height: "40vh"})
     }
     const handleToModelViewer = () => {
         if (!completeModelUrl || !compressedModelUrl) {
@@ -486,12 +519,12 @@ export default function InputGallery() {
                                     <div className="flex gap-4 mb-0 grid-cols-3 mt-4">
                                         <div className="w-full"></div>
 
-                                        <div className="w-full flex">
+                                        <div className="w-full flex gap-4">
                                             <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => setShowCLP(!showCLP)}>
                                                 Process 3D Reconstruction
                                             </button>
-                                            <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => handleToModelViewer()}>
-                                                Test Model Viewer
+                                            <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => handleToModelViewer()}>
+                                                Save and View in Model Viewer
                                             </button>
                                         </div>
                                         
@@ -507,26 +540,33 @@ export default function InputGallery() {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="w-[70%] h-[80%] bg-light-white">
-                                    <h3 className="text-xl font-bold mb-4 text-text">3D Preview</h3>
-
-                                    <div className="flex gap-4 mb-0">
-                                        <a 
-                                            href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
-                                            download
-                                            className="inline-block px-2 py-1 text-sm bg-green-500 text-white rounded hover:bg-green-700 transition"
-                                        >
-                                            Download Point Cloud Results (ZIP)
-                                        </a>
-                                        <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => setShowCLP(!showCLP)}>
-                                            Process 3D Reconstruction
-                                        </button>
-                                        <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => handleToModelViewer()}>
-                                            Test Model Viewer
-                                        </button>
-                                    </div>
+                                <div className="w-[80%] h-[90%] bg-dark-gray">
+                                    <h3 className="text-xl font-bold mb-2 font-mono text-light-white mt-4">3D Preview</h3>
 
                                     <PointCloudViewer assetUrl={completeModelUrl} />
+                                    
+                                    <div className="flex gap-4 mb-0 grid-cols-3 mt-4">
+                                        <div className="w-full"></div>
+
+                                        <div className="w-full flex gap-4">
+                                            <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => setShowCLP(!showCLP)}>
+                                                Process 3D Reconstruction
+                                            </button>
+                                            <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => handleToModelViewer()}>
+                                                Save and View in Model Viewer
+                                            </button>
+                                        </div>
+                                        
+                                        <div className="w-full h-full">
+                                            <a 
+                                                href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                                                download
+                                                className="inline-block text-sm  text-white rounded bg-trendy-blue px-2 py-1 hover:bg-text transition"
+                                            >
+                                                <ToolTipButton text={"Download ZIP file"} children={<LuDownload />} position={'top'}/>
+                                            </a>
+                                        </div>
+                                    </div>
                                 </div>
                             )}
                         </div>

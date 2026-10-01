@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { Engine, Scene, ArcRotateCamera, Vector3, Color4, ImportMeshAsync, HemisphericLight } from '@babylonjs/core';
+import { Engine, Scene, ArcRotateCamera, Vector3, Color4, ImportMeshAsync, HemisphericLight, TransformNode } from '@babylonjs/core';
 import "@babylonjs/loaders/SPLAT/splatFileLoader";
+import { randomUUID } from 'crypto';
 
 
 export default function PointCloudViewer({ assetUrl }: { assetUrl: string }) {
@@ -25,9 +26,16 @@ export default function PointCloudViewer({ assetUrl }: { assetUrl: string }) {
     // Loading Mesh URL
     ImportMeshAsync( assetUrl, scene)
       .then((result) => {
-        const pointCloudMesh = result.meshes[0];
+        const masterAnchor = new TransformNode(`{model_${result.meshes[0].name}_${randomUUID()}}`, scene);
+
+        result.meshes.forEach((mesh) => {
+            if (!mesh.parent) {
+                mesh.parent = masterAnchor;
+            }
+        });
         
-        camera.setTarget(pointCloudMesh);
+        camera.setTarget(result.meshes[0]);
+        console.log("Model loaded:", masterAnchor);
         
         // Optional: Increase point size if the cloud looks too sparse
         // pointCloudMesh.material.pointSize = 3; 

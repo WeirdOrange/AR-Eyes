@@ -71,27 +71,6 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
         }
     }
 
-    // const loadModeltoScene = async (modelId: string, { manager }: SceneComponentProp) => {
-    //     if (manager) {
-    //         const { data:model } = await supabase.from('models').select('r2_model_path').eq('id', modelId).single();
-
-    //         const publicBaseUrl = "https://pub-f232882bab954e6db3ee91caa9a1810e.r2.dev";
-    //         const fullModelUrl = `${publicBaseUrl}/${model?.r2_model_path}`;
-
-    //         const lastSlashIndex = fullModelUrl.lastIndexOf('/');
-    //         const rootUrl = fullModelUrl.substring(0, lastSlashIndex + 1);
-    //         const modelName = fullModelUrl.substring(lastSlashIndex + 1);
-
-    //         ImportMeshAsync(rootUrl, manager.scene).then((result) => {
-    //             console.log("Model loaded successfully:", result);
-    //             const importedMesh = result.meshes[0];
-    //             importedMesh.name = modelName;
-    //             importedMesh.position = new Vector3(0, 1, 0);
-    //             importedMesh.scaling = new Vector3(1, 1, 1);
-    //         });
-    //     }
-    // }
-
     useEffect(() => {
         if (!manager) return;
         manager.showGizmoMode(selectedMeshId, enabledSceneTool);
