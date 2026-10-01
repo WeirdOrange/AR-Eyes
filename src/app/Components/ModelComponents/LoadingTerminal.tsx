@@ -21,6 +21,7 @@ export default function LoadingTerminal ({ progress, imageCount, statusCode }: T
     
     const effectiveProgress = statusCode === 45 ? 105 : progress;
     const currentProgress = (progress / 105) * 100;
+    const [startTime, setStartTime] = useState<Date | null>(null);
     
     const masterLogs: LogEntry[] = [
         // 0.00% - Task Started / Initializing
@@ -84,10 +85,14 @@ export default function LoadingTerminal ({ progress, imageCount, statusCode }: T
 
     useEffect(() => {
         if (pendingQueue.length > 0) {
+            const currentStart = startTime || new Date();
+            if (!startTime) setStartTime(currentStart);
+
             const delay = pendingQueue[0].type === 'major' ? 600 : (Math.random() * 250 + 150);
 
             const timer = setTimeout(() => {
-                const nextLog = { time: new Date().toISOString().substring(11, 19), ...pendingQueue[0] };
+                const timeElapsed = new Date().getTime() - currentStart.getTime();
+                const nextLog = { time: new Date(timeElapsed).toISOString().substring(11, 19), ...pendingQueue[0] };
                 setVisibleLogs(prev => [...prev, nextLog]);
                 setPendingQueue(prev => prev.slice(1));
             }, delay);

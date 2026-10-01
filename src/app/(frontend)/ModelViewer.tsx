@@ -3,6 +3,7 @@ import DropDownButton from "../Components/ModelComponents/DropDownButton";
 import { ModelSceneManager } from "../Components/ModelComponents/ModelSceneManager";
 import { ModelSidebar } from "../Components/ModelComponents/ModelSidebar";
 import { FiChevronsRight, FiHome } from "react-icons/fi";
+import { useLocation } from "react-router-dom";
 
 const options = [
     {icon: FiChevronsRight, text: "Edit"},
@@ -11,18 +12,26 @@ const options = [
     {icon: FiHome, text: "Remove"},
 ]
 
-export default function ModelViewer (modelUrl: string = "", pointCloudUrl: string = "") {
+interface ModelViewerProps {
+    modelUrl: string;
+    pointCloudUrl: string;
+}
+
+export default function ModelViewer () {
     const reactCanvas = useRef(null);
     const managerRef = useRef<ModelSceneManager|null>(null);
     const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
 
+    const location = useLocation();
+    const state = location.state as ModelViewerProps | null;
+
     // Setup Basic Babylon Scene and Engine
     useEffect(() => {
     if (!reactCanvas.current) return;
-    console.log("Model URL:", modelUrl);
-    console.log("Point Cloud URL:", pointCloudUrl);
+    console.log("Model URL:", state?.modelUrl);
+    console.log("Point Cloud URL:", state?.pointCloudUrl);
 
-    managerRef.current = new ModelSceneManager(reactCanvas.current, modelUrl, pointCloudUrl);
+    managerRef.current = new ModelSceneManager(reactCanvas.current, state?.modelUrl || "", state?.pointCloudUrl || "");
 
     managerRef.current.scene.executeWhenReady(() => {
         setIsSceneReady(true);
@@ -54,7 +63,7 @@ export default function ModelViewer (modelUrl: string = "", pointCloudUrl: strin
         }
     }
 
-    if (!modelUrl || !pointCloudUrl) {
+    if (!state?.modelUrl || !state?.pointCloudUrl) {
         return (
             <div className="w-screen h-screen flex items-center justify-center bg-indigo-200">
                 <p>Loading 3D Viewer...</p>
