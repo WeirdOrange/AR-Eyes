@@ -20,6 +20,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import LoadingTerminal from "../Components/ModelComponents/LoadingTerminal.tsx";
 import PointCloudViewer from "./testPointCloudViewer.tsx";
 import ToolTipButton from "../Components/TooltipButton.tsx";
+import { useImageStore, useModelStore } from "../Components/ModelComponents/ModelStore.ts";
 
 const tabs = [
     {
@@ -62,13 +63,15 @@ export default function InputGallery() {
     const location = useLocation();
     const importedImages = location.state as File[];
 
+    const imageFiles = useImageStore((state) => state.imageFiles);
+    const setImageFiles = useImageStore((state) => state.setImages);
+
     const imageRndrRef = useRef<Rnd | null>(null);
     const [rndHeight, setRndHeight] = useState<number>(window.innerHeight*0.4);
     const [elementHeight, setEleHeight] = useState<number>(window.innerHeight*0.6);
     const [startY, setStartY] = useState<number>(0);
 
     const [childData, setChildData] = useState('No Image Found'); // Transfer to Image Slider
-    const [imageFiles, setImageFiles] = useState<File[]>([]);
     const handleImagefromGallery = (data) => {
         setChildData(data);
         console.log(childData);
@@ -82,12 +85,6 @@ export default function InputGallery() {
         setFileData(parseInt(data));
         console.log("File: ", tabs[fileData]);
     }
-
-    useEffect(() => {
-        if (importedImages) {
-            setImageFiles(importedImages.importedImages);
-        }
-    },[])
 
     // Uploading
     const [status, setStatus] = useState<string>('Idle');
@@ -220,6 +217,9 @@ export default function InputGallery() {
 
                     setCompressedModelUrl(plyUrl);
                     setCompleteModelUrl(modelUrl);
+                    useModelStore.getState().setPointCloudUrl(plyUrl);
+                    useModelStore.getState().setModelUrl(modelUrl);
+
                     setStatusCode(50);
                     setStatus('Optimization Complete! 3D Model is Ready to View.');
                     imageRndrRef.current?.updateSize({width: "50vw", height: "20vh"})
@@ -504,6 +504,9 @@ export default function InputGallery() {
                                         </a>
                                         <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => setShowCLP(!showCLP)}>
                                             Process 3D Reconstruction
+                                        </button>
+                                        <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => window.location.href = "/Model-Viewer"}>
+                                            Test Model Viewer
                                         </button>
                                     </div>
 

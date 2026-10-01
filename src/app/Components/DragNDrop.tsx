@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 interface FileUploadProps {
-    importedImages: File[];
+    importedImages?: File[];
     onFilesSelected: (files: File[]) => void;
     maxSizeMB?: number;
     allowedTypes?: string[];
@@ -73,12 +73,6 @@ export default function DragNDropBox ({importedImages, onFilesSelected, maxSizeM
     const triggerFileInput = () => {
         inputRef.current?.click();
     }
-
-    const removeFile = (removalIndex: number) => {
-        const filteredFiles = files.filter((_, idx) => idx !== removalIndex);
-        setFiles(filteredFiles);
-        onFilesSelected(filteredFiles);
-    };
 
     return (
         <div className="w-full max-w-xl mx-auto p-6 bg-white rounded-xl shadow-md border border-gray-100">

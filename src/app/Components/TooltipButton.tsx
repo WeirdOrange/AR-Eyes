@@ -7,7 +7,7 @@ interface TooltipProps {
   position?: 'top' | 'bottom' | 'left' | 'right';
 }
 
-export const TooltipButton: FC<TooltipProps> = ({
+const TooltipButton: FC<TooltipProps> = ({
   text,
   children,
   position = 'top',
@@ -45,3 +45,5 @@ export const TooltipButton: FC<TooltipProps> = ({
     </div>
   );
 };
+
+export default TooltipButton;

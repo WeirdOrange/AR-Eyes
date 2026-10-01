@@ -79,7 +79,7 @@ export default function ImportedGallery ({importedImages, onDataSubmit, onImageS
             <button type="button" className="bg-red-300 px-3 mr-1 h-full rounded-lg" onClick={handleDeleteAll}>Delete All</button>
         </div>
         <div className="flex w-full h-[84%] bg-white">
-            <div className={`flex flex-col p-4 w-full h-full overflow-y-scroll scrollbar-minimal ${isAddImageValid ? "opacity-50 pointer-events-none" : ""}`}>
+            <div className={`flex flex-col p-4 w-full h-full overflow-y-scroll scrollbar-minimal ${isAddImageValid ? "" : "opacity-50 pointer-events-none"}`}>
                 {selectedFiles.map((item, idx) => (
                     <div key={`${item.name}-${idx}`} className={`
                                 w-full h-12 cursor-pointer rounded transition-all flex justify-between items-center

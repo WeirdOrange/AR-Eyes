@@ -6,6 +6,10 @@
 *.env.vars
 *.wrangler
 
+# Supabase
+supabase/.temp/
+supabase/.branches
+
 # Logs
 logs
 *.log

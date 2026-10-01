@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 import DragNDropBox from "../Components/DragNDrop.tsx";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 // import { supabaseClient } from '../../supabaseClient.ts';
 
 const pipelineContent = [
@@ -25,8 +26,6 @@ const pipelineContent = [
 ]
 
 export default function ModelLibraryPage() {
-    const [photo, setPhoto] = useState(null);
-
     // Upload Images
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [openDialog, setOpenDialog] = useState<boolean>();
@@ -37,15 +36,15 @@ export default function ModelLibraryPage() {
     }
 
     const navigate = useNavigate();
-    
+    const setImages = useImageStore((state) => state.setImages);
+
     const handleUploadSubmit = () => {
         if (selectedFiles.length === 0) {
             alert(`Please select files first`);
         };
 
-        navigate('/Input-Gallery', { 
-            state: { importedImages: selectedFiles satisfies File[] } 
-        });
+        setImages(selectedFiles);
+        navigate('/Input-Gallery');
     }
     
     const removeFile = (removalIndex: number) => {
@@ -112,7 +111,6 @@ export default function ModelLibraryPage() {
                         <AnimatePresence>
                             {openDialog && (
                                 <motion.div 
-                                    // 1. Fade in/out the dark overlay background
                                     initial={{ opacity: 0 }}
                                     animate={{ opacity: 1 }}
                                     exit={{ opacity: 0 }}
@@ -120,10 +118,9 @@ export default function ModelLibraryPage() {
                                     role="dialog"
                                 >
                                     <motion.div 
-                                        // 2. Slide up and fade in the actual modal box
-                                        initial={{ opacity: 0, y: 40 }} // Starts 40px down and invisible
-                                        animate={{ opacity: 1, y: 0 }}  // Slides to normal position
-                                        exit={{ opacity: 0, y: 40 }}    // Slides back down on close
+                                        initial={{ opacity: 0, y: 40 }}
+                                        animate={{ opacity: 1, y: 0 }} 
+                                        exit={{ opacity: 0, y: 40 }}
                                         transition={{ 
                                             type: "spring", 
                                             damping: 25, 
