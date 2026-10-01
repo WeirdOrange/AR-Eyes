@@ -20,7 +20,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import LoadingTerminal from "../Components/ModelComponents/LoadingTerminal.tsx";
 import PointCloudViewer from "./testPointCloudViewer.tsx";
 import ToolTipButton from "../Components/TooltipButton.tsx";
-import { useImageStore, useModelStore } from "../Components/ModelComponents/ModelStore.ts";
+import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 
 const tabs = [
     {

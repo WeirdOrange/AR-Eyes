@@ -3,7 +3,6 @@ import DropDownButton from "../Components/ModelComponents/DropDownButton";
 import { ModelSceneManager } from "../Components/ModelComponents/ModelSceneManager";
 import { ModelSidebar } from "../Components/ModelComponents/ModelSidebar";
 import { FiChevronsRight, FiHome } from "react-icons/fi";
-import { useModelStore } from "../Components/ModelComponents/ModelStore";
 
 const options = [
     {icon: FiChevronsRight, text: "Edit"},
