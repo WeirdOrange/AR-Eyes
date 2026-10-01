@@ -71,12 +71,12 @@ export default function ImportedGallery ({importedImages, onDataSubmit, onImageS
 
     return (
         <>
-        <div className={`flex gap-4 bg-light-white border-b h-[16%] p-2 pt-[1%] cursor-grab active:cursor-grabbing text-dark-black text-xs font-mono text-left items-center ${isAddImageValid ? "" : "opacity-50 pointer-events-none"}`}>
+        <div className={`flex gap-4 bg-light-white border-b h-[16%] p-2 pt-[1%] cursor-grab active:cursor-grabbing text-dark-black text-xs font-mono text-left items-center ${isAddImageValid ? "" : "pointer-events-none"}`}>
             <p>Selected Images</p>
             <p className="text-purple-gray">{selectedIds.size} /{selectedFiles.length}</p>
             <p className="text-purple-gray hover:text-black" onClick={handleSelectAll}>All</p>
             <div className="ml-auto"></div>
-            <button type="button" className="bg-red-300 px-3 mr-1 h-full rounded-lg" onClick={handleDeleteAll}>Delete All</button>
+            <button type="button" className={`bg-red-300 px-3 mr-1 h-full rounded-lg ${isAddImageValid ? "" : "opacity-50"}`} onClick={handleDeleteAll}>Delete All</button>
         </div>
         <div className="flex w-full h-[84%] bg-white">
             <div className={`flex flex-col p-4 w-full h-full overflow-y-scroll scrollbar-minimal ${isAddImageValid ? "" : "opacity-50 pointer-events-none"}`}>

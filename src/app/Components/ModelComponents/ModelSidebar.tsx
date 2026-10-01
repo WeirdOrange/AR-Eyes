@@ -23,7 +23,7 @@ export const ModelSidebar = () => {
     <>
     <motion.nav
       layout
-      className={`sticky ${open ? "top-0 left-0 w-56 h-16 pr-2 pt-2 pb-2 bg-transparent" : "top-4 left-4 w-28 h-10 p-2 bg-light-white border-2 border-blue-periwinkle hover:bg-light-blue"} flex shrink-0 rounded items-center gap-2 z-20 content-center`}
+      className={`sticky ${open ? "top-0 left-0 w-56 h-16 pr-2 pt-2 pb-2 bg-transparent" : "top-4 left-4 w-28 h-10 p-2 bg-light-purple border-2 border-blue-periwinkle hover:bg-light-blue"} flex shrink-0 rounded items-center gap-2 z-20 content-center`}
     >
       <div className={`flex w-full h-full aspect-square rounded-md  justify-content-center items-center`}>
           <img src={logo} alt="" className="w-[80%] h-full object-fit" onClick={() => window.location.href = "/Model-Library"}/>

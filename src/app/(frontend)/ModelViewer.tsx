@@ -12,13 +12,10 @@ const options = [
     {icon: FiHome, text: "Remove"},
 ]
 
-export default function ModelViewer () {
+export default function ModelViewer (modelUrl: string = "", pointCloudUrl: string = "") {
     const reactCanvas = useRef(null);
     const managerRef = useRef<ModelSceneManager|null>(null);
     const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
-
-    const modelUrl = useModelStore((state) => state.modelUrl);
-    const pointCloudUrl = useModelStore((state) => state.pointCloudUrl);
 
     // Setup Basic Babylon Scene and Engine
     useEffect(() => {
@@ -56,6 +53,14 @@ export default function ModelViewer () {
             managerRef.current?.updatePointCloudToModel();
             setIsPointCloudVisible(false);
         }
+    }
+
+    if (!modelUrl || !pointCloudUrl) {
+        return (
+            <div className="w-screen h-screen flex items-center justify-center bg-indigo-200">
+                <p>Loading 3D Viewer...</p>
+            </div>
+        );
     }
 
     return (

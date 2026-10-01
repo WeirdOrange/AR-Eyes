@@ -35,7 +35,7 @@ const TooltipButton: FC<TooltipProps> = ({
 
       {/* Tooltip Content wrapper */}
       <div
-        className={`absolute pointer-events-none invisible opacity-0 transition-opacity duration-200 group-hover:visible group-hover:opacity-100 z-50 px-2.5 py-1.5 text-xs font-medium text-white bg-green-400 rounded shadow-md whitespace-nowrap ${positionClasses[position]}`}
+        className={`absolute pointer-events-none invisible opacity-0 transition-opacity duration-200 group-hover:visible group-hover:opacity-100 z-50 px-2.5 py-1.5 text-xs font-medium text-white bg-text rounded shadow-md whitespace-nowrap ${positionClasses[position]}`}
         role="tooltip"
       >
         {text}

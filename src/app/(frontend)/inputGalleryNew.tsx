@@ -217,14 +217,13 @@ export default function InputGallery() {
 
                     setCompressedModelUrl(plyUrl);
                     setCompleteModelUrl(modelUrl);
-                    useModelStore.getState().setPointCloudUrl(plyUrl);
-                    useModelStore.getState().setModelUrl(modelUrl);
 
                     setStatusCode(50);
                     setStatus('Optimization Complete! 3D Model is Ready to View.');
+                    
                     imageRndrRef.current?.updateSize({width: "50vw", height: "20vh"})
                     imageRndrRef.current?.updatePosition({x: 0, y: window.innerHeight * 0.8})
-
+                    setRndHeight(window.innerHeight * 0.2);
                 } catch (error: any) {
                     console.error("Compression error: ", error);
                     setStatus(`Compression Error: ${error.message}`);
@@ -302,6 +301,13 @@ export default function InputGallery() {
         setIsEditOpen(true);
         setIsPropOpen(true);
         imageRndrRef.current?.updateSize({width: "100vw", height: "40vh"})
+    }
+    const handleToModelViewer = () => {
+        if (!completeModelUrl || !compressedModelUrl) {
+            console.error("Model URLs are not available for navigation.");
+            return;
+        }
+        navigate('/model-viewer', { state: { modelUrl: completeModelUrl, pointCloudUrl: compressedModelUrl } });
     }
 
     const handleStartReconstruction = () =>{
@@ -444,8 +450,8 @@ export default function InputGallery() {
                 <>
                 <div className={`absolute min-w-screen ${statusCode === 50 ? "h-[80vh]" : "h-[60vh]"} top-0 left-0 bg-shadow-semi-transparent text-light-white z-5 content-center`} style={{height: elementHeight}}>
                     {statusCode != null && statusCode >= 0 && statusCode < 50 && (
-                        <div className="w-[50%] h-[50%] bg-light-white rounded-xl justify-self-center">
-                            <p className="text-2xl font-bold text-text">Starting 3D Reconstruction</p>
+                        <div className="w-[50%] h-[50%] bg-light-white rounded-xl justify-self-center p-4">
+                            <p className="text-2xl font-bold text-text mt-4">Starting 3D Reconstruction</p>
                             <div className="mt-4 text-sm font-mono text-gray-700 bg-gray-50 p-2 rounded">
                                 Status: {status}
                             </div>
@@ -458,6 +464,9 @@ export default function InputGallery() {
                                     ></div>
                                 </div>
                             )}
+                            <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold mt-4" onClick={() => handleStopReconstruction()}>
+                                Stop Reconstruction
+                            </button>
                         </div>
                     )}
                     
@@ -466,24 +475,27 @@ export default function InputGallery() {
 
                             {showCLP ? (
                                 <div className="w-[80%] h-[90%] bg-dark-gray">
-                                    <h3 className="text-xl font-bold mb-4 font-mono text-light-white">Point Cloud Preview</h3>
+                                    <h3 className="text-xl font-bold mb-4 font-mono text-light-white mt-2">Point Cloud Preview</h3>
 
                                     <PointCloudViewer assetUrl={compressedModelUrl} />
                                     
-                                    <div className="flex gap-4 mb-0 grid-cols-3">
+                                    <div className="flex gap-4 mb-0 grid-cols-3 mt-1">
                                         <div className="w-full"></div>
 
                                         <div className="w-full">
                                             <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => setShowCLP(!showCLP)}>
                                                 Process 3D Reconstruction
                                             </button>
+                                            <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => handleToModelViewer}>
+                                                Test Model Viewer
+                                            </button>
                                         </div>
                                         
-                                        <div className="w-full ">
+                                        <div className="w-full h-full">
                                             <a 
                                                 href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
                                                 download
-                                                className="inline-block text-sm  text-white rounded hover:bg-green-700 transition"
+                                                className="inline-block text-sm  text-white rounded bg-trendy-blue px-2 py-1 hover:bg-text transition"
                                             >
                                                 <ToolTipButton text={"Download ZIP file"} children={<LuDownload />} position={'top'}/>
                                             </a>
