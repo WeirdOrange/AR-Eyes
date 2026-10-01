@@ -64,6 +64,10 @@ export default function ModelViewer () {
     }
 
     if (!state?.modelUrl || !state?.pointCloudUrl) {
+    console.log("Model URL:", state.modelUrl);
+    console.log("Point Cloud URL:", state.pointCloudUrl);
+    console.log("State Transferred:", state);
+
         return (
             <div className="w-screen h-screen flex items-center justify-center bg-indigo-200">
                 <p>Loading 3D Viewer...</p>

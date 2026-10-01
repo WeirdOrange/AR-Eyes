@@ -130,7 +130,7 @@ export default function LoadingTerminal ({ progress, imageCount, statusCode }: T
 
                 return (
                 <div key={idx} className={isHighlight ? "text-dark-blue font-bold" : "text-text"}>
-                    <span className="opacity-50 mr-2">{`[${new Date().toISOString().substring(11, 19)}]`}</span>
+                    <span className="opacity-50 mr-2">{log.time}</span>
                     {log.text}
                 </div>
                 );

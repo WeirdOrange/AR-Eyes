@@ -296,11 +296,15 @@ export default function InputGallery() {
     const handleReturn = () => {
         navigate(-1);
     }
-    const handleStopReconstruction = () => {
+    const handleStopReconstruction = async () => {
         setIsSubmitted(false);
         setIsEditOpen(true);
         setIsPropOpen(true);
         imageRndrRef.current?.updateSize({width: "100vw", height: "40vh"})
+
+        const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}`, {
+                method: 'POST'
+            });
     }
     const handleToModelViewer = () => {
         if (!completeModelUrl || !compressedModelUrl) {
@@ -459,7 +463,7 @@ export default function InputGallery() {
                             {taskId && statusCode === 20 && (
                                 <div className="mt-4 w-full bg-gray-200 rounded-full h-2.5">
                                     <div 
-                                    className="bg-blue-600 h-4 rounded-full transition-all duration-500" 
+                                    className="bg-blue-600 h-3 rounded-full transition-all duration-500" 
                                     style={{ width: `${progress}%` }}
                                     ></div>
                                 </div>
@@ -475,18 +479,18 @@ export default function InputGallery() {
 
                             {showCLP ? (
                                 <div className="w-[80%] h-[90%] bg-dark-gray">
-                                    <h3 className="text-xl font-bold mb-4 font-mono text-light-white mt-2">Point Cloud Preview</h3>
+                                    <h3 className="text-xl font-bold mb-2 font-mono text-light-white mt-4">Point Cloud Preview</h3>
 
                                     <PointCloudViewer assetUrl={compressedModelUrl} />
                                     
-                                    <div className="flex gap-4 mb-0 grid-cols-3 mt-1">
+                                    <div className="flex gap-4 mb-0 grid-cols-3 mt-4">
                                         <div className="w-full"></div>
 
-                                        <div className="w-full">
+                                        <div className="w-full flex">
                                             <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => setShowCLP(!showCLP)}>
                                                 Process 3D Reconstruction
                                             </button>
-                                            <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => handleToModelViewer}>
+                                            <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => handleToModelViewer()}>
                                                 Test Model Viewer
                                             </button>
                                         </div>
@@ -517,7 +521,7 @@ export default function InputGallery() {
                                         <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => setShowCLP(!showCLP)}>
                                             Process 3D Reconstruction
                                         </button>
-                                        <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => window.location.href = "/Model-Viewer"}>
+                                        <button className="w-48 h-8 text-text text-sm border border-amber-500 bg-light-white" onClick={() => handleToModelViewer()}>
                                             Test Model Viewer
                                         </button>
                                     </div>
