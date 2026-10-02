@@ -1,10 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import type { ODMEdits } from "./ModelComponents/ImageEditing";
 
-export default function ImageSlider( { imageUrl }: { imageUrl: string }) {
+interface ImageSliderProps {
+  imageUrl: string;
+  edits?: ODMEdits;
+}
+
+export default function ImageSlider( { imageUrl, edits }: ImageSliderProps ) {
   const containerRef = useRef(null);
   const [position, setPosition] = useState(50);
 
   const handleMove = (clientX) => {
+    if (!containerRef.current) return;
     const bounds = containerRef.current.getBoundingClientRect();
 
     const x = clientX - bounds.left;
@@ -25,6 +32,7 @@ export default function ImageSlider( { imageUrl }: { imageUrl: string }) {
     const onMouseMove = (e) => {
       handleMove(e.clientX);
     };
+
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", stopDrag);
   };
@@ -41,6 +49,25 @@ export default function ImageSlider( { imageUrl }: { imageUrl: string }) {
     window.addEventListener("touchmove", onTouchMove);
     window.addEventListener("touchend", stopTouch);
   };
+
+  const generatePreviewFilter = () => {
+    if (!edits) return "";
+    
+    const brightness = 100 + (edits.exposure || 0);
+    const contrast = 100 + (edits.contrast || 0);
+    const saturation = 100 + (edits.saturation || 0);
+
+    const sepia = (edits.temperature || 0) > 0 ? (edits.temperature || 0) * 0.4 : 0;
+    const hueRotate = edits.tint || 0;
+
+    return `
+      brightness(${brightness}%)
+      contrast(${contrast}%)
+      saturate(${saturation}%)
+      sepia(${sepia}%)
+      hue-rotate(${hueRotate}deg)
+    `.trim();
+  }
 
   return (
     <div className="relative w-full h-full flex justify-center items-center">
@@ -82,9 +109,6 @@ export default function ImageSlider( { imageUrl }: { imageUrl: string }) {
         <div className="absolute top-4 left-40 bg-black/50 text-white px-3 py-1 rounded-lg text-sm backdrop-blur-sm opacity-60">
           Edited
         </div>
-        {/* <div className="absolute top-4 right-4 bg-black/50 text-white px-3 py-1 rounded-lg text-sm backdrop-blur-sm opacity-60">
-          Edited
-        </div> */}
       </div>
     </div>
   );

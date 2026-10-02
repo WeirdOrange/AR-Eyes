@@ -552,7 +552,7 @@ export default function InputGallery() {
                                             <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => setShowCLP(!showCLP)}>
                                                 Process 3D Reconstruction
                                             </button>
-                                            <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => handleToModelViewer()}>
+                                            <button className="w-48 h-8 text-light-white text-xs border border-amber-500 bg-moody-blue font-bold" onClick={() => handleToModelViewer()}>
                                                 Save and View in Model Viewer
                                             </button>
                                         </div>

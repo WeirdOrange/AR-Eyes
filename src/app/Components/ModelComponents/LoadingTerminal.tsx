@@ -129,7 +129,7 @@ export default function LoadingTerminal ({ progress, imageCount, statusCode }: T
                 const isHighlight = log.text.includes('✓') || log.text.includes('converged');
 
                 return (
-                <div key={idx} className={isHighlight ? "text-dark-blue font-bold" : "text-text"}>
+                <div key={idx} className={isHighlight ? "text-black font-bold" : "text-dark-blue"}>
                     <span className="opacity-50 mr-2">{log.time}</span>
                     {log.text}
                 </div>

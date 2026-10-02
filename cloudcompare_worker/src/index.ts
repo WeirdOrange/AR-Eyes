@@ -30,13 +30,6 @@ app.post('/compress', async (req: Request, res: Response) => {
     }
 
     const taskFolder2 = path.join('/var/www/data', taskId);
-    // let inputObj = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model_geo.obj');
-    // if (!fs.existsSync(inputObj)) {
-    //     inputObj = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model.obj');
-    // }
-
-    // const outputObj = path.join(taskFolder2, 'odm_texturing', 'model_rotated.obj');
-    
     let inputGlb = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model_geo.glb');
     if (!fs.existsSync(inputGlb)) {
         inputGlb = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model.glb');
