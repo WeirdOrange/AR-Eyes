@@ -1,6 +1,6 @@
 import { ImportMeshAsync, TransformNode } from "@babylonjs/core";
 import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
-import { randomUUID } from "crypto";
+import { v4 as uuidv4 } from 'uuid';
 
 export async function loadModelToScene(
     { manager }: SceneComponentProp,
@@ -21,7 +21,7 @@ export async function loadModelToScene(
                 }
             }}
         ).then((result) => {
-            const masterAnchor = new TransformNode(`{model_${result.meshes[0].name}_${randomUUID()}}`, manager.scene);
+            const masterAnchor = new TransformNode(`{model_${result.meshes[0].name}_${uuidv4()}}`, manager.scene);
 
             result.meshes.forEach((mesh) => {
                 if (!mesh.parent) {

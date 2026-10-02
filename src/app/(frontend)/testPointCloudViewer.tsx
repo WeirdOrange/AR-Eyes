@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Engine, Scene, ArcRotateCamera, Vector3, Color4, ImportMeshAsync, HemisphericLight, TransformNode } from '@babylonjs/core';
 import "@babylonjs/loaders/SPLAT/splatFileLoader";
-import { randomUUID } from 'crypto';
+import { v4 as uuidv4 } from 'uuid';
 
 
 export default function PointCloudViewer({ assetUrl }: { assetUrl: string }) {
@@ -26,7 +26,7 @@ export default function PointCloudViewer({ assetUrl }: { assetUrl: string }) {
     // Loading Mesh URL
     ImportMeshAsync( assetUrl, scene)
       .then((result) => {
-        const masterAnchor = new TransformNode(`{model_${result.meshes[0].name}_${randomUUID()}}`, scene);
+        const masterAnchor = new TransformNode(`{model_${result.meshes[0].name}_${uuidv4()}}`, scene);
 
         result.meshes.forEach((mesh) => {
             if (!mesh.parent) {
