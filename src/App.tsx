@@ -9,7 +9,7 @@ import SceneBuilderPage from "./app/(frontend)/SceneBuilder.tsx";
 import ModelLibraryPage from "./app/(frontend)/ModelLibrary.tsx";
 import ModelCreationPage from "./app/(frontend)/ModelCreation.tsx";
 import ConnectCameraPage from "./app/(frontend)/ConnectCamera.tsx";
-import InputGallery from "./app/(frontend)/InputGallery.tsx";
+import InputGallery from "./app/(frontend)/inputGallery.tsx";
 
 import BabylonARScene from "./app/Components/WebXRComponents/BBLTestARScene.tsx";
 import FloorPlanEditor from "./app/(frontend)/Connectiontest.tsx"
