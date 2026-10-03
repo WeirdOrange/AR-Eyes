@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { CiEdit } from "react-icons/ci";
 import Slider from "../Slider";
 import EditorSlider from "./ImageEditingSlider";
@@ -25,15 +25,18 @@ export interface ODMEdits {
 
 export interface DatasetImage {
     id: string;
-    name?: string;
+    file: File;
     url: string;
     edits: ODMEdits;
 }
 
 interface imageEditingProps {
     elementHeight: number;
-    isEditOpen: boolean
+    isEditOpen: boolean;
+    selectedIds: Set<string>;
+    datasetImages: DatasetImage[];
     toggleEditDrawer: () => void;
+    setDatasetImages: Dispatch<SetStateAction<DatasetImage[]>>
 }
 
 const DEFAULT_EDITS: ODMEdits = {
@@ -78,35 +81,23 @@ const SLIDER_GROUPS = [
   }
 ] as const;
 
-export default function ImageEditing({elementHeight, isEditOpen, toggleEditDrawer}:imageEditingProps) {
+export default function ImageEditing({elementHeight, isEditOpen, toggleEditDrawer, selectedIds, datasetImages, setDatasetImages}:imageEditingProps) {
     // Edits Functions
-    const [images, setImages] = useState<File[]>()
-    const [selectedIds, setSelectedIds] = useState(new Set());
-
     // Derive current settings or fallback to default
     const activeEdits = useMemo(() => {
         if (selectedIds.size === 0) return DEFAULT_EDITS;
 
         const firstSelectedId = Array.from(selectedIds)[0];
-        const activeImage = images?.find(img => img.id === firstSelectedId);
+        const activeImage = datasetImages?.find(img => img.id === firstSelectedId);
         
         return activeImage?.edits || DEFAULT_EDITS;
 
-    }, [images, selectedIds]);
-
-    const toggleSelection = (id:string) => {
-        setSelectedIds(prev => {
-            const newSet = new Set(prev);
-            if (newSet.has(id)) newSet.delete(id);
-            else newSet.add(id);
-            return newSet
-        })
-    }
+    }, [datasetImages, selectedIds]);
 
     const applyBatchEdit = <K extends keyof ODMEdits>(key:K, value:ODMEdits[K]) => {
         if (selectedIds.size === 0) return;
 
-        setImages(prev => prev.map(img => selectedIds.has(img.id) ? 
+        setDatasetImages(prev => prev.map(img => selectedIds.has(img.id) ? 
             {...img, edits: {...img.edits,[key]:value}}:
             img
         ));
@@ -117,7 +108,7 @@ export default function ImageEditing({elementHeight, isEditOpen, toggleEditDrawe
     }
 
     const resetToDefault = () => {
-        setImages(prev => prev.map(img => selectedIds.has(img.id) ?
+        setDatasetImages(prev => prev.map(img => selectedIds.has(img.id) ?
             {...img, edits: DEFAULT_EDITS}:
             img
         ));

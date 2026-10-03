@@ -9,11 +9,11 @@ import {
 } from "react-icons/fi";
 
 import { useEffect, useRef, useState } from "react";
-import ImageEditing from "../Components/ModelComponents/ImageEditing.tsx";
+import ImageEditing, { type DatasetImage, type ODMEdits } from "../Components/ModelComponents/ImageEditing.tsx";
 import ImportedGallery from "../Components/ModelComponents/ImportedGallery.tsx";
 import TabSelect from "../Components/SelectorTabs.tsx";
 import StaggeredDropDown from "../Components/Dropdown.tsx";
-import ImageSlider from "../Components/ImageSlider.tsx";
+import ImageSlider from "../Components/ModelComponents/ImageSlider.tsx";
 import { Rnd } from "react-rnd";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -59,23 +59,84 @@ const options = [
     {icon: FiTrash, text: "Remove"},
 ]
 
-export default function InputGallery() {
-    const location = useLocation();
-    const importedImages = location.state as File[];
+const DEFAULT_EDITS: ODMEdits = {
+    objectMasking: false,
+    clahe: false,
+    normalize: false,
+    whiteBalance: 0, temperature: 0, tint: 0,
+    exposure: 0, contrast: 0, highlights: 0,
+    shadows: 0, whites: 0, blacks: 0, noise: 0,
+    sharpenAmount: 0, clarity: 0, vibrance: 0, saturation: 0
+};
 
+
+export default function InputGallery() {
+    // Centralize Image State Management
     const imageFiles = useImageStore((state) => state.imageFiles);
     const setImageFiles = useImageStore((state) => state.setImages);
 
+    const [datasetImages, setDatasetImages] = useState<DatasetImage[]>(
+        imageFiles.map((file) => ({
+            id: `${file.name}-${file.lastModified}`,
+            file: file,
+            url: URL.createObjectURL(file),
+            edits:  {...DEFAULT_EDITS}
+        })) || []);
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+    const activeImage = datasetImages.find(img => selectedIds.has(img.id)) || datasetImages[0];
+
+    // Upload New Images
+    useEffect(() => {
+        if (imageFiles && imageFiles.length > 0) {
+            setDatasetImages(prev => {
+                const existingIds = new Set(datasetImages.map(img => img.id));
+                const newImages = imageFiles
+                .filter((file) => !existingIds.has(`${file.name}-${file.lastModified}`))
+                .map((file) => ({
+                    id: `${file.name}-${file.lastModified}`,
+                    file: file,
+                    url: URL.createObjectURL(file),
+                    edits:  {...DEFAULT_EDITS}
+                }));
+                return [...prev, ...newImages];
+            });
+        }
+    }, [imageFiles]);
+
+    // Temporary Variable Viewing
+    // useEffect(() => {
+    //     console.log("Selected IDs: ", selectedIds);
+    //     console.log("Finding: ", datasetImages.find(img => selectedIds.has(img.id)));
+    //     console.log("Active Image Variable: ", activeImage);
+    //     console.log(datasetImages);
+    // },[selectedIds])
+    
+    // Rnd Properties
     const imageRndrRef = useRef<Rnd | null>(null);
     const [rndHeight, setRndHeight] = useState<number>(window.innerHeight*0.4);
     const [elementHeight, setEleHeight] = useState<number>(window.innerHeight*0.6);
     const [startY, setStartY] = useState<number>(0);
 
-    const [childData, setChildData] = useState('No Image Found'); // Transfer to Image Slider
-    const handleImagefromGallery = (data) => {
-        setChildData(data);
-        console.log(childData);
+    // ImportedGallery Functions
+    const handleDeleteImages = (idsToRemove: string[]) => {
+        setDatasetImages(prev => {
+            const remainingImages = prev.filter(img => !idsToRemove.includes(img.id));
+            const deletedImages = prev.filter(img => idsToRemove.includes(img.id));
+
+            deletedImages.forEach(img => URL.revokeObjectURL(img.url));
+            const remainingFiles = remainingImages.map(img => img.file);
+            setImageFiles(remainingFiles);
+
+            return remainingFiles;
+        });
+
+        setSelectedIds(prev => {
+            const newSelected = new Set(prev);
+            idsToRemove.forEach(id => newSelected.delete(id));
+            return newSelected;
+        });
     }
+
     const handleSaveUploadedImages = (files:File[]) => {
         setImageFiles(files)
     }
@@ -83,7 +144,7 @@ export default function InputGallery() {
     const [fileData, setFileData] = useState<number>(0);
     const handleFromFile = (data) => {
         setFileData(parseInt(data));
-        console.log("File: ", tabs[fileData]);
+        // console.log("File: ", tabs[fileData]);
     }
 
     // Uploading
@@ -140,10 +201,10 @@ export default function InputGallery() {
             if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
             
             const data = await response.json();
-            console.log("data: ", data);
+            // console.log("data: ", data);
             const taskuuid = data.uuid;
             setTaskId(taskuuid);
-            console.log("TaskID: ", taskuuid)
+            // console.log("TaskID: ", taskuuid)
 
             const fileArray = Array.from(imageFiles);
             const CHUNK_SIZE = 10;
@@ -169,7 +230,7 @@ export default function InputGallery() {
 
                 if (!uploadRes.ok) throw new Error(`Chunk ${chunkNumber} failed: ${uploadRes.statusText}`);
             }
-            console.log("State TaskID: ", taskId)
+            // console.log("State TaskID: ", taskId)
 
             setStatus('Committing task to engine...');
             const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}`, {
@@ -177,7 +238,7 @@ export default function InputGallery() {
                 signal: abortControllerRef.current?.signal
             });
             console.log("Upload response: ", commitRes.json())
-            console.log("Saved TaskID: ", taskuuid)
+            // console.log("Saved TaskID: ", taskuuid)
 
             if (!commitRes.ok) throw new Error(`Commit failed: ${commitRes.statusText}`)
             setStatus(`Upload Complete! Task queued with UUID: ${taskuuid}`);
@@ -196,8 +257,7 @@ export default function InputGallery() {
     }
     
     useEffect(() => {
-        console.log("Status Code: ", statusCode);
-        console.log("Imported Gallery from Creation: ", importedImages);
+        // console.log("Status Code: ", statusCode);
 
         if (!taskId) return;
         if (statusCode === 40 && taskId && imageFiles) {
@@ -222,7 +282,6 @@ export default function InputGallery() {
                     }
 
                     const data = await response.json();
-                    console.log("CC data: ",data)
                     const plyUrl = `${import.meta.env.VITE_CLOUDCOMPARE_URL}${data.relativeDownloadUrl}`;
                     const modelUrl = `${import.meta.env.VITE_CLOUDCOMPARE_URL}${data.modelDownloadUrl}`;
 
@@ -284,29 +343,28 @@ export default function InputGallery() {
         } else if (tabId === 1) {
             setIsGallerySelected(true);
         }
-    }
+    };
     
     const [isEditOpen, setIsEditOpen] = useState(true);
     const toggleEditDrawer = () => {
         setIsEditOpen(!isEditOpen);
     };
 
-    // const getZIndex = (windowName:string) => (active === windowName ? 50 : 0);
-    
     const [activeDropdown, setActiveDropdown] = useState<string>("");
     const toggleDropdown = (data:string) => {
         setActiveDropdown((prev) => (prev === data ? "" : data));
-    }
+    };
     const closeDropdown = () => {
         setActiveDropdown("");
-    }
+    };
 
     const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
 
     const navigate = useNavigate();
     const handleReturn = () => {
         navigate(-1);
-    }
+    };
+
     const handleStopReconstruction = async () => {
         console.log("Aborting ongoing upload or processing...");
         if (abortControllerRef.current) {
@@ -322,7 +380,7 @@ export default function InputGallery() {
                     method: 'POST',
                     body: cancelData
                 });
-                console.log(`Task ${taskId} canceled successfully.`);
+                console.log(`Task ${taskId} cancelled successfully.`);
             } catch (error) {
                 console.error("Error canceling task:", error);
             }
@@ -338,14 +396,15 @@ export default function InputGallery() {
         setStatus('Idle');
 
         imageRndrRef.current?.updateSize({width: "100vw", height: "40vh"})
-    }
+    };
+
     const handleToModelViewer = () => {
         if (!completeModelUrl || !compressedModelUrl) {
             console.error("Model URLs are not available for navigation.");
             return;
         }
         navigate('/model-viewer', { state: { modelUrl: completeModelUrl, pointCloudUrl: compressedModelUrl } });
-    }
+    };
 
     const handleStartReconstruction = () =>{
         setIsSubmitted(true);
@@ -354,7 +413,7 @@ export default function InputGallery() {
         imageRndrRef.current?.updateSize({width: "50vw", height: "40vh"})
         
         handleUpload();
-    }
+    };
 
     useEffect(() => {
         const setInitialPosition = () => {
@@ -366,7 +425,7 @@ export default function InputGallery() {
         };
 
         setInitialPosition();
-        console.log("Current Image Files: ", imageFiles);
+        // console.log("Current Image Files: ", imageFiles);
         
     }, [rndHeight, imageFiles]);
 
@@ -377,7 +436,6 @@ export default function InputGallery() {
             <div className={`absolute top-[1%] z-50 ${isEditOpen ? 'left-[2%]' : 'left-[5%]'}`}>
                 <button type="button" className="font-dm text-xs flex text-normal-gray px-2 py-2 -ml-2" 
                 onClick={isSubmitted ? () => handleStopReconstruction() : () => handleReturn()}
-                // onClick={isSubmitted ? () => console.log("Testing Onclick") : () => console.log("Testing if it works") }
                 >
                     <ArrowLeftIcon className="w-4 mr-2" style={isSubmitted ? { strokeWidth: "20" } : {}}/>
                     <p className={`${isSubmitted ? "font-bold" : "font-normal"}`}>Return</p>
@@ -385,11 +443,21 @@ export default function InputGallery() {
             </div>
 
             <div className="Main-Image-Viewer pt-8">
-                <ImageSlider imageUrl={childData}/>
+                <ImageSlider 
+                    imageUrl={activeImage?.url || ""} 
+                    edits={activeImage?.edits || DEFAULT_EDITS}
+                    />
             </div>
 
             <div className="Editing" >
-                <ImageEditing elementHeight={elementHeight} isEditOpen={isEditOpen} toggleEditDrawer={toggleEditDrawer}/>
+                <ImageEditing 
+                    elementHeight={elementHeight} 
+                    isEditOpen={isEditOpen} 
+                    toggleEditDrawer={toggleEditDrawer}
+                    selectedIds={selectedIds}
+                    datasetImages={datasetImages}
+                    setDatasetImages={setDatasetImages}
+                    />
             </div>
 
 
@@ -603,7 +671,14 @@ export default function InputGallery() {
                         topLeft: false,    // Disable diagonal width change
                     }}
                 >
-                    <ImportedGallery importedImages={imageFiles} onDataSubmit={handleSaveUploadedImages} onImageSelected={handleImagefromGallery} isAddImageValid={!isSubmitted}/>
+                    <ImportedGallery 
+                        datasetImages={datasetImages} 
+                        onDataSubmit={handleSaveUploadedImages} 
+                        selectedIds={selectedIds}
+                        setSelectedIds={setSelectedIds}
+                        isAddImageValid={!isSubmitted}
+                        onDeleteImages={handleDeleteImages}
+                        />
                 </Rnd>
             )}
         </div>

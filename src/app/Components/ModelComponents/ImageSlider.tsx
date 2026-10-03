@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { ODMEdits } from "./ModelComponents/ImageEditing";
+import type { ODMEdits } from "./ImageEditing";
 
 interface ImageSliderProps {
   imageUrl: string;
@@ -78,8 +78,9 @@ export default function ImageSlider( { imageUrl, edits }: ImageSliderProps ) {
       >
         <img
           src={imageUrl}
-          alt=""
-          className="absolute inset-0 w-full h-full object-contain filter grayscale pointer-events-none"
+          alt="Edited"
+          className="absolute inset-0 w-full h-full object-contain filter pointer-events-none"
+          style={{ filter: generatePreviewFilter() }}
         />
 
         <div

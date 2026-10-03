@@ -13,6 +13,11 @@ export default function Slider ({value = 0, setValue}: SliderProps) {
     const thumbWidth = 16;
     const offset = (thumbWidth / 2) - (percentage * (thumbWidth / 100));
 
+    const handleSliding = (e) => {
+        setValue(Number(e.target.value));
+        console.log("Changing Value")
+    }
+
     return (
         <div className="w-full text-black">
             <label htmlFor="basic-range-slider-usage" className="sr-only">Example range</label>
@@ -22,7 +27,8 @@ export default function Slider ({value = 0, setValue}: SliderProps) {
             max={max}
             step="1"
             value={value}
-            onChange={(e) => setValue(Number(e.target.value))}
+            onChange={handleSliding}
+            onClick={() => console.log("Slider Clicked")}
             style={{backgroundSize: `calc(${percentage}% + ${offset}px) 100%`}}
             className="w-full h-1 cursor-pointer appearance-none rounded-xl
                 disabled:opacity-50 disabled:pointer-events-none focus:outline-hidden
