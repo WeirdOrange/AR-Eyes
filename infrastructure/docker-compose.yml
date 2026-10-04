@@ -20,6 +20,24 @@ services:
               count: 1
               capabilities: [gpu]
 
+  # Image Processor Proxy
+  image-processor:
+    build:
+      context: ./image-processor
+      dockerfile: Dockerfile
+    ports:
+      - "4001:4001"
+    environment:
+      - NODEODM_URL=http://nodeodm:3000
+    networks:
+      - supabase-bridge
+    depends_on:
+      - nodeodm
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+
   # Cloudflare Tunnel Service
   cloudflared:
     image: cloudflare/cloudflared:latest

@@ -163,7 +163,7 @@ export default function InputGallery() {
     const handleUpload = async () => {
         console.log("Uploading to NodeODM")
 
-        if (!imageFiles || imageFiles.length === 0) {
+        if (!datasetImages || datasetImages.length === 0) {
             console.error("No images found to upload!");
             setStatus('Error: No images selected');
             return;
@@ -171,7 +171,7 @@ export default function InputGallery() {
 
         setStatus('Uploading images to NodeODM...');
         setStatusCode(0);
-
+        
         try {
             const formData = new FormData();
 
@@ -206,7 +206,7 @@ export default function InputGallery() {
             setTaskId(taskuuid);
             // console.log("TaskID: ", taskuuid)
 
-            const fileArray = Array.from(imageFiles);
+            const fileArray = Array.from(datasetImages);
             const CHUNK_SIZE = 10;
             const totalChunks = Math.ceil(fileArray.length / CHUNK_SIZE);
 
@@ -218,14 +218,21 @@ export default function InputGallery() {
                 const uploadFormData = new FormData();
 
                 chunk.forEach(file => {
-                    uploadFormData.append('images', file);
+                    uploadFormData.append('images', file.file);
+                    uploadFormData.append(`edits_${file.file.name}`, JSON.stringify(file.edits));
                 })
 
-                const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskuuid}`, {
+                const uploadRes = await fetch(`/api/nodeodm-proxy/upload/${taskuuid}`, {
                     method: 'POST',
                     body: uploadFormData,
                     signal: abortControllerRef.current?.signal
-                });
+                })
+
+                // const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskuuid}`, {
+                //     method: 'POST',
+                //     body: uploadFormData,
+                //     signal: abortControllerRef.current?.signal
+                // });
                 console.log("Upload response: ", uploadRes.json())
 
                 if (!uploadRes.ok) throw new Error(`Chunk ${chunkNumber} failed: ${uploadRes.statusText}`);
@@ -455,6 +462,7 @@ export default function InputGallery() {
                     isEditOpen={isEditOpen} 
                     toggleEditDrawer={toggleEditDrawer}
                     selectedIds={selectedIds}
+                    activeImage={activeImage}
                     datasetImages={datasetImages}
                     setDatasetImages={setDatasetImages}
                     />
