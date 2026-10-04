@@ -1,13 +1,6 @@
 import piexif from 'piexifjs';
 import { Jimp } from 'jimp';
-import { 
-    Mat, COLOR_RGBA2RGB, COLOR_RGB2Lab, 
-    cvtColor, matFromImageData, MatVector, 
-    CLAHE, split, Size, merge,
-    COLOR_Lab2RGB, COLOR_RGB2RGBA,
-    GaussianBlur,
-    addWeighted
-} from 'opencv-wasm/types/opencv';
+import cv from 'opencv-wasm'
 
 interface ODMEdits {
   objectMasking: boolean;
@@ -56,26 +49,26 @@ export async function processImage (buffer: Buffer, filename: string, edits: ODM
     const needsOpenCV = edits.clahe || edits.sharpenAmount > 0;
 
     if (needsOpenCV) {
-        const mat = matFromImageData({
+        const mat = cv.matFromImageData({
             width: jimpImage.bitmap.width,
             height: jimpImage.bitmap.height,
             data: jimpImage.bitmap.data
         })
 
         if (edits.clahe) {
-            const labMat = new Mat();
-            cvtColor(mat, labMat, COLOR_RGBA2RGB);
-            cvtColor(labMat, labMat, COLOR_RGB2Lab);
+            const labMat = new cv.Mat();
+            cv.cvtColor(mat, labMat, cv.COLOR_RGBA2RGB);
+            cv.cvtColor(labMat, labMat, cv.COLOR_RGB2Lab);
 
-            const channels = new MatVector();
-            split(labMat, channels);
+            const channels = new cv.MatVector();
+            cv.split(labMat, channels);
 
-            const clahe = new CLAHE(2.0, new Size(8,8));
+            const clahe = new cv.CLAHE(2.0, new cv.Size(8,8));
             clahe.apply(channels.get(0), channels.get(0));
 
-            merge(channels, labMat);
-            cvtColor(labMat, mat, COLOR_Lab2RGB);
-            cvtColor(mat, mat, COLOR_RGB2RGBA);
+            cv.merge(channels, labMat);
+            cv.cvtColor(labMat, mat, cv.COLOR_Lab2RGB);
+            cv.cvtColor(mat, mat, cv.COLOR_RGB2RGBA);
 
             labMat.delete();
             channels.delete();
@@ -83,9 +76,9 @@ export async function processImage (buffer: Buffer, filename: string, edits: ODM
         }
 
         if (edits.sharpenAmount != 0) {
-            const blurred = new Mat();
-            GaussianBlur(mat, blurred, new Size(0,0), 3);
-            addWeighted(mat, 1.5 + (edits.sharpenAmount / 100), blurred, 0.5, 0, mat);
+            const blurred = new cv.Mat();
+            cv.GaussianBlur(mat, blurred, new cv.Size(0,0), 3);
+            cv.addWeighted(mat, 1.5 + (edits.sharpenAmount / 100), blurred, 0.5, 0, mat);
             blurred.delete();
         }
 

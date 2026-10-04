@@ -45,8 +45,6 @@ const SLIDER_GROUPS = [
     id: 'color',
     sliders: [
       { key: 'whiteBalance', title: 'White Balance' },
-      { key: 'temperature', title: 'Temperature' },
-      { key: 'tint', title: 'Tint' }
     ]
   },
   {
@@ -54,20 +52,7 @@ const SLIDER_GROUPS = [
     sliders: [
       { key: 'exposure', title: 'Exposure' },
       { key: 'contrast', title: 'Contrast' },
-      { key: 'highlights', title: 'Highlights' },
-      { key: 'shadows', title: 'Shadows' },
-      { key: 'whites', title: 'Whites' },
-      { key: 'blacks', title: 'Blacks' },
-      { key: 'noise', title: 'Noise' },
       { key: 'sharpenAmount', title: 'Sharpen' }
-    ]
-  },
-  {
-    id: 'presence',
-    sliders: [
-      { key: 'clarity', title: 'Clarity' },
-      { key: 'vibrance', title: 'Vibrance' },
-      { key: 'saturation', title: 'Saturation' }
     ]
   }
 ] as const;
