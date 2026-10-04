@@ -21,6 +21,7 @@ import LoadingTerminal from "../Components/ModelComponents/LoadingTerminal.tsx";
 import PointCloudViewer from "./testPointCloudViewer.tsx";
 import ToolTipButton from "../Components/TooltipButton.tsx";
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
+import { uploadImagesToProcessor } from "../../api/nodeODMClient.ts";
 
 const tabs = [
     {
@@ -222,11 +223,12 @@ export default function InputGallery() {
                     uploadFormData.append(`edits_${file.file.name}`, JSON.stringify(file.edits));
                 })
 
-                const uploadRes = await fetch(`/api/nodeodm-proxy/upload/${taskuuid}`, {
-                    method: 'POST',
-                    body: uploadFormData,
-                    signal: abortControllerRef.current?.signal
-                })
+                const uploadRes = await uploadImagesToProcessor(taskId, uploadFormData, abortControllerRef)
+                // const uploadRes = await fetch(`/api/nodeodm-proxy/upload/${taskuuid}`, {
+                //     method: 'POST',
+                //     body: uploadFormData,
+                //     signal: abortControllerRef.current?.signal
+                // })
 
                 // const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskuuid}`, {
                 //     method: 'POST',
