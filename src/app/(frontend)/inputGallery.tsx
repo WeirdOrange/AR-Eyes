@@ -237,12 +237,12 @@ export default function InputGallery() {
                 //     body: uploadFormData,
                 //     signal: abortControllerRef.current?.signal
                 // });
-                console.log("Upload response: ", uploadRes)
+                console.log(`Chunk ${chunkNumber} Uploaded response: `, uploadRes)
 
-                if (!uploadRes.ok) {
-                    const errData = await uploadRes.json().catch(() => ({}));
-                    throw new Error(`Chunk ${chunkNumber} failed: ${errData.error || uploadRes.status || 'Unknown error'}`);
-                } 
+                // if (!uploadRes.ok) {
+                //     const errData = await uploadRes.json().catch(() => ({}));
+                //     throw new Error(`Chunk ${chunkNumber} failed: ${errData.error || uploadRes.status || 'Unknown error'}`);
+                // } 
             }
             // console.log("State TaskID: ", taskId)
 
@@ -255,7 +255,7 @@ export default function InputGallery() {
             // console.log("Saved TaskID: ", taskuuid)
 
             if (!commitRes.ok)  {
-                    const errData = await commitRes.json().catch(() => ({}));
+                    const errData = await commitRes.text().catch(() => ({}));
                     throw new Error(`Commit failed: ${commitRes.status} - ${errData}`);
                 }
 
