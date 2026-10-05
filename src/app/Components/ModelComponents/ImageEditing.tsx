@@ -8,7 +8,7 @@ import TabSelect from "../SelectorTabs";
 export interface ODMEdits {
   clahe: boolean;
   normalize: boolean;
-  whiteBalance: number;
+  saturation: number;
   exposure: number;
   contrast: number;
   sharpenAmount: number;
@@ -34,7 +34,7 @@ interface imageEditingProps {
 const DEFAULT_EDITS: ODMEdits = {
     clahe: false,
     normalize: false,
-    whiteBalance: 0, 
+    saturation: 0, 
     exposure: 0, 
     contrast: 0, 
     sharpenAmount: 0
@@ -44,7 +44,7 @@ const SLIDER_GROUPS = [
     {
     id: 'color',
     sliders: [
-      { key: 'whiteBalance', title: 'White Balance' },
+      { key: 'saturation', title: 'Saturation' },
     ]
   },
   {

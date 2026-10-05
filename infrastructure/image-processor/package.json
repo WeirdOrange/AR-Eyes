@@ -21,9 +21,11 @@
     "jimp": "^1.6.1",
     "multer": "^2.4.0",
     "node-fetch": "^3.3.2",
-    "opencv-wasm": "^4.3.0-10",
     "piexifjs": "^1.0.6",
     "ts-node-dev": "^2.0.0",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@techstark/opencv-js": "^5.0.0-release.1"
   }
 }

@@ -1,25 +1,34 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 import piexif from 'piexifjs';
 import { Jimp } from 'jimp';
-import cv from 'opencv-wasm'
+
+let cvInstance: any = null;
+
+async function getCV() {
+    if (cvInstance) return cvInstance;
+
+    const opencv = require('@techstark/opencv-js');
+
+    if (typeof opencv.then === 'function') {
+        cvInstance = await opencv;
+    } else if (opencv.Mat) {
+        cvInstance = opencv;
+    } else {
+        cvInstance = await new Promise((resolve) => {
+            opencv.onRuntimeInitialized = () => resolve(opencv);
+        })
+    }
+
+    return cvInstance;
+}
 
 interface ODMEdits {
-  objectMasking: boolean;
   clahe: boolean;
   normalize: boolean;
-  whiteBalance: number;
-  temperature: number;
-  tint: number;
+  saturation: number;
   exposure: number;
   contrast: number;
-  highlights: number;
-  shadows: number;
-  whites: number;
-  blacks: number;
-  noise: number;
   sharpenAmount: number;
-  clarity: number;
-  vibrance: number;
-  saturation: number;
 }
 
 export async function processImage (buffer: Buffer, filename: string, edits: ODMEdits | null): Promise<Buffer> {
@@ -49,11 +58,14 @@ export async function processImage (buffer: Buffer, filename: string, edits: ODM
     const needsOpenCV = edits.clahe || edits.sharpenAmount > 0;
 
     if (needsOpenCV) {
-        const mat = cv.matFromImageData({
-            width: jimpImage.bitmap.width,
-            height: jimpImage.bitmap.height,
-            data: jimpImage.bitmap.data
-        })
+        const cv = await getCV();
+
+        const mat = new cv.Mat(
+            jimpImage.bitmap.height,
+            jimpImage.bitmap.width,
+            cv.CV_8UC4,
+        )
+        mat.data.set(new Uint8Array(jimpImage.bitmap.data));
 
         if (edits.clahe) {
             const labMat = new cv.Mat();
@@ -87,6 +99,7 @@ export async function processImage (buffer: Buffer, filename: string, edits: ODM
     }
 
     // Encode and Re-inject EXIF
+    // const processedBuffer = await jimpImage.quality(100).getBufferAsync(Jimp.MIME_JPEG);
     const processedBuffer = await jimpImage.getBuffer('image/jpeg', {quality: 100});
 
     if (exifData) {
