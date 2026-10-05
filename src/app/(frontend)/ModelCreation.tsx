@@ -49,19 +49,9 @@ export default function ModelLibraryPage() {
     
     const removeFile = (removalIndex: number) => {
         const filteredFiles = selectedFiles.filter((_, idx) => idx !== removalIndex);
+        console.log("Filtered Files: ", filteredFiles)
         setSelectedFiles(filteredFiles);
     };
-
-    // useEffect(() => {
-    //     const fetchModels = async () => {
-    //         const { data, error } = await supabaseClient.from('models').select('*');
-    //         console.log('Fetched models:', data);
-    //         if (error) {
-    //             console.error('Error fetching models:', error);
-    //         }
-    //     };
-    //     fetchModels();
-    // }, []);
 
     return (
         <div className="bg-light-white w-full h-full items-center justify-center overflow-y-auto scrollbar-minimal">

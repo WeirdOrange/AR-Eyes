@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 interface FileUploadProps {
-    importedImages?: File[];
     onFilesSelected: (files: File[]) => void;
     maxSizeMB?: number;
     allowedTypes?: string[];
 }
 
-export default function DragNDropBox ({importedImages, onFilesSelected, maxSizeMB = 5, allowedTypes = []}: FileUploadProps) {
+export default function DragNDropBox ({onFilesSelected, maxSizeMB = 5, allowedTypes = []}: FileUploadProps) {
     const [isDragging, setIsDragging] = useState<boolean>(false);
-    const [files, setFiles] = useState<File[]>([]);
+    // const [files, setFiles] = useState<File[]>([]);
     const [error, setError] = useState<string|null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -38,17 +37,13 @@ export default function DragNDropBox ({importedImages, onFilesSelected, maxSizeM
         }
 
         if (validFiles.length > 0) {
-            const updatedFiles = [...validFiles, ...files]; // [new, saved]
-            setFiles(updatedFiles);
-            onFilesSelected(updatedFiles);
+            onFilesSelected(validFiles);
+        }
+
+        if (inputRef.current) {
+            inputRef.current.value = ''
         }
     };
-
-    useEffect(() => {
-        if (importedImages) {
-            handleFiles(importedImages)
-        }
-    },[])
 
     const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();

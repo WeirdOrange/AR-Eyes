@@ -129,7 +129,6 @@ export default function ImportedGallery ({datasetImages, onDataSubmit, selectedI
             {isAddImageValid && (
                 <div className="w-[30%] bg-light-white pt-[0.5%] pl-1 pr-1 pb-1">
                         <DragNDropBox 
-                            importedImages={datasetImages.map(img => img.file)}
                             onFilesSelected={handleFilesSelected} 
                             maxSizeMB={5} 
                             allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 

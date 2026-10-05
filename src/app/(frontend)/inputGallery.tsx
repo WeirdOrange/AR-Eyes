@@ -170,6 +170,8 @@ export default function InputGallery() {
             return;
         };
 
+        abortControllerRef.current = new AbortController();
+        const signal = abortControllerRef.current.signal;
         setStatus('Uploading images to NodeODM...');
         setStatusCode(0);
         
@@ -196,7 +198,7 @@ export default function InputGallery() {
             const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/init`, {
                 method: 'POST',
                 body: formData,
-                signal: abortControllerRef.current?.signal
+                signal: signal
             });
 
             if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
@@ -223,7 +225,7 @@ export default function InputGallery() {
                     uploadFormData.append(`edits_${file.file.name}`, JSON.stringify(file.edits));
                 })
 
-                const uploadRes = await uploadImagesToProcessor(taskId, uploadFormData, abortControllerRef)
+                const uploadRes = await uploadImagesToProcessor(taskId, uploadFormData, signal)
                 // const uploadRes = await fetch(`/api/nodeodm-proxy/upload/${taskuuid}`, {
                 //     method: 'POST',
                 //     body: uploadFormData,
