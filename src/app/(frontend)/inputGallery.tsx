@@ -251,10 +251,14 @@ export default function InputGallery() {
                 method: 'POST',
                 signal: abortControllerRef.current?.signal
             });
-            console.log("Upload response: ", commitRes.json())
+            console.log("Upload response: ", commitRes)
             // console.log("Saved TaskID: ", taskuuid)
 
-            if (!commitRes.ok) throw new Error(`Commit failed: ${commitRes.statusText}`)
+            if (!commitRes.ok)  {
+                    const errData = await commitRes.json().catch(() => ({}));
+                    throw new Error(`Commit failed: ${commitRes.status} - ${errData}`);
+                }
+
             setStatus(`Upload Complete! Task queued with UUID: ${taskuuid}`);
             setStatusCode(10);
         } catch (error: any) {
