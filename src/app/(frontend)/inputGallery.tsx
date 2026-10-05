@@ -239,7 +239,10 @@ export default function InputGallery() {
                 // });
                 console.log("Upload response: ", uploadRes)
 
-                if (!uploadRes.ok) throw new Error(`Chunk ${chunkNumber} failed: ${errData.error || uploadRes.status || 'Unknown error'}`);
+                if (!uploadRes.ok) {
+                    const errData = await uploadRes.json().catch(() => ({}));
+                    throw new Error(`Chunk ${chunkNumber} failed: ${errData.error || uploadRes.status || 'Unknown error'}`);
+                } 
             }
             // console.log("State TaskID: ", taskId)
 
