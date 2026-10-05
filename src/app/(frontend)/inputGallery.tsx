@@ -237,7 +237,7 @@ export default function InputGallery() {
                 //     body: uploadFormData,
                 //     signal: abortControllerRef.current?.signal
                 // });
-                console.log("Upload response: ", uploadRes.json())
+                console.log("Upload response: ", uploadRes)
 
                 if (!uploadRes.ok) throw new Error(`Chunk ${chunkNumber} failed: ${uploadRes.statusText}`);
             }
