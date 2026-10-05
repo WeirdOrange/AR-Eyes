@@ -225,7 +225,7 @@ export default function InputGallery() {
                     uploadFormData.append(`edits_${file.file.name}`, JSON.stringify(file.edits));
                 })
 
-                const uploadRes = await uploadImagesToProcessor(taskId, uploadFormData, signal)
+                const uploadRes = await uploadImagesToProcessor(taskuuid, uploadFormData, signal)
                 // const uploadRes = await fetch(`/api/nodeodm-proxy/upload/${taskuuid}`, {
                 //     method: 'POST',
                 //     body: uploadFormData,
