@@ -34,12 +34,12 @@ export default function TabSelect({items, selectedItem, bg_primary, bg_selected,
     }, [activeTabIndex, items]);
 
     return (
-        <div className="flex flex-row w-full h-full">
+        <div className="flex flex-row w-full h-full gap-0.5">
             {items.map((tab, index) => {
                 const isActive = activeTabIndex === index;
 
                 return (
-                    <div key={index} className={`${border_color || "border-light-gray"} border h-fit w-full text-center`}>
+                    <div key={index} className={`${border_color ? `border ${border_color}` : ""}  h-fit w-full text-center`}>
                         <AnimatePresence key={index} initial={false}>
                             {isActive ? (
                                 <motion.button
@@ -47,7 +47,7 @@ export default function TabSelect({items, selectedItem, bg_primary, bg_selected,
                                     initial={{ opacity: 0, scale: 0 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     exit={{ opacity: 0, scale: 0 }}
-                                    className={`w-full ${bg_selected || "bg-trendy-blue"} rounded-md p-2 ${selected_text_color || "text-light-blue"} text-xs`}
+                                    className={`w-full ${bg_selected || "bg-blue-lavender"} rounded-md p-2 ${selected_text_color || "text-light-blue"} text-xs`}
                                     onClick={() => toggleReturn(index)}
                                     whileTap={{ y: 1 }}
                                 >
@@ -59,7 +59,7 @@ export default function TabSelect({items, selectedItem, bg_primary, bg_selected,
                                     initial={{ opacity: 0, scale: 0 }}
                                     animate={{ opacity: 1, scale: 1 }}
                                     exit={{ opacity: 0, scale: 0 }}
-                                    className={`w-full ${bg_primary || "bg-blue-lavender"} hover:${bg_hover || "bg-blue-lavender-hover"} rounded-md p-2 ${text_color || "text-light-blue"} text-xs`}
+                                    className={`w-full ${bg_primary || "bg-trendy-blue"} hover:${bg_hover || "bg-blue-lavender-hover"} rounded-md p-2 ${text_color || "text-light-blue"} text-xs`}
                                     onClick={() => toggleReturn(index)}
                                     whileTap={{ y: 1 }}
                                 >

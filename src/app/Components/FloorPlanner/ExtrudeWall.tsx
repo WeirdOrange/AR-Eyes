@@ -1,5 +1,4 @@
-import { Vector2, PolygonMeshBuilder, Vector3, Color3, StandardMaterial, MeshBuilder } from "@babylonjs/core";
-import earcut from "earcut";
+import { Vector3, Color3, StandardMaterial, MeshBuilder } from "@babylonjs/core";
 import type { SceneComponentProp } from "../WebXRComponents/ObjectProperty/ObjectProperty";
 import type { Corner, Wall } from "./FloorPlanCanvas";
 

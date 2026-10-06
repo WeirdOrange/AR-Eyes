@@ -1,4 +1,5 @@
 import { MdKeyboardDoubleArrowLeft, MdKeyboardDoubleArrowRight } from "react-icons/md";
+import { LuDownload } from "react-icons/lu";
 import ShortNavBar from "../Components/ShortNavBar.tsx"
 import {
   FiEdit,
@@ -7,26 +8,20 @@ import {
   FiPlusSquare,
 } from "react-icons/fi";
 
-import { useEffect, useState } from "react";
-import { Rnd } from "react-rnd";
-import ImageEditing from "../Components/ModelComponents/ImageEditing.tsx";
+import { useEffect, useRef, useState } from "react";
+import ImageEditing, { type DatasetImage, type ODMEdits } from "../Components/ModelComponents/ImageEditing.tsx";
 import ImportedGallery from "../Components/ModelComponents/ImportedGallery.tsx";
 import TabSelect from "../Components/SelectorTabs.tsx";
 import StaggeredDropDown from "../Components/Dropdown.tsx";
-import ImageSlider from "../Components/ImageSlider.tsx";
-
-//TEMPORARY DATA
-const context = import.meta.glob('../assets/*.{png,jpg,jpeg,svg}',{eager:true})
-const imageDataset = Object.entries(context).map(([path,module], index) => {
-    const idNo = index + 1;
-    return{
-        id: idNo.toString(),
-        name: path.split('/').pop(),
-        url: module.default,
-        edits: { normalize: false, clahe: false, sharpenAmount: 0 }
-        
-    }
-})
+import ImageSlider from "../Components/ModelComponents/ImageSlider.tsx";
+import { Rnd } from "react-rnd";
+import { ArrowLeftIcon } from "@heroicons/react/20/solid";
+import { useLocation, useNavigate } from "react-router-dom";
+import LoadingTerminal from "../Components/ModelComponents/LoadingTerminal.tsx";
+import PointCloudViewer from "./testPointCloudViewer.tsx";
+import ToolTipButton from "../Components/TooltipButton.tsx";
+import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
+import { uploadImagesToProcessor } from "../../api/nodeODMClient.ts";
 
 const tabs = [
     {
@@ -65,8 +60,297 @@ const options = [
     {icon: FiTrash, text: "Remove"},
 ]
 
+const DEFAULT_EDITS: ODMEdits = {
+    objectMasking: false,
+    clahe: false,
+    normalize: false,
+    whiteBalance: 0, temperature: 0, tint: 0,
+    exposure: 0, contrast: 0, highlights: 0,
+    shadows: 0, whites: 0, blacks: 0, noise: 0,
+    sharpenAmount: 0, clarity: 0, vibrance: 0, saturation: 0
+};
+
 
 export default function InputGallery() {
+    // Centralize Image State Management
+    const imageFiles = useImageStore((state) => state.imageFiles);
+    const setImageFiles = useImageStore((state) => state.setImages);
+
+    const [datasetImages, setDatasetImages] = useState<DatasetImage[]>(
+        imageFiles.map((file) => ({
+            id: `${file.name}-${file.lastModified}`,
+            file: file,
+            url: URL.createObjectURL(file),
+            edits:  {...DEFAULT_EDITS}
+        })) || []);
+    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+    const activeImage = datasetImages.find(img => selectedIds.has(img.id)) || datasetImages[0];
+
+    // Upload New Images
+    useEffect(() => {
+        if (imageFiles && imageFiles.length > 0) {
+            setDatasetImages(prev => {
+                const existingIds = new Set(datasetImages.map(img => img.id));
+                const newImages = imageFiles
+                .filter((file) => !existingIds.has(`${file.name}-${file.lastModified}`))
+                .map((file) => ({
+                    id: `${file.name}-${file.lastModified}`,
+                    file: file,
+                    url: URL.createObjectURL(file),
+                    edits:  {...DEFAULT_EDITS}
+                }));
+                return [...prev, ...newImages];
+            });
+        }
+    }, [imageFiles]);
+
+    // Temporary Variable Viewing
+    // useEffect(() => {
+    //     console.log("Selected IDs: ", selectedIds);
+    //     console.log("Finding: ", datasetImages.find(img => selectedIds.has(img.id)));
+    //     console.log("Active Image Variable: ", activeImage);
+    //     console.log(datasetImages);
+    // },[selectedIds])
+    
+    // Rnd Properties
+    const imageRndrRef = useRef<Rnd | null>(null);
+    const [rndHeight, setRndHeight] = useState<number>(window.innerHeight*0.4);
+    const [elementHeight, setEleHeight] = useState<number>(window.innerHeight*0.6);
+    const [startY, setStartY] = useState<number>(0);
+
+    // ImportedGallery Functions
+    const handleDeleteImages = (idsToRemove: string[]) => {
+        setDatasetImages(prev => {
+            const remainingImages = prev.filter(img => !idsToRemove.includes(img.id));
+            const deletedImages = prev.filter(img => idsToRemove.includes(img.id));
+
+            deletedImages.forEach(img => URL.revokeObjectURL(img.url));
+            const remainingFiles = remainingImages.map(img => img.file);
+            setImageFiles(remainingFiles);
+
+            return remainingFiles;
+        });
+
+        setSelectedIds(prev => {
+            const newSelected = new Set(prev);
+            idsToRemove.forEach(id => newSelected.delete(id));
+            return newSelected;
+        });
+    }
+
+    const handleSaveUploadedImages = (files:File[]) => {
+        setImageFiles(files)
+    }
+
+    const [fileData, setFileData] = useState<number>(0);
+    const handleFromFile = (data) => {
+        setFileData(parseInt(data));
+        // console.log("File: ", tabs[fileData]);
+    }
+
+    // Uploading
+    const [status, setStatus] = useState<string>('Idle');
+    const [taskId, setTaskId] = useState<string | null>(null);
+
+    const [progress, setProgress] = useState<number>(0);
+    const [statusCode, setStatusCode] = useState<number | null>(null);
+
+    const [showCLP, setShowCLP] = useState<boolean>(true);
+    const [compressedModelUrl, setCompressedModelUrl] = useState<string | null>(null);
+    const [completeModelUrl, setCompleteModelUrl] = useState<string | null>(null);
+
+    const abortControllerRef = useRef<AbortController | null>(null);
+
+    const handleUpload = async () => {
+        console.log("Uploading to NodeODM")
+
+        if (!datasetImages || datasetImages.length === 0) {
+            console.error("No images found to upload!");
+            setStatus('Error: No images selected');
+            return;
+        };
+
+        abortControllerRef.current = new AbortController();
+        const signal = abortControllerRef.current.signal;
+        setStatus('Uploading images to NodeODM...');
+        setStatusCode(0);
+        
+        try {
+            const formData = new FormData();
+
+            // Cloud Point Generation Options
+            const odmOptions = [
+                { name: "auto-boundary", value: true},
+                { name: "bg-removal", value: true},
+                { name: "depthmap-resolution", value: 2016},
+                { name: "mesh-octree-depth", value: 12},
+                { name: "orthophoto-resolution", value: 0.05},
+                { name: "pc-filter", value: 5},
+                { name: "pc-geometric", value: true},
+                { name: "skip-orthophoto", value: true},
+                { name: "pc-quality", value: "medium"},
+                { name: "feature-quality", value: "ultra"},
+                { name: "use-3dmesh", value: true},
+                { name: "max-concurrency", value: 2},
+                { name: "resize-to", value: 2048 }
+            ];
+            formData.append('options', JSON.stringify(odmOptions));
+
+            const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/init`, {
+                method: 'POST',
+                body: formData,
+                signal: signal
+            });
+
+            if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
+            
+            const data = await response.json();
+            // console.log("data: ", data);
+            const taskuuid = data.uuid;
+            setTaskId(taskuuid);
+            // console.log("TaskID: ", taskuuid)
+
+            const fileArray = Array.from(datasetImages);
+            const CHUNK_SIZE = 10;
+            const totalChunks = Math.ceil(fileArray.length / CHUNK_SIZE);
+
+            for (let i = 0; i < fileArray.length; i += CHUNK_SIZE) {
+                const chunkNumber = Math.floor(i / CHUNK_SIZE) + 1;
+                setStatus(`Uploading chunk ${chunkNumber} of ${totalChunks}...`);
+
+                const chunk = fileArray.slice(i, i + CHUNK_SIZE);
+                const uploadFormData = new FormData();
+
+                chunk.forEach(file => {
+                    uploadFormData.append('images', file.file);
+                    uploadFormData.append(`edits_${file.file.name}`, JSON.stringify(file.edits));
+                })
+
+                const uploadRes = await uploadImagesToProcessor(taskuuid, uploadFormData, signal)
+                // const uploadRes = await fetch(`/api/nodeodm-proxy/upload/${taskuuid}`, {
+                //     method: 'POST',
+                //     body: uploadFormData,
+                //     signal: abortControllerRef.current?.signal
+                // })
+
+                // const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskuuid}`, {
+                //     method: 'POST',
+                //     body: uploadFormData,
+                //     signal: abortControllerRef.current?.signal
+                // });
+                console.log(`Chunk ${chunkNumber} Uploaded response: `, uploadRes)
+
+                // if (!uploadRes.ok) {
+                //     const errData = await uploadRes.json().catch(() => ({}));
+                //     throw new Error(`Chunk ${chunkNumber} failed: ${errData.error || uploadRes.status || 'Unknown error'}`);
+                // } 
+            }
+            // console.log("State TaskID: ", taskId)
+
+            setStatus('Committing task to engine...');
+            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}`, {
+                method: 'POST',
+                signal: abortControllerRef.current?.signal
+            });
+            console.log("Upload response: ", commitRes)
+            // console.log("Saved TaskID: ", taskuuid)
+
+            if (!commitRes.ok)  {
+                    const errData = await commitRes.text().catch(() => ({}));
+                    throw new Error(`Commit failed: ${commitRes.status} - ${errData}`);
+                }
+
+            setStatus(`Upload Complete! Task queued with UUID: ${taskuuid}`);
+            setStatusCode(10);
+        } catch (error: any) {
+            if (error.name === 'AbortError') {
+                console.log("Upload process aborted by user.");
+                setStatus('Process Aborted.');
+                setStatusCode(30);
+            } else {
+                console.error("Upload process error:", error);
+                setStatus(`Error: ${error.message}`);
+                setStatusCode(30);
+            }
+        }
+    }
+    
+    useEffect(() => {
+        // console.log("Status Code: ", statusCode);
+
+        if (!taskId) return;
+        if (statusCode === 40 && taskId && imageFiles) {
+            setStatusCode(45);
+
+            const triggerCompression = async () => {
+                try {
+                    setStatus('Optimizing point cloud...');
+
+                    const response = await fetch(`${import.meta.env.VITE_CLOUDCOMPARE_URL}/compress`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            taskId: taskId,
+                            imageCount: imageFiles.length
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errData = await response.json();
+                        throw new Error(errData.error || 'Compression failed');
+                    }
+
+                    const data = await response.json();
+                    const plyUrl = `${import.meta.env.VITE_CLOUDCOMPARE_URL}${data.relativeDownloadUrl}`;
+                    const modelUrl = `${import.meta.env.VITE_CLOUDCOMPARE_URL}${data.modelDownloadUrl}`;
+
+                    setCompressedModelUrl(plyUrl);
+                    setCompleteModelUrl(modelUrl);
+
+                    setStatusCode(50);
+                    setStatus('Optimization Complete! 3D Model is Ready to View.');
+                    
+                    imageRndrRef.current?.updateSize({width: "50vw", height: "20vh"})
+                    imageRndrRef.current?.updatePosition({x: 0, y: window.innerHeight * 0.8})
+                    setRndHeight(window.innerHeight * 0.2);
+                } catch (error: any) {
+                    console.error("Compression error: ", error);
+                    setStatus(`Compression Error: ${error.message}`);
+                    setStatusCode(30);
+                }
+            }
+
+            // Hold until NodeODM releases RAM
+            setTimeout(() => {
+                triggerCompression();
+            }, 2000);
+        }
+
+        if (statusCode === null || statusCode < 40) {
+            const intervalId = setInterval(async () => {
+                try {
+                    if (statusCode === null || statusCode >= 40) return;
+                    const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/info`);
+                    if (!response.ok) throw new Error('Failed to fetch status');
+
+                    const data = await response.json();
+                    setProgress(data.progress || 0);
+                    setStatusCode(data.status.code);
+
+                    if (data.status.code === 20) {
+                        setStatus(`Processing: ${data.progress.toFixed(2)}% complete...`);
+                    } else if (data.status.code === 30) {
+                        setStatus(`Task Failed: ${data.status.errorMessage || 'Unknown error'}`);
+                    }
+                } catch (error) {
+                    console.error("Polling error: ", error);
+                }
+            }, 3000)
+
+            return () => clearInterval(intervalId);
+        }
+    }, [taskId, statusCode, imageFiles]);
+    
     const [isPropOpen, setIsPropOpen] = useState(true);
     const togglePropDrawer = () => {
         setIsPropOpen(!isPropOpen);
@@ -78,58 +362,130 @@ export default function InputGallery() {
         } else if (tabId === 1) {
             setIsGallerySelected(true);
         }
-    }
+    };
     
-    const [active, setActive] = useState<string>("gallery");
-    const focusWindow = (windowName:string) => {
-        setActive(windowName);
+    const [isEditOpen, setIsEditOpen] = useState(true);
+    const toggleEditDrawer = () => {
+        setIsEditOpen(!isEditOpen);
     };
 
-    const getZIndex = (windowName:string) => (active === windowName ? 50 : 0);
-    
-    // Temp Data Handling
-    const [childData, setChildData] = useState('');
-    const handleFromChild = (data) => {
-        setChildData(data);
-        console.log(childData);
-    }
-    const [fileData, setFileData] = useState<number>(0);
-    const handleFromFile = (data) => {
-        setFileData(parseInt(data));
-        console.log("File: ", tabs[fileData]);
-    }
-    
     const [activeDropdown, setActiveDropdown] = useState<string>("");
     const toggleDropdown = (data:string) => {
         setActiveDropdown((prev) => (prev === data ? "" : data));
-    }
+    };
     const closeDropdown = () => {
         setActiveDropdown("");
-    }
+    };
 
-    
+    const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+
+    const navigate = useNavigate();
+    const handleReturn = () => {
+        navigate(-1);
+    };
+
+    const handleStopReconstruction = async () => {
+        console.log("Aborting ongoing upload or processing...");
+        if (abortControllerRef.current) {
+            abortControllerRef.current.abort();
+            abortControllerRef.current = null;
+        }
+
+        if (taskId) {
+            try {
+                const cancelData = new FormData();
+                cancelData.append('uuid', taskId); 
+                await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/cancel`, {
+                    method: 'POST',
+                    body: cancelData
+                });
+                console.log(`Task ${taskId} cancelled successfully.`);
+            } catch (error) {
+                console.error("Error canceling task:", error);
+            }
+        }
+        
+        setIsSubmitted(false);
+        setIsEditOpen(true);
+        setIsPropOpen(true);
+
+        setTaskId(null);
+        setStatusCode(null);
+        setProgress(0);
+        setStatus('Idle');
+
+        imageRndrRef.current?.updateSize({width: "100vw", height: "40vh"})
+    };
+
+    const handleToModelViewer = () => {
+        if (!completeModelUrl || !compressedModelUrl) {
+            console.error("Model URLs are not available for navigation.");
+            return;
+        }
+        navigate('/model-viewer', { state: { modelUrl: completeModelUrl, pointCloudUrl: compressedModelUrl } });
+    };
+
+    const handleStartReconstruction = () =>{
+        setIsSubmitted(true);
+        setIsEditOpen(false);
+        setIsPropOpen(false);
+        imageRndrRef.current?.updateSize({width: "50vw", height: "40vh"})
+        
+        handleUpload();
+    };
+
+    useEffect(() => {
+        const setInitialPosition = () => {
+            const screenHeight = window.innerHeight;
+            setStartY(screenHeight * 0.6);
+
+            if (!imageRndrRef.current) return;
+            setEleHeight(screenHeight * 1.01 - rndHeight);
+        };
+
+        setInitialPosition();
+        // console.log("Current Image Files: ", imageFiles);
+        
+    }, [rndHeight, imageFiles]);
+
     return (
-        <div className="relative bg-light-white w-full h-screen items-center justify-center overflow-hidden">
+        <div className="relative bg-steel-gray w-full h-screen items-center justify-center overflow-hidden">
             <ShortNavBar />
             
-            <div className="Main-Image-Viewer">
-                <ImageSlider imageUrl={imageDataset[childData-1]?.url} />
+            <div className={`absolute top-[1%] z-50 ${isEditOpen ? 'left-[2%]' : 'left-[5%]'}`}>
+                <button type="button" className="font-dm text-xs flex text-normal-gray px-2 py-2 -ml-2" 
+                onClick={isSubmitted ? () => handleStopReconstruction() : () => handleReturn()}
+                >
+                    <ArrowLeftIcon className="w-4 mr-2" style={isSubmitted ? { strokeWidth: "20" } : {}}/>
+                    <p className={`${isSubmitted ? "font-bold" : "font-normal"}`}>Return</p>
+                </button>
             </div>
 
-            <div className="Editing"
-                style={{zIndex: getZIndex("edits")}}
-                onMouseDown={() => focusWindow("edits")}>
-                <ImageEditing initialImages={imageDataset}/>
+            <div className="Main-Image-Viewer pt-8">
+                <ImageSlider 
+                    imageUrl={activeImage?.url || ""} 
+                    edits={activeImage?.edits || DEFAULT_EDITS}
+                    />
             </div>
 
-            
+            <div className="Editing" >
+                <ImageEditing 
+                    elementHeight={elementHeight} 
+                    isEditOpen={isEditOpen} 
+                    toggleEditDrawer={toggleEditDrawer}
+                    selectedIds={selectedIds}
+                    activeImage={activeImage}
+                    datasetImages={datasetImages}
+                    setDatasetImages={setDatasetImages}
+                    />
+            </div>
 
-            <div className="Properties"
-                onMouseDown={() => focusWindow("properties")}
-                style={{ zIndex: getZIndex("properties") }}>
+
+            <div className="Properties" >
 
                 <button onClick={togglePropDrawer}
-                    className="fixed top-0 bottom-0 -right-20 h-full bg-blue-lavender text-light-white hover:bg-mooder-blue hover:right-0 transition-colors"
+                    className="fixed top-0 bottom-0 -right-20 bg-blue-lavender text-light-white hover:bg-mooder-blue hover:right-0 transition-colors"
+                    style={{height: elementHeight}}
                 >
                     <div className="flex items-center pr-2">
                         <MdKeyboardDoubleArrowLeft className="w-8 h-8"/>
@@ -138,26 +494,30 @@ export default function InputGallery() {
                 </button>
 
                 <div className={isPropOpen ? 
-                    "fixed top-0 right-0 w-[25vw] h-full bg-blue-lavender transition-transform transform translate-x-0" : 
-                    "fixed top-0 -right-8 w-[25vw] h-full bg-blue-lavender transition-transform transform translate-x-full"}
+                    "fixed top-0 right-0 w-[23vw] bg-trendy-blue transition-transform transform translate-x-0" : 
+                    "fixed top-0 -right-8 w-[23vw] bg-trendy-blue transition-transform transform translate-x-full"}
+                    style={{height: elementHeight}}
                 >
                     <button onClick={togglePropDrawer}
-                        className="fixed -left-8 h-full bg-mooder-blue text-light-white hover:bg-anastasia transition-colors"
+                        className="fixed -left-8 bg-mooder-blue text-light-white hover:bg-anastasia transition-colors"
+                        style={{height: elementHeight}}
                     >
                         <MdKeyboardDoubleArrowRight className="w-8 h-8"/>
                     </button>
 
                     <div className="w-full h-full flex flex-col space-y-4">
                         <div className="p-2 text-light-white text-xs text-center font-bold">
-                            <TabSelect items={tabs} selectedItem={handleTabChange} bg_primary="bg-trendy-blue" bg_selected="bg-blue-lavender" bg_hover="bg-blue-lavender-hover" border_color="border-blue-lavender" text_color="text-purple-gray" selected_text_color="text-light-white"/>
+                            <TabSelect items={tabs} selectedItem={handleTabChange} bg_primary="bg-trendy-blue" bg_selected="bg-blue-lavender" bg_hover="bg-blue-lavender-hover" text_color="text-purple-gray" selected_text_color="text-light-white"/>
                         </div>
                         
                         {isGallerySelected ? (
                             <div className="w-full h-full">
-                                <ImportedGallery initialImages={imageDataset} onDataSubmit={handleFromChild}/>
-                            </div>):(
-                                <>
-                            <div className="w-full h-full pl-6 pr-6 text-white overflow-y-auto overflow-x-hidden flex flex-col text-left gap-4">
+                                <p>Add Camera Points In Babylonjs</p>
+                            </div>
+                            
+                        ):(
+                            <>
+                            <div className="w-full h-full pl-6 pr-6 text-white overflow-y-auto overflow-x-hidden flex flex-col text-left gap-4 scrollbar-minimal">
                                 <div>
                                     <label className="block text-xs mb-1 font-mono">Name:</label>
                                     {/* TODO: ADD MAX CHARACTER AMOUNT */}
@@ -169,7 +529,7 @@ export default function InputGallery() {
                                 </div>
                                 <div>
                                     <label className="block text-xs mb-1 font-mono">File Type:</label>
-                                    <TabSelect items={fileTypes} selectedItem={handleFromFile} border_color="border-blue-lavender" text_color="text-light-white" selected_text_color="text-light-white"/>
+                                    <TabSelect items={fileTypes} selectedItem={handleFromFile} text_color="text-light-white" selected_text_color="text-light-white"/>
                                 </div>
                                 
                                 <div className="w-full flex justify-between items-center">
@@ -200,14 +560,147 @@ export default function InputGallery() {
                             </div>
 
                             <div className="mt-auto h-[20%]">
-                                <button className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors">
+                                <button className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors"
+                                onClick={() => handleStartReconstruction()}>
                                     Create Model Now
                                 </button>
                             </div>
-                        </>)}
+                            </>
+                        )}
                     </div>
                 </div>
             </div>
+
+            {isSubmitted && (
+                <>
+                <div className={`absolute min-w-screen ${statusCode === 50 ? "h-[80vh]" : "h-[60vh]"} top-0 left-0 bg-shadow-semi-transparent text-light-white z-5 content-center`} style={{height: elementHeight}}>
+                    {statusCode != null && statusCode >= 0 && statusCode < 50 && (
+                        <div className="w-[50%] h-[50%] bg-light-white rounded-xl justify-self-center p-4">
+                            <p className="text-2xl font-bold text-text mt-4">Starting 3D Reconstruction</p>
+                            <div className="mt-4 text-sm font-mono text-gray-700 bg-gray-50 p-2 rounded">
+                                Status: {status}
+                            </div>
+
+                            {taskId && statusCode === 20 && (
+                                <div className="mt-4 w-full bg-gray-200 rounded-full h-2.5">
+                                    <div 
+                                    className="bg-blue-600 h-3 rounded-full transition-all duration-500" 
+                                    style={{ width: `${progress}%` }}
+                                    ></div>
+                                </div>
+                            )}
+                            <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold mt-4" onClick={() => handleStopReconstruction()}>
+                                Stop Reconstruction
+                            </button>
+                        </div>
+                    )}
+                    
+                    {statusCode === 50 && (
+                        <div className="w-full h-full z-100 content-center place-items-center">
+
+                            {showCLP ? (
+                                <div className="w-[80%] h-[90%] bg-dark-gray">
+                                    <h3 className="text-xl font-bold mb-2 font-mono text-light-white mt-4">Point Cloud Preview</h3>
+
+                                    <PointCloudViewer assetUrl={compressedModelUrl} />
+                                    
+                                    <div className="flex gap-4 mb-0 grid-cols-3 mt-4">
+                                        <div className="w-full"></div>
+
+                                        <div className="w-full flex gap-4">
+                                            <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => setShowCLP(!showCLP)}>
+                                                Process 3D Reconstruction
+                                            </button>
+                                            <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => handleToModelViewer()}>
+                                                Save and View in Model Viewer
+                                            </button>
+                                        </div>
+                                        
+                                        <div className="w-full h-full">
+                                            <a 
+                                                href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                                                download
+                                                className="inline-block text-sm  text-white rounded bg-trendy-blue px-2 py-1 hover:bg-text transition"
+                                            >
+                                                <ToolTipButton text={"Download ZIP file"} children={<LuDownload />} position={'top'}/>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="w-[80%] h-[90%] bg-dark-gray">
+                                    <h3 className="text-xl font-bold mb-2 font-mono text-light-white mt-4">3D Preview</h3>
+
+                                    <PointCloudViewer assetUrl={completeModelUrl} />
+                                    
+                                    <div className="flex gap-4 mb-0 grid-cols-3 mt-4">
+                                        <div className="w-full"></div>
+
+                                        <div className="w-full flex gap-4">
+                                            <button className="w-48 h-8 text-light-white text-sm border border-amber-500 bg-moody-blue font-bold" onClick={() => setShowCLP(!showCLP)}>
+                                                Process 3D Reconstruction
+                                            </button>
+                                            <button className="w-48 h-8 text-light-white text-xs border border-amber-500 bg-moody-blue font-bold" onClick={() => handleToModelViewer()}>
+                                                Save and View in Model Viewer
+                                            </button>
+                                        </div>
+                                        
+                                        <div className="w-full h-full">
+                                            <a 
+                                                href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                                                download
+                                                className="inline-block text-sm  text-white rounded bg-trendy-blue px-2 py-1 hover:bg-text transition"
+                                            >
+                                                <ToolTipButton text={"Download ZIP file"} children={<LuDownload />} position={'top'}/>
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                <div className="absolute bottom-0 right-0 w-[50vw] h-[40vh] bg-light-white z-6" style={{height:rndHeight}}> 
+                    <LoadingTerminal 
+                    progress={progress}
+                    imageCount={imageFiles?.length || 0}
+                    statusCode={statusCode}/>
+                </div>
+                </>
+            )}
+            
+            {startY !== 0 && (
+                <Rnd
+                    ref={imageRndrRef}
+                    default={{ x: 0, y: startY, width: "100vw", height: "40vh" }}
+                    bounds="parent"
+                    dragHandleClassName="window-drag-handle"
+                    className="mt-auto relative flex-col overflow-hidden border border-neutral-300 z-7"
+                    onResizeStop={(e, direction, ref, delta, position) => {
+                        setRndHeight(ref.offsetHeight);
+                    }}
+                    enableResizing={{
+                        top: true,
+                        right: false,      // Disable right resize
+                        bottom: false,
+                        left: false,       // Disable left resize
+                        topRight: false,   // Disable diagonal width change
+                        bottomRight: false,// Disable diagonal width change
+                        bottomLeft: false, // Disable diagonal width change
+                        topLeft: false,    // Disable diagonal width change
+                    }}
+                >
+                    <ImportedGallery 
+                        datasetImages={datasetImages} 
+                        onDataSubmit={handleSaveUploadedImages} 
+                        selectedIds={selectedIds}
+                        setSelectedIds={setSelectedIds}
+                        isAddImageValid={!isSubmitted}
+                        onDeleteImages={handleDeleteImages}
+                        />
+                </Rnd>
+            )}
         </div>
     )
 }

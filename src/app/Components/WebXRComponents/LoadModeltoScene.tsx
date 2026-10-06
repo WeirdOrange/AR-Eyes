@@ -1,5 +1,6 @@
-import { ImportMeshAsync } from "@babylonjs/core";
+import { ImportMeshAsync, TransformNode } from "@babylonjs/core";
 import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
+import { v4 as uuidv4 } from 'uuid';
 
 export async function loadModelToScene(
     { manager }: SceneComponentProp,
@@ -8,7 +9,7 @@ export async function loadModelToScene(
 ) {
     if (!manager) return;
     try {
-        const result = await ImportMeshAsync(
+        await ImportMeshAsync(
             modelUrl,
             manager.scene, 
             {onProgress: (evt) => {
@@ -19,10 +20,19 @@ export async function loadModelToScene(
                     onProgress(0);
                 }
             }}
-        );
+        ).then((result) => {
+            const masterAnchor = new TransformNode(`{model_${result.meshes[0].name}_${uuidv4()}}`, manager.scene);
 
-        const mesh = result.meshes[0];
-        return mesh;
+            result.meshes.forEach((mesh) => {
+                if (!mesh.parent) {
+                    mesh.parent = masterAnchor;
+                }
+            });
+            
+            console.log("Model loaded:", masterAnchor);
+            })
+            .catch(console.error);
+
     } catch (error) {
         console.error("Error loading model:", error);
         throw error;

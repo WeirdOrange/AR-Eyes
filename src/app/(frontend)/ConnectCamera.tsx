@@ -172,7 +172,8 @@ export default function ConnectCameraPage() {
 
                     <div className="footbar absolute z-20 w-full h-20 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
                         <div className="w-full text-left m-4">
-                            <button type="button" className="flex p-4 hover:bg-comfort-navy items-center">
+                            <button type="button" className="flex p-4 hover:bg-comfort-navy items-center"
+                            onClick={() => window.location.href = "/Input-Gallery"}>
                                 <PhotoIcon className="w-6 mr-2" />
                                 <h3 className="font-light shrink-0 text-xs text-light-purple">12 Images Taken</h3>
                             </button>

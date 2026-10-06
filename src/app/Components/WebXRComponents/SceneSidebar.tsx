@@ -136,7 +136,7 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
       </div>
 
 
-      <div className="w-44 mt-16 border-t border-gray-400">
+      <div className="w-44 mt-16 border-t border-gray-400 overflow-y-auto overflow-x-hidden">
         <Option
           Icon={FiHome}
           title="Views"
@@ -158,6 +158,7 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
           <div className="w-full h-full">
             {models.map((model) => {
               const fullUrl = `${r2_Bucket_Url}/${model.key}`;
+              const modelName = model.key.split(/_(.+)/);
               
               return (
                 <button 
@@ -165,7 +166,7 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
                   onClick={() => handleLoadModel(fullUrl)}
                   className="mb-2 h-12 w-full bg-blue-500 text-white text-xs pl-2 pr-2 border rounded-lg"
                 >
-                  {model.key}
+                  {modelName}
                 </button>
               );
           })}

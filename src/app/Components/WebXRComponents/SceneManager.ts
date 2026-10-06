@@ -38,15 +38,15 @@ export class SceneManager {
         this.scene.fogMode = 3;
 
         // Background
-        const backgroundTexture = new DynamicTexture("background", 256, this.scene, true);
-        const backgroundLayer = new Layer("background", null, this.scene, true);
-        backgroundLayer.texture = backgroundTexture;
+        // const backgroundTexture = new DynamicTexture("background", 256, this.scene, true);
+        // const backgroundLayer = new Layer("background", null, this.scene, true);
+        // backgroundLayer.texture = backgroundTexture;
 
-        const context = backgroundTexture.getContext();
-        const gradient = context.createLinearGradient(0,0,0, 256);
-        gradient.addColorStop(0, '#FFFFFF');
-        gradient.addColorStop(1, '#ADD8E6');
-        backgroundTexture.update();
+        // const context = backgroundTexture.getContext();
+        // const gradient = context.createLinearGradient(0,0,0, 256);
+        // gradient.addColorStop(0, '#FFFFFF');
+        // gradient.addColorStop(1, '#ADD8E6');
+        // backgroundTexture.update();
 
         // Scene Input Controls
         this.inputManager = new SceneBuilderInput(this.scene);
