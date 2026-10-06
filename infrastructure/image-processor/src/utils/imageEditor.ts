@@ -48,8 +48,37 @@ export async function processImage (buffer: Buffer, filename: string, edits: ODM
 
     // Decoding Image
     const jimpImage = await Jimp.read(buffer);
+
+    const ORIENTATION_TAG = 274;
+    if (exifData && exifData["0th"] && exifData["0th"][ORIENTATION_TAG]) {
+        const orientation = exifData["0th"][ORIENTATION_TAG];
+        let needsRotation = false;
+
+        switch (orientation) {
+            case 3:
+                jimpImage.rotate(180);
+                needsRotation = true;
+                break;
+            case 6:
+                jimpImage.rotate(90);
+                needsRotation = true;
+                break;
+            case 8:
+                jimpImage.rotate(270);
+                needsRotation = true;
+                break;
+        }
+
+        if (needsRotation) {
+            console.log(`Auto-oriented ${filename} from EXIF state ${orientation}`);
+            exifData["0th"][ORIENTATION_TAG] = 1;
+        }
+    }
     
-    if (edits.exposure !== 0) jimpImage.brightness(edits.exposure / 100);
+    if (edits.exposure !== 0) {
+        if (edits.exposure > 0) jimpImage.brightness((edits.exposure / 100) + 1);
+        if (edits.exposure < 0) jimpImage.brightness(edits.exposure / 100);
+    }
     if (edits.contrast !== 0) jimpImage.contrast(edits.contrast / 100);
     if (edits.normalize) jimpImage.normalize();
     if (edits.saturation !== 0) jimpImage.color([{apply: 'saturate', params: [edits.saturation]}]);

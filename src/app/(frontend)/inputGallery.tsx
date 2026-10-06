@@ -181,6 +181,7 @@ export default function InputGallery() {
             // Cloud Point Generation Options
             const odmOptions = [
                 { name: "auto-boundary", value: true},
+                { name: "bg-removal", value: true},
                 { name: "depthmap-resolution", value: 2016},
                 { name: "mesh-octree-depth", value: 12},
                 { name: "orthophoto-resolution", value: 0.05},
