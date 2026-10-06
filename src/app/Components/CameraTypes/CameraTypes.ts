@@ -4,21 +4,19 @@ export interface ExtendedMediaTrackConstraints extends MediaTrackConstraints{
     advanced ?:Array<Record<string, any>>;
 }
 
+export type CameraMode = "normal" | "manual" | "preset-close" | "preset-far" | "ar";
+
 export interface CameraProps {
     webcamRef : React.RefObject<Webcam>;
     deviceId: string;
     baseConstraints : MediaTrackConstraints;
+    cameraMode: CameraMode;
+    focusDistance: number;
     mediaError ?: (error: string | DOMException) => void;
 }
 
-type CameraMode = "normal" | "manual" | "preset-close" | "preset-far" | "ar";
-
-export const getCameraConstraints = (
-    mode : CameraMode,
-    deviceId : string,
-    facingMode : string,
-    manualFocusDistance: number = 0.5
-) : ExtendedMediaTrackConstraints => {
+// Initailizing Camera Resolution and Selection
+export const getBaseCameraConstraints = (deviceId: string, facingMode: string): MediaTrackConstraints => {
     
     const baseConstraints : ExtendedMediaTrackConstraints = {
         // Force the highest practical resolution
@@ -30,45 +28,33 @@ export const getCameraConstraints = (
     }
 
     if (deviceId) {
-        baseConstraints.deviceId = {exact : deviceId};
+        baseConstraints.deviceId = {exact: deviceId};
     } else {
         baseConstraints.facingMode = facingMode;
     }
 
+    return baseConstraints
+}
+
+export const getAdvancedCameraConstraints = (
+    mode : CameraMode,
+    manualFocusDistance: number = 0.5
+) : Record<string, any> => {
     switch (mode) {
         case 'manual':
-            return {
-                ...baseConstraints,
-                advanced : [{
-                    focusMode : "manual",
-                    focusDistance : manualFocusDistance
-                }]
-            }
+            return { focusMode: "manual", focusDistance: manualFocusDistance };
+        
         case 'preset-close':
-            return {
-                ...baseConstraints,
-                advanced : [{
-                    focusMode : "manual",
-                    focusDistance : 0.1
-                }]
-            }
+            return { focusMode: "preset-close", focusDistance: 0.1 };
+        
         case 'preset-far':
-            return {
-                ...baseConstraints,
-                advanced : [{
-                    focusMode : "manual",
-                    focusDistance : 1.0
-                }]
-            }
+            return { focusMode: "preset-far", focusDistance: 1.0 };
+
         case 'ar':
-            return {
-                ...baseConstraints,
-                advanced : [{
-                    focusMode : "continuous",
-                }]
-            }
-        case 'normal':
-            return baseConstraints;
+            return { focusMode: "ar", focusDistance: manualFocusDistance };
+
+        default:
+            return { focusMode: "normal", focusDistance: "continuous" };
     }
 }
 
