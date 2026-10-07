@@ -1,11 +1,13 @@
 import { useRef, useState, useCallback, useEffect, useMemo } from "react";
-import { ArrowLeftIcon, PhotoIcon } from '@heroicons/react/24/solid'
+import { ArrowLeftIcon, PhotoIcon } from '@heroicons/react/24/solid';
 
 import placeholder from "../assets/placeholderIMG.png"
 import { CameraNormalMode } from "../Components/CameraTypes/SetupCamera.tsx";
 import { getBaseCameraConstraints, type ManualCameraProps } from "../Components/CameraTypes/CameraTypes.ts";
 import { useCameraCapabilities } from "../Components/CameraTypes/useCameraCapabilities.ts";
 import { ManualCameraControlPanel } from "../Components/CameraTypes/ManualCameraControls.tsx";
+import { useNavigate } from "react-router-dom";
+import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 
 export default function ConnectCameraPage() {
     const [deviceId, setDeviceId] = useState('');
@@ -18,7 +20,7 @@ export default function ConnectCameraPage() {
     const [focusDistance, setFocusDistance] = useState(0.5); // Only used if mode === 'manual'
 
     const webcamRef = useRef(null);
-    const [images, setImages] = useState<string[]>([]);
+    const [images, setImages] = useState<File[]>([]);
     const [showFlash, setShowFlash] = useState(false);
     const [viewImage, setViewImage] = useState(false);
     const [hasCamera, setHasCamera] = useState(true);
@@ -56,12 +58,21 @@ export default function ConnectCameraPage() {
     }
 
     const capturePhoto = useCallback(async () => {
+        const generateFileName = () => `arEyes_${Date.now()}.jpg`;
+        const base64ToFile = async (base64String: string, filename:string) => {
+            const res = await fetch(base64String);
+            const blob = await res.blob();
+            return new File([blob], filename, {type: "image/jpeg"});
+        }
+
         if (!webcamRef.current || !webcamRef.current.video || !webcamRef.current.video.srcObject) {
             // Fallback
             if (webcamRef.current) {
                 const imageSrc = webcamRef.current.getScreenshot();
-                if (images) return setImages(prev => [...prev, imageSrc]);
-                setImages(imageSrc)
+                if (imageSrc) {
+                    const file = await base64ToFile(imageSrc, generateFileName());
+                    setImages(prev => [...prev, file]);
+                }
             }
             triggerFlash();
             return;
@@ -74,12 +85,15 @@ export default function ConnectCameraPage() {
             const imageCapture = new (window as any).ImageCapture(videoTrack);
             const photoBlob = await imageCapture.takePhoto();
 
-            const highResImageUrl = URL.createObjectURL(photoBlob);
-            setImages(prev => [...prev, highResImageUrl]);
+            const file = new File([photoBlob], generateFileName())
+            setImages(prev => [...prev, file]);
         } catch (error) {
             console.warn("ImageCapture API failed or unsupported. Falling back to video frame.", error);
             const fallbackSrc = webcamRef.current.getScreenshot();
-            if (fallbackSrc) setImages(prev => [...prev, fallbackSrc]);
+            if (fallbackSrc) {
+                const file = await base64ToFile(fallbackSrc, generateFileName());
+                setImages(prev => [...prev, file]);
+            }
         }
         triggerFlash();
     }, [webcamRef]);
@@ -90,12 +104,25 @@ export default function ConnectCameraPage() {
     };
 
     const clearPreview = () => {
-        setImages(null);
+        setImages([]);
     };
 
     const handleStreamReady = (stream: MediaStream) => {
         inspectTrack(stream);
     }
+    
+    const navigate = useNavigate();
+    const setImageStore = useImageStore((state) => state.setImages);
+
+    const handleUploadSubmit = () => {
+        if (images.length === 0) {
+            alert(`Please select files first`);
+        };
+
+        setImageStore(images);
+        navigate('/Input-Gallery');
+    }
+    
 
     useEffect(() => {
         console.log("Current Images: ", images)
@@ -225,7 +252,7 @@ export default function ConnectCameraPage() {
                         onClick={() => setViewImage(true)}>
                             {images.length > 0 ? (
                                 <div className="w-12 h-12 mr-2 content-center" >
-                                    <img src={images} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-0.5 border-white shadow-2xl object-contain" />
+                                    <img src={URL.createObjectURL(images[0])} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-0.5 border-white shadow-2xl object-contain" />
                                 </div>
                             ): (
                                 <PhotoIcon className="w-6 mr-2" />
@@ -255,31 +282,6 @@ export default function ConnectCameraPage() {
                     )}
                     </div>
 
-                    {cameraMode === 'manual' && hasCamera && (
-                        <div className="absolute -top-12 text-xs font-mono w-full h-8 bg-camera-bg text-light-white text-center content-center">
-                            <div className="flex items-center gap-4">
-                                {/* <span className="text-white text-xs">Near</span>
-                                <input 
-                                    type="range" 
-                                    min="0" 
-                                    max="1" 
-                                    step="0.05" 
-                                    value={focusDistance}
-                                    onChange={(e) => setFocusDistance(parseFloat(e.target.value))}
-                                    className="w-full accent-light-purple"
-                                />
-                                <span className="text-white text-xs">Far</span> */}
-                                <ManualCameraControlPanel 
-                                    settings={cameraSettings}
-                                    capabilities={capabilities}
-                                    onChange={(updatedSettings) => {
-                                        setCameraSettings(prev => ({...prev, ...updatedSettings}))
-                                    }}
-                                />
-                            </div>
-                        </div>
-                    )}
-
                     <div className="w-full text-right p-4">
                         <select 
                             value={deviceId} 
@@ -296,83 +298,47 @@ export default function ConnectCameraPage() {
                     </div>
                 </div>
             </div>
+
             {cameraMode === 'manual' && hasCamera && (
-                        // <div className="absolute -top-12 text-xs font-mono w-full h-8 bg-camera-bg text-light-white text-center content-center">
-                        //     <div className="flex items-center gap-4">
-                        //         {/* <span className="text-white text-xs">Near</span>
-                        //         <input 
-                        //             type="range" 
-                        //             min="0" 
-                        //             max="1" 
-                        //             step="0.05" 
-                        //             value={focusDistance}
-                        //             onChange={(e) => setFocusDistance(parseFloat(e.target.value))}
-                        //             className="w-full accent-light-purple"
-                        //         />
-                        //         <span className="text-white text-xs">Far</span> */}
-                                
-                        //     </div>
-                        // </div>
-                        <ManualCameraControlPanel 
-                            settings={cameraSettings}
-                            capabilities={capabilities}
-                            onChange={(updatedSettings) => {
-                                setCameraSettings(prev => ({...prev, ...updatedSettings}))
-                            }}
-                        />
-                    )}
-                    
+                <ManualCameraControlPanel 
+                    settings={cameraSettings}
+                    capabilities={capabilities}
+                    onChange={(updatedSettings) => {
+                        setCameraSettings(prev => ({...prev, ...updatedSettings}))
+                    }}
+                />
+            )}
+
             {/* images Preview */}
             {viewImage && images && (
-                <div className="absolute top-0 left-0 z-30 w-full h-full bg-black bg-opacity-90 flex flex-col items-center justify-center">
-                    <h3 className="text-xl font-bold text-white mb-4">Review images</h3>
-                    <img src={images} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-2 border-white shadow-2xl object-contain" />
-                    
-                    {/* {images.map((item) => (
-                        <>
-                         <img src={images} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-2 border-white shadow-2xl object-contain" />
-                        <div key={`${item.file.name}-${item.file.lastModified}`} className={`
-                                    w-full h-12 cursor-pointer rounded transition-all flex justify-between items-center
-                                    ${selectedIds.has(`${item.file.name}-${item.file.lastModified}`) ? 'bg-light-blue' : 'bg-light-white'}
-                                    `}
-                        onClick={() => toggleImageSelection(`${item.file.name}-${item.file.lastModified}`)}
-                        >
-                            <div className="w-8 ml-2">
-                                <CheckBox isSelected={selectedIds.has(`${item.file.name}-${item.file.lastModified}`)} />
-                            </div>
-                            {item.file.type.startsWith("images/") ? (
-                                <img
-                                src={item.url}
-                                alt="preview"
-                                className="h-full p-1 aspect-square object-contain"
-                                />
-                            ) : (
-                                <div className="w-8 h-8 rounded bg-gray-200 text-gray-500 font-bold flex items-center justify-center text-xxs uppercase shrink-0">
-                                Doc
-                                </div>
-                            )}
-                            <div className="pl-4 pr-4 w-full">
-                                <p className="text-left truncate text-xs font-dm text-black">{item.file.name}</p>
-                                <p className="text-left truncate text-xs font-barlow text-purple-gray">({(item.file.size / 1024).toFixed(1)} KB)</p>
-                            </div>
-    
-                            {selectedIds.has(`${item.file.name}-${item.file.lastModified}`) && (
-                                <div className="pr-2 h-4">
-                                    <button type="button" className="px-2 py-1 text-xs bg-red-500 text-white" onClick={(e) => handleDeleteIndividual(item.id, e)}>Remove</button>
-                                </div>
-                            )}
-                        </div>
-                        </>
-                    ))} */}
+                <div className="absolute inset-0 place-self-center z-60 w-[85%] h-[93%] rounded-xl overflow-hidden bg-white bg-opacity-90 flex flex-col items-center justify-center">
+                    <div className="w-full pt-4 pb-4 bg-blue-lavender">
+                        <h3 className="text-xl font-bold text-dark-blue">Review images</h3>
+                    </div>
 
-                    <div className="flex gap-4 mt-2">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2 items-start w-full h-grow mb-auto pl-12 pr-12 pt-4 pb-4 overflow-y-scroll scrollbar-minimal" >
+                        {images.map((file, index) => {
+                            const imageUrl = URL.createObjectURL(file);
+                            
+                            return (
+                                <img 
+                                    key={index} 
+                                    src={imageUrl} 
+                                    alt={file.name}
+                                    onLoad={() => URL.revokeObjectURL(imageUrl)}
+                                />
+                            );
+                        })}
+                    </div>
+
+                    <div className="flex gap-4 pt-4 pb-4 bg-light-blue w-full justify-center">
                         <button onClick={() => setViewImage(false)} className="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
                             Close Preview
                         </button>
                         <button onClick={clearPreview} className="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
                             Retake
                         </button>
-                        <button className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition">
+                        <button className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition" onClick={handleUploadSubmit}>
                             Keep / Upload
                         </button>
                     </div>

@@ -108,9 +108,11 @@ export default function ImportedGallery ({datasetImages, onDataSubmit, selectedI
                             className="h-full p-1 aspect-square object-contain"
                             />
                         ) : (
-                            <div className="w-8 h-8 rounded bg-gray-200 text-gray-500 font-bold flex items-center justify-center text-xxs uppercase shrink-0">
-                            Doc
-                            </div>
+                            <img
+                            src={URL.createObjectURL(item.file)}
+                            alt="preview"
+                            className="h-full p-1 aspect-square object-contain"
+                            />
                         )}
                         <div className="pl-4 pr-4 w-full">
                             <p className="text-left truncate text-xs font-dm text-black">{item.file.name}</p>
