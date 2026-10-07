@@ -180,19 +180,26 @@ export default function InputGallery() {
 
             // Cloud Point Generation Options
             const odmOptions = [
-                { name: "auto-boundary", value: true},
+                { name: "skip-orthophoto", value: true},
+                { name: "use-3dmesh", value: true},
+
+                { name: "feature-quality", value: "ultra"},
+                { name: "min-num-features", value: 30000},
+                { name: "feature-type", value: "sift"},
+
                 { name: "bg-removal", value: true},
+                { name: "auto-boundary", value: true},
+                { name: "pc-quality", value: "ultra"},
+                { name: "pc-geometric", value: true},
+                { name: "pc-filter", value: 8},
+
                 { name: "depthmap-resolution", value: 2016},
                 { name: "mesh-octree-depth", value: 12},
                 { name: "orthophoto-resolution", value: 0.05},
-                { name: "pc-filter", value: 5},
-                { name: "pc-geometric", value: true},
-                { name: "skip-orthophoto", value: true},
-                { name: "pc-quality", value: "medium"},
-                { name: "feature-quality", value: "ultra"},
-                { name: "use-3dmesh", value: true},
+
                 { name: "max-concurrency", value: 2},
-                { name: "resize-to", value: 2048 }
+                { name: "resize-to", value: 2048 },
+                { name: "mesh-size", value: 100000},
             ];
             formData.append('options', JSON.stringify(odmOptions));
 
