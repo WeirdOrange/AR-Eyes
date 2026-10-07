@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import Webcam from "react-webcam";
 
 export interface ExtendedMediaTrackConstraints extends MediaTrackConstraints{
@@ -6,12 +7,25 @@ export interface ExtendedMediaTrackConstraints extends MediaTrackConstraints{
 
 export type CameraMode = "normal" | "manual" | "preset-close" | "preset-far" | "ar";
 
+export interface ManualCameraProps {
+    focusMode?: "continuous" | "manual";
+    focusDistance?: number;
+    exposureMode?: "continuous" | "manual";
+    exposureCompensation?: number;
+    iso?: number;
+    whiteBalanceMode?: "continuous" | "manual";
+    colorTemperature?: number;
+    zoom?: number;
+    torch?: boolean;
+}
+
 export interface CameraProps {
     webcamRef : React.RefObject<Webcam>;
     deviceId: string;
     baseConstraints : MediaTrackConstraints;
     cameraMode: CameraMode;
-    focusDistance: number;
+    settings: ManualCameraProps;
+    onStreamReady?: (stream: MediaStream) => void;
     mediaError ?: (error: string | DOMException) => void;
 }
 
@@ -38,42 +52,83 @@ export const getBaseCameraConstraints = (deviceId: string, facingMode: string): 
 
 export const getAdvancedCameraConstraints = (
     mode : CameraMode,
-    manualFocusDistance: number = 0.5
+    settings: ManualCameraProps,
+    capabilities: any ={}
 ) : Record<string, any> => {
+    const advanced: Record<string, any> = {};
+
+    const hasFocusMode = capabilities.focusMode?.includes("manual");
+    const distRange = capabilities.focusDistance || {min: 0.1, max: 1.0};
+
     switch (mode) {
         case 'manual':
-            return { focusMode: "manual", focusDistance: manualFocusDistance };
+            if (hasFocusMode) {
+                advanced.focusMode = settings.focusMode || "manual";
+                if (settings.focusDistance !== undefined) {
+                    advanced.focusDistance = Math.min(
+                        Math.max(settings.focusDistance, distRange.min),
+                        distRange.max
+                    );
+                }
+            }
+            break;
         
         case 'preset-close':
-            return { focusMode: "preset-close", focusDistance: 0.1 };
+            if (hasFocusMode) {
+                advanced.focusMode = "preset-close";
+                advanced.focusDistance = distRange.min;
+            }
+            break;
         
         case 'preset-far':
-            return { focusMode: "preset-far", focusDistance: 1.0 };
+           if (hasFocusMode) {
+                advanced.focusMode = "preset-far";
+                advanced.focusDistance = distRange.max;
+            }
+            break;
 
         case 'ar':
-            return { focusMode: "ar", focusDistance: manualFocusDistance };
-
-        default:
-            return { focusMode: "normal", focusDistance: "continuous" };
-    }
-}
-
-
-
-    // // Photogrammetry demands high resolution; request ideal 4K/1080p dimensions
-    // const videoConstraints = {
-    //     // Force the highest practical resolution
-    //     width: { ideal: 3840 }, 
-    //     height: { ideal: 2160 },
+            if (hasFocusMode) {
+                advanced.focusMode = "ar";
+                advanced.focusDistance = 0.5;
+            }
+            break;
         
-    //     // Limit frame rate to save processing power
-    //     frameRate: { ideal: 30, max: 30 },
+        case 'normal':
+        default:
+            if (capabilities.focusMode?.includes("continuous")) {
+                advanced.focusMode = "continuous";
+            }
+            break;
+    }
 
-    //     advanced: [
-    //         {
-    //             focusMode: "manual",
-    //             focusDistance: 0.1
-    //         },
-    //         {whiteBalanceMode: "manual"}, // Highly experimental in web browsers
-    //     ]
-    // };
+    // Exposure & ISO
+    if (capabilities.exposureMode?.includes("manual") && settings.exposureMode === "manual") {
+        advanced.exposureMode = "manual";
+        if (capabilities.iso && settings.iso) {
+            advanced.iso = settings.iso;
+        }
+    } else if (settings.exposureCompensation !== undefined && capabilities.exposureCompensation) {
+        advanced.exposureCompensation = settings.exposureCompensation;
+    }
+
+    // White Balance & Temperature
+    if (capabilities.whiteBalanceMode?.includes("manual") && settings.whiteBalanceMode === "manual") {
+        advanced.whiteBalanceMode = "manual";
+        if (settings.colorTemperature && capabilities.colorTemperature) {
+            advanced.colorTemperature = settings.colorTemperature;
+        }
+    }
+
+    // Flashlight
+    if (capabilities.torch && settings.torch !== undefined) {
+        advanced.torch = settings.torch;
+    }
+
+    // Zoom
+    if (capabilities.zoom && settings.zoom !== undefined) {
+        advanced.zoom = settings.zoom;
+    }
+
+    return advanced;
+}

@@ -185,21 +185,21 @@ export default function InputGallery() {
 
                 { name: "feature-quality", value: "ultra"},
                 { name: "min-num-features", value: 30000},
-                { name: "feature-type", value: "sift"},
+                // { name: "feature-type", value: "sift"},
 
                 { name: "bg-removal", value: true},
                 { name: "auto-boundary", value: true},
                 { name: "pc-quality", value: "ultra"},
                 { name: "pc-geometric", value: true},
-                { name: "pc-filter", value: 8},
+                { name: "pc-filter", value: 5},
 
                 { name: "depthmap-resolution", value: 2016},
                 { name: "mesh-octree-depth", value: 12},
                 { name: "orthophoto-resolution", value: 0.05},
 
-                { name: "max-concurrency", value: 2},
+                { name: "max-concurrency", value: 4},
                 { name: "resize-to", value: 2048 },
-                { name: "mesh-size", value: 100000},
+                { name: "mesh-size", value: 300000},
             ];
             formData.append('options', JSON.stringify(odmOptions));
 
@@ -234,25 +234,8 @@ export default function InputGallery() {
                 })
 
                 const uploadRes = await uploadImagesToProcessor(taskuuid, uploadFormData, signal)
-                // const uploadRes = await fetch(`/api/nodeodm-proxy/upload/${taskuuid}`, {
-                //     method: 'POST',
-                //     body: uploadFormData,
-                //     signal: abortControllerRef.current?.signal
-                // })
-
-                // const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskuuid}`, {
-                //     method: 'POST',
-                //     body: uploadFormData,
-                //     signal: abortControllerRef.current?.signal
-                // });
                 console.log(`Chunk ${chunkNumber} Uploaded response: `, uploadRes)
-
-                // if (!uploadRes.ok) {
-                //     const errData = await uploadRes.json().catch(() => ({}));
-                //     throw new Error(`Chunk ${chunkNumber} failed: ${errData.error || uploadRes.status || 'Unknown error'}`);
-                // } 
             }
-            // console.log("State TaskID: ", taskId)
 
             setStatus('Committing task to engine...');
             const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}`, {
@@ -281,11 +264,25 @@ export default function InputGallery() {
             }
         }
     }
+
+    const stopTask = async () => {
+        const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/remove/${taskId}`, {
+            method: 'POST',
+            signal: abortControllerRef.current?.signal
+        });
+        if (!commitRes.ok) throw new Error(`Upload failed: ${commitRes.statusText}`);
+        console.log('Successfully Removed Task: ', taskId);
+    }
     
     useEffect(() => {
         // console.log("Status Code: ", statusCode);
 
         if (!taskId) return;
+
+        if (taskId && abortControllerRef) {
+            stopTask();
+        }
+
         if (statusCode === 40 && taskId && imageFiles) {
             setStatusCode(45);
 

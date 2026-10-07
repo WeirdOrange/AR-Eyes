@@ -2,6 +2,7 @@ services:
   # NodeODM Service
   nodeodm:
     image: opendronemap/nodeodm:gpu
+    user: "root"
     environment:
       - ODM_CONCURRENCY=2
     volumes:

@@ -3,13 +3,18 @@ import { ArrowLeftIcon, PhotoIcon } from '@heroicons/react/24/solid'
 
 import placeholder from "../assets/placeholderIMG.png"
 import { CameraNormalMode } from "../Components/CameraTypes/SetupCamera.tsx";
-import { getBaseCameraConstraints } from "../Components/CameraTypes/CameraTypes.ts";
+import { getBaseCameraConstraints, type ManualCameraProps } from "../Components/CameraTypes/CameraTypes.ts";
+import { useCameraCapabilities } from "../Components/CameraTypes/useCameraCapabilities.ts";
+import { ManualCameraControlPanel } from "../Components/CameraTypes/ManualCameraControls.tsx";
 
 export default function ConnectCameraPage() {
     const [deviceId, setDeviceId] = useState('');
     const [devices, setDevices] = useState([]);
     const [cameraMode, setCameraMode] = useState<'normal' | 'manual' | 'preset-close' | 'preset-far' | 'ar'>('normal');
     const [isCameraOpened, setIsCameraOpened] = useState(true);
+
+    const [cameraSettings, setCameraSettings] = useState<ManualCameraProps>({});
+    const {capabilities, inspectTrack} = useCameraCapabilities();
     const [focusDistance, setFocusDistance] = useState(0.5); // Only used if mode === 'manual'
 
     const webcamRef = useRef(null);
@@ -87,6 +92,10 @@ export default function ConnectCameraPage() {
     const clearPreview = () => {
         setImages(null);
     };
+
+    const handleStreamReady = (stream: MediaStream) => {
+        inspectTrack(stream);
+    }
 
     useEffect(() => {
         console.log("Current Images: ", images)
@@ -187,7 +196,8 @@ export default function ConnectCameraPage() {
                             deviceId={deviceId}
                             baseConstraints={videoConstraints} 
                             cameraMode={cameraMode}
-                            focusDistance={focusDistance}
+                            settings={cameraSettings}
+                            onStreamReady = {handleStreamReady}
                             mediaError={handleCameraError} 
                             />
                     ): (
@@ -248,7 +258,7 @@ export default function ConnectCameraPage() {
                     {cameraMode === 'manual' && hasCamera && (
                         <div className="absolute -top-12 text-xs font-mono w-full h-8 bg-camera-bg text-light-white text-center content-center">
                             <div className="flex items-center gap-4">
-                                <span className="text-white text-xs">Near</span>
+                                {/* <span className="text-white text-xs">Near</span>
                                 <input 
                                     type="range" 
                                     min="0" 
@@ -258,7 +268,14 @@ export default function ConnectCameraPage() {
                                     onChange={(e) => setFocusDistance(parseFloat(e.target.value))}
                                     className="w-full accent-light-purple"
                                 />
-                                <span className="text-white text-xs">Far</span>
+                                <span className="text-white text-xs">Far</span> */}
+                                <ManualCameraControlPanel 
+                                    settings={cameraSettings}
+                                    capabilities={capabilities}
+                                    onChange={(updatedSettings) => {
+                                        setCameraSettings(prev => ({...prev, ...updatedSettings}))
+                                    }}
+                                />
                             </div>
                         </div>
                     )}
@@ -270,16 +287,41 @@ export default function ConnectCameraPage() {
                             className="font-barlow p-2 font-sm bg-camera-bg"
                         >
                             {devices.map((device, key) => (
-                            <option key={device.deviceId} value={device.deviceId}
-                            className="font-barlow text-black bg-white">
-                                {device.label || `Camera ${key + 1}`}
-                            </option>
+                                <option key={device.deviceId} value={device.deviceId}
+                                className="font-barlow text-black bg-white">
+                                    {device.label || `Camera ${key + 1}`}
+                                </option>
                             ))}
                         </select>
                     </div>
                 </div>
             </div>
-            
+            {cameraMode === 'manual' && hasCamera && (
+                        // <div className="absolute -top-12 text-xs font-mono w-full h-8 bg-camera-bg text-light-white text-center content-center">
+                        //     <div className="flex items-center gap-4">
+                        //         {/* <span className="text-white text-xs">Near</span>
+                        //         <input 
+                        //             type="range" 
+                        //             min="0" 
+                        //             max="1" 
+                        //             step="0.05" 
+                        //             value={focusDistance}
+                        //             onChange={(e) => setFocusDistance(parseFloat(e.target.value))}
+                        //             className="w-full accent-light-purple"
+                        //         />
+                        //         <span className="text-white text-xs">Far</span> */}
+                                
+                        //     </div>
+                        // </div>
+                        <ManualCameraControlPanel 
+                            settings={cameraSettings}
+                            capabilities={capabilities}
+                            onChange={(updatedSettings) => {
+                                setCameraSettings(prev => ({...prev, ...updatedSettings}))
+                            }}
+                        />
+                    )}
+                    
             {/* images Preview */}
             {viewImage && images && (
                 <div className="absolute top-0 left-0 z-30 w-full h-full bg-black bg-opacity-90 flex flex-col items-center justify-center">
