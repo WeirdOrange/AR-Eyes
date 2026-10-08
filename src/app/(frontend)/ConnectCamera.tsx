@@ -8,6 +8,7 @@ import { useCameraCapabilities } from "../Components/CameraTypes/useCameraCapabi
 import { ManualCameraControlPanel } from "../Components/CameraTypes/ManualCameraControls.tsx";
 import { useNavigate } from "react-router-dom";
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
+import { PresetStatus } from "../Components/CameraTypes/PresetStatus.tsx";
 
 export default function ConnectCameraPage() {
     const [deviceId, setDeviceId] = useState('');
@@ -307,6 +308,10 @@ export default function ConnectCameraPage() {
                         setCameraSettings(prev => ({...prev, ...updatedSettings}))
                     }}
                 />
+            )}
+
+            {(cameraMode === 'preset-close' || cameraMode === 'preset-far') && hasCamera && (
+                <PresetStatus mode={cameraMode} capabilities={capabilities} />
             )}
 
             {/* images Preview */}

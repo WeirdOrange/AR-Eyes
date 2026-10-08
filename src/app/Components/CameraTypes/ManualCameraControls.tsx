@@ -15,9 +15,7 @@ export const ManualCameraControlPanel: FC<ManualControlPanelProps> = ({
     const [openManual, setOpenManual] = useState<boolean>(false)
 
     return (
-        <div className={`absolute right-4 top-16 z-30 bg-black/75 backdrop-blur-md rounded-xl text-white ${openManual ? "w-64" : "w-12"} space-y-4 max-h-[75vh] overflow-y-auto text-xs`}
-        
-        >
+        <div className={`absolute right-4 top-16 z-30 bg-black/75 backdrop-blur-md rounded-xl text-white ${openManual ? "w-64" : "w-12"} space-y-4 max-h-[75vh] overflow-y-auto text-xs`}>
             <div className="w-full p-4" onClick={() => setOpenManual(!openManual)}>
                 <IoMdOptions/>
             </div>

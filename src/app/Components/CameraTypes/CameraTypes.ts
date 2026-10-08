@@ -59,6 +59,7 @@ export const getAdvancedCameraConstraints = (
 
     const hasFocusMode = capabilities.focusMode?.includes("manual");
     const distRange = capabilities.focusDistance || {min: 0.1, max: 1.0};
+    const isoRange = capabilities.iso || {min: 50, max:3200};
 
     switch (mode) {
         case 'manual':
@@ -71,6 +72,17 @@ export const getAdvancedCameraConstraints = (
                     );
                 }
             }
+            if (capabilities.torch && settings.torch !== undefined) {
+                advanced.torch = settings.torch;
+            }
+            if (capabilities.iso && settings.iso !== undefined) {
+                advanced.exposureMode = "manual";
+                advanced.iso = settings.iso;
+            }
+            if (capabilities.colorTemperature && settings.colorTemperature !== undefined) {
+                advanced.whiteBalanceMode = "manual";
+                advanced.colorTemperature = settings.colorTemperature;
+            }
             break;
         
         case 'preset-close':
@@ -78,12 +90,26 @@ export const getAdvancedCameraConstraints = (
                 advanced.focusMode = "preset-close";
                 advanced.focusDistance = distRange.min;
             }
+            if (capabilities.torch) {
+                advanced.torch = true;
+            }
+            if (capabilities.exposure?.includes("manual") && capabilities.iso) {
+                advanced.exposureMode = "manual";
+                advanced.iso = isoRange.min;
+            }
             break;
         
         case 'preset-far':
            if (hasFocusMode) {
                 advanced.focusMode = "preset-far";
                 advanced.focusDistance = distRange.max;
+            }
+            if (capabilities.torch) {
+                advanced.torch = false;
+            }
+            if (capabilities.whiteBalanceMode?.includes("manual") && capabilities.colorTemperature) {
+                advanced.whiteBalanceMode = "manual";
+                advanced.colorTemperature = 5500;
             }
             break;
 
@@ -99,35 +125,16 @@ export const getAdvancedCameraConstraints = (
             if (capabilities.focusMode?.includes("continuous")) {
                 advanced.focusMode = "continuous";
             }
+            if (capabilities.exposureMode?.includes("continuous")) {
+                advanced.exposureMode = "continuous";
+            }
+            if (capabilities.whiteBalanceMode?.includes("continuous")) {
+                advanced.whiteBalanceMode = "continuous";
+            }
+            if (capabilities.torch) {
+                advanced.torch = false;
+            }
             break;
-    }
-
-    // Exposure & ISO
-    if (capabilities.exposureMode?.includes("manual") && settings.exposureMode === "manual") {
-        advanced.exposureMode = "manual";
-        if (capabilities.iso && settings.iso) {
-            advanced.iso = settings.iso;
-        }
-    } else if (settings.exposureCompensation !== undefined && capabilities.exposureCompensation) {
-        advanced.exposureCompensation = settings.exposureCompensation;
-    }
-
-    // White Balance & Temperature
-    if (capabilities.whiteBalanceMode?.includes("manual") && settings.whiteBalanceMode === "manual") {
-        advanced.whiteBalanceMode = "manual";
-        if (settings.colorTemperature && capabilities.colorTemperature) {
-            advanced.colorTemperature = settings.colorTemperature;
-        }
-    }
-
-    // Flashlight
-    if (capabilities.torch && settings.torch !== undefined) {
-        advanced.torch = settings.torch;
-    }
-
-    // Zoom
-    if (capabilities.zoom && settings.zoom !== undefined) {
-        advanced.zoom = settings.zoom;
     }
 
     return advanced;
