@@ -20,7 +20,59 @@ export function CameraNormalMode ({
         const capabilities = typeof videoTrack.getCapabilities === "function" ? videoTrack.getCapabilities() : {};
         console.log("Capabilities: ", capabilities);
 
-        const advancedConstraints = getAdvancedCameraConstraints(cameraMode, settings);
+        const advancedConstraints: Record<string, any> = {};
+        // const advancedConstraints = getAdvancedCameraConstraints(cameraMode, settings);
+        
+        const supportsManualFocus = capabilities.focusMode?.includes("manual");
+        const supportsFocusDistance = capabilities.focusDistance !== undefined;
+
+        if (supportsManualFocus && supportsFocusDistance) {
+            // SAFE TO USE MANUAL: The phone provided the focal distance range
+            switch (cameraMode) {
+                case 'manual':
+                    advancedConstraints.focusMode = "manual";
+                    // Clamp user slider value strictly within the phone's hardware limits
+                    advancedConstraints.focusDistance = Math.max(
+                        capabilities.focusDistance.min, 
+                        Math.min(capabilities.focusDistance.max, settings.focusDistance ?? capabilities.focusDistance.min)
+                    );
+                    break;
+                case 'preset-close':
+                    advancedConstraints.focusMode = "manual";
+                    advancedConstraints.focusDistance = capabilities.focusDistance.min; 
+                    break;
+                case 'preset-far':
+                    advancedConstraints.focusMode = "manual";
+                    advancedConstraints.focusDistance = capabilities.focusDistance.max; 
+                    break;
+                default:
+                    advancedConstraints.focusMode = "continuous";
+                    break;
+            }
+        } else {
+            advancedConstraints.focusMode = "continuous";
+            
+            if (cameraMode !== 'normal' && cameraMode !== 'ar') {
+                console.warn(`Manual focus distance is blocked by this device OS. Falling back to continuous auto-focus.`);
+            }
+        }
+
+        if (capabilities.torch) {
+            if (cameraMode === 'preset-close') advancedConstraints.torch = true;
+            else if (cameraMode === 'preset-far') advancedConstraints.torch = false;
+            else if (settings.torch !== undefined) advancedConstraints.torch = settings.torch;
+        }
+
+        try {
+            const currentConstraints = videoTrack.getConstraints();
+            
+            await videoTrack.applyConstraints({
+                ...currentConstraints,
+                advanced: [advancedConstraints]
+            });
+        } catch (err) {
+            console.warn("Browser rejected advanced camera constraints:", err);
+        }
 
         if (Object.keys(advancedConstraints).length > 0) {
             try {

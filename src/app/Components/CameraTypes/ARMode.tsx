@@ -1,87 +1,46 @@
-import { Engine, Scene, Vector3, HemisphericLight, WebXRDefaultExperience, WebXRSessionManager, WebXRHitTest, MeshBuilder, StandardMaterial } from "@babylonjs/core";
 import { useEffect, useRef, useState } from "react";
+import { ARCameraManager, type CaptureProps } from "./ARCameraManager";
 
 interface ARCameraProps {
     onExit: () => void;
+    onPhotoCaptured: (captures: CaptureProps[]) => void;
 }
 
-export function ARCameraMode ({onExit}: ARCameraProps) {
+export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const [arSupported, setARSupported] = useState<boolean | null>(null);
+    const managerRef = useRef<ARCameraManager | null>(null);
 
+    const [arSupported, setARSupported] = useState<boolean | null>(null);
+    const [capturedImages, setCapturedImages] = useState<CaptureProps[]>([]);
+    const [isCapturing, setIsCapturing] = useState<boolean>(false);
+    
     useEffect(() => {
         if (!canvasRef.current) return;
 
-        const engine = new Engine(canvasRef.current, true, {preserveDrawingBuffer: true, stencil: true});
-        const scene = new Scene(engine);
+        const manager = new ARCameraManager(canvasRef.current);
+        managerRef.current = manager;
 
-        new HemisphericLight("light", new Vector3(0, 1, 0), scene);
+        manager.onSupportedCheck = setARSupported;
+        manager.onExit = onExit;
+        manager.onCapturesUpdated = (capturedImages) => {
+            onPhotoCaptured(capturedImages);
+        }
 
-        let xr: WebXRDefaultExperience;
-
-        const initAR = async () => {
-            try {
-                const supported = await WebXRSessionManager.IsSessionSupportedAsync("immersive-ar")
-
-                if (!supported) {
-                    setARSupported(false);
-                    return;
-                }
-                setARSupported(true);
-
-                xr = await scene.createDefaultXRExperienceAsync({
-                    uiOptions: {
-                        sessionMode: "immersive-ar",
-                        referenceSpaceType: "local-floor",
-                        customButtons: []
-                    }
-                });
-
-                const hitTest = xr.baseExperience.featuresManager.enableFeature(
-                    WebXRHitTest.Name,
-                    "latest"
-                ) as WebXRHitTest;
-
-                const marker = MeshBuilder.CreateTorus("marker", {diameter: 0.15, thickness: 0.02}, scene);
-                marker.isVisible = false;
-                const markerMat = new StandardMaterial("markerMat", scene);
-                marker.material = markerMat;
-
-                hitTest.onHitTestResultObservable.add((results) => {
-                    if (results.length > 0 && marker.rotationQuaternion) {
-                        marker.isVisible = true;
-                        results[0].transformationMatrix.decompose(marker.scaling, marker.rotationQuaternion, marker.position);
-
-                    } else {
-                        marker.isVisible = false;
-                    }
-                });
-
-                await xr.baseExperience.enterXRAsync("immersive-ar", "local-floor");
-
-                xr.baseExperience.onStateChangedObservable.add((state) => {
-                    if (state === 2) {
-                        onExit();
-                    }
-                })
-            } catch (error) {
-                console.error("Failed to initialize AR: ", error);
-                setARSupported(false);
-            }
-        };
-
-        initAR();
-        engine.runRenderLoop(() => {
-            scene.render();
-        });
+        manager.initializeXR();
 
         return () => {
-            if (xr) xr.baseExperience.exitXRAsync();
-            scene.dispose();
-            engine.dispose();
-        };
+            manager.dispose();
+            managerRef.current = null;
+        }
 
-    }, [onExit]);
+    }, [onExit, onPhotoCaptured]);
+
+    const handleCapture = async () => {
+        if (!managerRef.current || isCapturing) return;
+        setIsCapturing(true);
+        await managerRef.current.takeSnapshot();
+        setIsCapturing(false);
+    }
 
     if (arSupported === false) {
         return (
@@ -96,10 +55,21 @@ export function ARCameraMode ({onExit}: ARCameraProps) {
         <div className="relative w-full h-full bg-black">
             <canvas ref={canvasRef} className="w-full h-full outline-none touch-none" />
             
-            <div className="absolute bottom-10 w-full flex justify-center pointer-events-none z-50">
+            <div className="absolute bottom-10 w-full flex flex-col items-center pointer-events-none z-50 gap-4">
                 <p className="bg-black/50 text-white px-4 py-2 rounded-full pointer-events-auto">
                     Point camera at a surface
                 </p>
+
+                <span className="bg-black/60 backdrop-blur-sm text-white px-4 py-1.5 rounded-full text-xs font-bold border border-white/20 shadow-lg">
+                    {capturedImages.length} Captures
+                </span>
+                
+                <button 
+                    onClick={handleCapture}
+                    disabled={isCapturing}
+                    className={`pointer-events-auto w-16 h-16 bg-white border-4 border-blue-500 rounded-full shadow-[0_0_15px_rgba(59,130,246,0.6)] transition-transform ${isCapturing ? 'opacity-50 scale-90' : 'active:scale-95'}`}
+                    aria-label="Take AR Photo"
+                />
             </div>
         </div>
     );

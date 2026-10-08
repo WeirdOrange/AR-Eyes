@@ -26,7 +26,7 @@ export default function ConnectCameraPage() {
     const [showFlash, setShowFlash] = useState(false);
     const [viewImage, setViewImage] = useState(false);
     const [hasCamera, setHasCamera] = useState(true);
-    const [facingMode, setFacingMode] = useState('user'); // 'user' for front, 'environment' for back
+    const [facingMode, setFacingMode] = useState('environment'); // 'user' for front, 'environment' for back
 
     // ONLY Re-fetch when one of these 4 things changes
     const videoConstraints = useMemo(() => {
