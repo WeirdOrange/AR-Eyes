@@ -76,7 +76,7 @@ export const ManualCameraControlPanel: FC<ManualControlPanelProps> = ({
                                 min={capabilities.exposureCompensation.min}
                                 max={capabilities.exposureCompensation.max}
                                 step={capabilities.exposureCompensation.step || 0.5}
-                                value={settings.exposureCompensation ?? 0}
+                                value={settings.exposureCompensation?.toFixed(2) ?? 0}
                                 onChange={(e) => onChange({ exposureCompensation: parseFloat(e.target.value) })}
                                 className="w-full accent-light-purple"
                             />

@@ -19,35 +19,8 @@ export function CameraNormalMode ({
         // const capabilities = videoTrack.getCapabilities() as any;
         const capabilities = typeof videoTrack.getCapabilities === "function" ? videoTrack.getCapabilities() : {};
         console.log("Capabilities: ", capabilities);
-        // let advancedConstraints: any = {};
 
         const advancedConstraints = getAdvancedCameraConstraints(cameraMode, settings);
-
-        // const supportFocusMode = capabilities.focusMode !== undefined
-        // const supportManual = supportFocusMode && capabilities.focusMode.includes('manual');
-        // const supportContinuous = supportFocusMode && capabilities.focusMode.includes('continuous');
-        // const supportDistance = capabilities.focusDistance !== undefined;
-
-        // if (supportFocusMode) {
-        //     const wantManual = cameraMode === "manual" || cameraMode.includes('preset');
-
-        //     if (wantManual && supportManual) {
-        //         advancedConstraints.focusMode = "manual";
-
-        //         if (supportDistance) {
-        //             const min = capabilities.focusDistance.min || 0.0;
-        //             const max = capabilities.focusDistance.max || 1.0;
-        //             let targetDist = focusDistance;
-
-        //             if (cameraMode === 'preset-close') targetDist = min;
-        //             if (cameraMode === 'preset-far') targetDist = max;
-
-        //             advancedConstraints.focusDistance = Math.max(min, targetDist)
-        //         }
-        //     } else if (supportContinuous) {
-        //         advancedConstraints.focusMode = "continuous"
-        //     }
-        // }
 
         if (Object.keys(advancedConstraints).length > 0) {
             try {

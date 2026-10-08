@@ -9,6 +9,7 @@ import { ManualCameraControlPanel } from "../Components/CameraTypes/ManualCamera
 import { useNavigate } from "react-router-dom";
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 import { PresetStatus } from "../Components/CameraTypes/PresetStatus.tsx";
+import { ARCameraMode } from "../Components/CameraTypes/ARMode.tsx";
 
 export default function ConnectCameraPage() {
     const [deviceId, setDeviceId] = useState('');
@@ -158,11 +159,11 @@ export default function ConnectCameraPage() {
     }, [handleDevices, hasCamera, navigator.mediaDevices]);
 
     return (
-        <div className="relative bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
+        <div className="relative bg-light-white w-full min-h-dvh items-center justify-center overflow-hidden">
             <div className="absolute top-0 z-12 w-full h-full">
                 {/* <NavigationBar /> */}
                 <div className="header flex justify-between w-full h-12 items-center bg-camera-bg">
-                    <div className="pl-4">
+                    <div className="pl-4 w-[10%]">
                         <button className="flex px-4 py-1 text-purple-gray hover:font-bold hover:text-light-white"
                         onClick={() => window.location.href = "/model-creation"}>
                             <ArrowLeftIcon className="w-4 mr-2" />
@@ -170,7 +171,7 @@ export default function ConnectCameraPage() {
                         </button>
                     </div>
 
-                    <div className="flex snap-x snap-mandatory">
+                    <div className="flex w-[80%] snap-x snap-mandatory overflow-auto">
                         <button onClick={() => setCameraMode('manual')} className={cameraMode === 'manual' ? 
                             'snap-center shrink-0 font-bold text-light-purple p-4 transition-all' : 
                             'font-light shrink-0 text-xs text-purple-gray p-2'}>
@@ -203,7 +204,7 @@ export default function ConnectCameraPage() {
                         </button>
                     </div>
                     
-                    <div className="pr-8">
+                    <div className="pr-8 w-[10%]">
                         <h4 className="text-xs md:text-base text-purple-gray font-barlow font-bold italic tracking-wider pl-8">
                             AR-EYES
                         </h4>
@@ -211,14 +212,14 @@ export default function ConnectCameraPage() {
                 </div>
             </div>
 
-            <div className="h-screen">
+            <div className="h-dvh">
                 {/* Main Camera Feed */}
                 {showFlash && (
                     <div className="absolute inset-0 z-40 bg-white opacity-80 pointer-events-none transition-opacity duration-100" />
                 )}
 
                 <div className="relative grow bg-dark-blue w-full h-full items-center justify-center">
-                    {hasCamera && isCameraOpened ? (
+                    {hasCamera && isCameraOpened && cameraMode != 'ar' ? (
                         <CameraNormalMode 
                             webcamRef={webcamRef} 
                             deviceId={deviceId}
@@ -244,6 +245,10 @@ export default function ConnectCameraPage() {
 
                             </div>
                         </div>
+                    )}
+
+                    {hasCamera && isCameraOpened && cameraMode === 'ar' && (
+                        <ARCameraMode onExit={() => setCameraMode('normal')} />
                     )}
                 </div>
 
