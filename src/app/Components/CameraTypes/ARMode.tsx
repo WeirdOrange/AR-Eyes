@@ -36,11 +36,18 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
 
     }, [onExit, onPhotoCaptured]);
 
+    useEffect(() => {
+        handleStartAR();
+    }, []);
+
     const handleStartAR = async () => {
+        console.log("Clicked Start AR");
         if (!managerRef.current) return;
 
+        console.log("Starting AR");
         await managerRef.current.startARSession();
         setIsARStarted(true);
+        console.log("AR Started")
     }
 
     const handleCapture = async () => {
@@ -62,7 +69,7 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
     }
 
     return (
-        <div className="relative w-full h-full bg-black z-0" id="ar-overlay-root">
+        <div className="relative w-full h-full bg-black z-50" id="ar-overlay-root">
             <canvas ref={canvasRef} className="w-full h-full outline-none touch-none" />
             
             {!isARStarted && (
