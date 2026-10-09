@@ -1,9 +1,9 @@
 import { 
     Engine, HemisphericLight, MeshBuilder, 
     Quaternion, Scene, StandardMaterial, 
-    Texture, Tools, Vector3, WebXRSessionManager, 
-    type WebXRDefaultExperience, Space,
-    FreeCamera
+    Texture, Tools, Vector3, WebXRDefaultExperience, WebXRSessionManager, 
+    Space,
+    FreeCamera, WebXRDomOverlay
 } from "@babylonjs/core";
 
 export interface CaptureProps {
@@ -17,8 +17,8 @@ export class ARCameraManager {
     private engine: Engine;
     private scene: Scene;
     private xr: WebXRDefaultExperience;
-    private capturedImages: CaptureProps[] = [];
-
+    
+    public capturedImages: CaptureProps[] = [];
     public onCapturesUpdated?: (captured: CaptureProps[]) => void;
     public onExit?: () => void;
     public onSupportedCheck?: (supported: boolean) => void;
@@ -50,13 +50,18 @@ export class ARCameraManager {
             this.xr = await this.scene.createDefaultXRExperienceAsync({
                 uiOptions: {
                     sessionMode: "immersive-ar",
-                    referenceSpaceType: "local-floor",
+                    referenceSpaceType: "unbounded",
                     customButtons: []
                 },
                 optionalFeatures: true
             });
 
-            await this.xr.baseExperience.enterXRAsync("immersive-ar", "local-floor");
+            // await this.xr.baseExperience.enterXRAsync("immersive-ar", "local-floor");
+            this.xr.baseExperience.featuresManager.enableFeature(
+                WebXRDomOverlay.Name,
+                "latest",
+                { element: '#ar-overlay-root' }
+            );
 
             this.xr.baseExperience.onStateChangedObservable.add((state) => {
                 if (state === 2 && this.onExit) {
@@ -66,6 +71,16 @@ export class ARCameraManager {
         } catch (error) {
             console.error("Failed to initialize AR: ", error);
             if (this.onSupportedCheck) this.onSupportedCheck(false);
+        }
+    }
+
+    public async startARSession() {
+        if (!this.xr) return;
+
+        try {
+            await this.xr.baseExperience.enterXRAsync("immersive-ar", "unbounded");
+        } catch (error) {
+            console.error("Browser blocked AR entry (Requires user gesture): ", error);
         }
     }
 
