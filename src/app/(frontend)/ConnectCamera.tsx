@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 import { PresetStatus } from "../Components/CameraTypes/PresetStatus.tsx";
 import { ARCameraMode } from "../Components/CameraTypes/ARMode.tsx";
-import { ARCameraManager } from "../Components/CameraTypes/ARCameraManager.ts";
+import { ARCameraManager, type OverlapStatus } from "../Components/CameraTypes/ARCameraManager.ts";
 import { ARGuidanceHUD } from "../Components/CameraTypes/ARCameraOverlay.tsx";
 
 export default function ConnectCameraPage() {
@@ -27,6 +27,9 @@ export default function ConnectCameraPage() {
     const arCanvasRef = useRef<HTMLCanvasElement>(null);
     const arManagerRef = useRef<ARCameraManager | null>(null);
     const [arSupported, setARSupported] = useState<boolean>(false);
+    
+    const [overlapStatus, setOverlapStatus] = useState<OverlapStatus>("FIRST_SHOT");
+    const [angleDelta, setAngleDelta] = useState<number>(0);
 
     const [images, setImages] = useState<File[]>([]);
     const [showFlash, setShowFlash] = useState(false);
@@ -44,6 +47,11 @@ export default function ConnectCameraPage() {
         manager.onExit = () => {
             setCameraMode('normal');
             manager.stopEngine();
+        }
+
+        manager.onOverlapStatusChange = (status, angle) => {
+            setOverlapStatus(status);
+            setAngleDelta(angle);
         }
 
         manager.initializeXR();
@@ -137,6 +145,16 @@ export default function ConnectCameraPage() {
     const handleStreamReady = (stream: MediaStream) => {
         inspectTrack(stream);
     }
+
+    const handleARCapture = async () => {
+        if (!arManagerRef.current) return;
+
+        const captureData = await arManagerRef.current.takeSnapshot();
+        if (captureData?.file) {
+            setImages((prev: File[]) => [...prev, captureData.file])
+            triggerFlash();
+        }
+    }
     
     const navigate = useNavigate();
     const setImageStore = useImageStore((state) => state.setImages);
@@ -195,8 +213,10 @@ export default function ConnectCameraPage() {
                     {/* Render the HUD only when in AR mode */}
                     {cameraMode === 'ar' && (
                         <ARGuidanceHUD 
-                            manager={arManagerRef.current} 
-                            onCapture={(file: File) => setImages(prev => [...prev, file])} 
+                            status={overlapStatus} 
+                            angleDelta={angleDelta}
+                            captureCount={images.length}
+                            onCapture={handleARCapture} 
                         />
                     )}
                 </div>

@@ -4,7 +4,7 @@ interface ARGuidanceProps {
     status: OverlapStatus;
     angleDelta: number;
     captureCount: number;
-    onCapture: (file: File) => void;
+    onCapture: () => void;
 }
 
 export const ARGuidanceHUD = ({status, angleDelta, captureCount, onCapture}: ARGuidanceProps) => {
@@ -28,7 +28,7 @@ export const ARGuidanceHUD = ({status, angleDelta, captureCount, onCapture}: ARG
             {/* Top Status Banner */}
             <div className={`backdrop-blur-md px-4 py-2 rounded-full border text-white text-xs font-semibold shadow-lg transition-all ${config.bg}`}>
                 <span>{config.text}</span>
-                {status !== "FIRST_SHOT" && <span className="ml-2 font-mono">({angleDelta.toFixed(0)}°)</span>}
+                {/* {status !== "FIRST_SHOT" && <span className="ml-2 font-mono">({angleDelta.toFixed(0)}°)</span>} */}
             </div>
 
             {/* Bottom Controls */}
