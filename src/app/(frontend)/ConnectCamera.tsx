@@ -160,6 +160,9 @@ export default function ConnectCameraPage() {
 
     return (
         <div className="relative bg-light-white w-full min-h-dvh items-center justify-center overflow-hidden">
+            {cameraMode === 'ar' && (
+                <ARCameraMode onExit={() => setCameraMode('normal')} onPhotoCaptured={(newFile:File) => setImages(prev => [...prev, newFile])} />
+            )}
             <div className="absolute top-0 z-12 w-full h-full">
                 {/* <NavigationBar /> */}
                 <div className="header flex justify-between w-full h-12 items-center bg-camera-bg">
@@ -222,7 +225,7 @@ export default function ConnectCameraPage() {
                     {hasCamera && isCameraOpened ? (
                         <>
                         {cameraMode === 'ar' ? (
-                            <ARCameraMode onExit={() => setCameraMode('normal')} onPhotoCaptured={(newFile:File) => setImages(prev => [...prev, newFile])} />
+                            <></>
                         ): (
                             <CameraNormalMode 
                             webcamRef={webcamRef} 
