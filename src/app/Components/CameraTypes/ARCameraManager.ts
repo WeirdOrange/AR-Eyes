@@ -5,8 +5,6 @@ import {
     WebXRSessionManager, Space, FreeCamera, 
     WebXRDomOverlay, Mesh,
     Color3,
-    WebXRHitTest,
-    type IWebXRHitResult,
 } from "@babylonjs/core";
 
 export interface CaptureProps {
@@ -70,6 +68,8 @@ export class ARCameraManager {
             });
 
             await this.xr.baseExperience.enterXRAsync("immersive-ar", "unbounded");
+            
+            console.log("Finished Initializing AR")
         } catch (error) {
             console.error("Browser blocked AR Entry: ", error);
             this.engine.stopRenderLoop();
@@ -107,94 +107,10 @@ export class ARCameraManager {
                     this.onExit();
                 }
             });
+            console.log("Finished Starting Babylon")
         } catch (error) {
             console.error("Failed to initialize AR: ", error);
             if (this.onSupportedCheck) this.onSupportedCheck(false);
-        }
-    }
-
-    public async startARSession() {
-        if (!this.xr) return;
-
-        try {
-            await this.xr.baseExperience.enterXRAsync("immersive-ar", "unbounded");
-        } catch (error) {
-            console.error("Browser blocked AR entry (Requires user gesture): ", error);
-        }
-    }
-    
-    private async WebXRHelper(): Promise<any> {
-        let xrHelper: WebXRDefaultExperience;
-        console.log("Initializing WebXR AR...");
-        try {
-            xrHelper = await this.scene.createDefaultXRExperienceAsync({
-                uiOptions: {
-                    sessionMode: "immersive-ar",
-                    referenceSpaceType: "local-floor"
-                },
-                optionalFeatures: true
-            });
-            console.log("WebXR AR successfully initialized.");
-
-            const featuresManager = xrHelper.baseExperience.featuresManager;
-
-            // Ring Marker for hit-test placement
-            const marker = MeshBuilder.CreateDisc("marker", {radius: 0.001, tessellation:12}, this.scene);
-            const markerMaterial = new StandardMaterial("markerMat", this.scene);
-            markerMaterial.diffuseColor = new Color3(0,1,0);
-            marker.material = markerMaterial;
-            marker.isVisible = false;
-            
-            const hitTestFeature = featuresManager.enableFeature(
-                c.HIT_TEST,
-                'latest',
-                { entityTypes: ["plane"]}
-            ) as WebXRHitTest;
-
-            let lastHitResult: IWebXRHitResult | null = null;
-            hitTestFeature.onHitTestResultObservable.add((results) => {
-                if (results.length > 0) {
-                    // surface detected
-                    marker.isVisible = true;
-                    lastHitResult = results[0];
-
-                    marker.position.copyFrom(lastHitResult.position);
-                    if (lastHitResult.rotationQuaternion) {
-                        marker.rotationQuaternion = lastHitResult.rotationQuaternion;
-                    }
-                } else {
-                    marker.isVisible = false;
-                    lastHitResult = null;
-                }
-            });
-
-            // Drop Mesh on Mobile Screen Tap
-            xrHelper.baseExperience.sessionManager.onXRFrameObservable.add(() => {
-
-            });
-
-            // On State Change Observable
-            xrHelper.baseExperience.onStateChangedObservable.add((state) => {
-                console.log("WebXR State Changed: ", state);
-                if (state === 2) {
-                    console.log("WebXR AR Session Started.");
-                } else if (state === 1) {
-                    console.log("WebXR AR Session Ended.");
-                }
-            });
-
-            this.scene.onPointerDown = (evt, pickInfo) => {
-                if (xrHelper?.baseExperience.state === 2 && lastHitResult && marker.isVisible) {
-                    const box = MeshBuilder.CreateBox("droppedBox", {size:0.1}, this.scene);
-                    box.position.copyFrom(lastHitResult.position);
-
-                    const boxMat = new StandardMaterial("boxMat", this.scene);
-                    boxMat.diffuseColor = Color3.Random();
-                    box.material = boxMat;
-                }
-            }
-        } catch (error) {
-            console.log("WebXR AR not supported or initialization failed: ", error)
         }
     }
 

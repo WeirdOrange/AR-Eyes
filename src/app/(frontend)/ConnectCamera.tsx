@@ -206,7 +206,7 @@ export default function ConnectCameraPage() {
             {cameraMode === 'ar' && (
                 <div 
                     id="ar-overlay-root" 
-                    className={`absolute inset-0 w-full h-full bg-black ${cameraMode === 'ar' ? 'z-50 opacity-100' : 'z-[-1] opacity-0 pointer-events-none'}`}
+                    className={`absolute inset-0 w-full h-full bg-black ${cameraMode === 'ar' ? 'z-5 opacity-100' : 'z-[-1] opacity-0 pointer-events-none'}`}
                 >
                     <canvas ref={arCanvasRef} className="w-full h-full outline-none touch-none" />
                     
