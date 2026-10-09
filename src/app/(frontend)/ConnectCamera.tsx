@@ -163,7 +163,7 @@ export default function ConnectCameraPage() {
             <div className="absolute top-0 z-12 w-full h-full">
                 {/* <NavigationBar /> */}
                 <div className="header flex justify-between w-full h-12 items-center bg-camera-bg">
-                    <div className="pl-4 w-[10%]">
+                    <div className="pl-4 w-[25%]">
                         <button className="flex px-4 py-1 text-purple-gray hover:font-bold hover:text-light-white"
                         onClick={() => window.location.href = "/model-creation"}>
                             <ArrowLeftIcon className="w-4 mr-2" />
@@ -171,7 +171,7 @@ export default function ConnectCameraPage() {
                         </button>
                     </div>
 
-                    <div className="flex w-[80%] snap-x snap-mandatory overflow-auto">
+                    <div className="flex w-[50%] snap-x overflow-auto">
                         <button onClick={() => setCameraMode('manual')} className={cameraMode === 'manual' ? 
                             'snap-center shrink-0 font-bold text-light-purple p-4 transition-all' : 
                             'font-light shrink-0 text-xs text-purple-gray p-2'}>
@@ -204,7 +204,7 @@ export default function ConnectCameraPage() {
                         </button>
                     </div>
                     
-                    <div className="pr-8 w-[10%]">
+                    <div className="pr-8 w-[25%]">
                         <h4 className="text-xs md:text-base text-purple-gray font-barlow font-bold italic tracking-wider pl-8">
                             AR-EYES
                         </h4>
@@ -219,8 +219,12 @@ export default function ConnectCameraPage() {
                 )}
 
                 <div className="relative grow bg-dark-blue w-full h-full items-center justify-center">
-                    {hasCamera && isCameraOpened && cameraMode != 'ar' ? (
-                        <CameraNormalMode 
+                    {hasCamera && isCameraOpened ? (
+                        <>
+                        {cameraMode === 'ar' ? (
+                            <ARCameraMode onExit={() => setCameraMode('normal')} onPhotoCaptured={capturePhoto} />
+                        ): (
+                            <CameraNormalMode 
                             webcamRef={webcamRef} 
                             deviceId={deviceId}
                             baseConstraints={videoConstraints} 
@@ -229,6 +233,9 @@ export default function ConnectCameraPage() {
                             onStreamReady = {handleStreamReady}
                             mediaError={handleCameraError} 
                             />
+                        )}
+                        
+                        </>
                     ): (
                         <div className="relative items-center justify-center w-full h-full">
                             <img src={placeholder} alt='No camera detected' className='w-full h-full object-cover'/>
@@ -247,12 +254,9 @@ export default function ConnectCameraPage() {
                         </div>
                     )}
 
-                    {hasCamera && isCameraOpened && cameraMode === 'ar' && (
-                        <ARCameraMode onExit={() => setCameraMode('normal')} />
-                    )}
                 </div>
 
-                <div className="footbar absolute z-20 w-full h-20 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
+                <div className="footbar absolute z-20 w-dvw h-20 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
                     <div className="w-full text-left m-4">
                         <button type="button" className="flex hover:bg-comfort-navy items-center"
                         onClick={() => setViewImage(true)}>
@@ -264,7 +268,7 @@ export default function ConnectCameraPage() {
                                 <PhotoIcon className="w-6 mr-2" />
                             )}
 
-                            <h3 className="font-light shrink-0 text-xs text-light-purple">12 Images Taken</h3>
+                            <h3 className="font-light shrink-0 text-xs text-light-purple">{images.length} Images Taken</h3>
                         </button>
                     </div>
                     
@@ -276,7 +280,7 @@ export default function ConnectCameraPage() {
                                 onClick={switchCamera}
                                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
                             >
-                                Flip Camera
+                                Flip
                             </button>
                             <button
                                 onClick={capturePhoto}

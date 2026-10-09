@@ -93,12 +93,12 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
                         {capturedImages.length} Captures
                     </span>
                     
-                    <button 
+                    {/* <button 
                         onClick={handleCapture}
                         disabled={isCapturing}
                         className={`pointer-events-auto w-16 h-16 bg-white border-4 border-blue-500 rounded-full shadow-[0_0_15px_rgba(59,130,246,0.6)] transition-transform ${isCapturing ? 'opacity-50 scale-90' : 'active:scale-95'}`}
                         aria-label="Take AR Photo"
-                    />
+                    /> */}
                 </div>
             )}
         </div>
