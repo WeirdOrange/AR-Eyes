@@ -27,7 +27,6 @@ export function CameraNormalMode ({
         const supportsFocusDistance = capabilities.focusDistance !== undefined;
 
         if (supportsManualFocus && supportsFocusDistance) {
-            // SAFE TO USE MANUAL: The phone provided the focal distance range
             switch (cameraMode) {
                 case 'manual':
                     advancedConstraints.focusMode = "manual";
@@ -63,8 +62,23 @@ export function CameraNormalMode ({
             else if (settings.torch !== undefined) advancedConstraints.torch = settings.torch;
         }
 
+        if (capabilities.whiteBalanceMode?.includes("manual") && settings.whiteBalanceMode === "manual") {
+            advancedConstraints.whiteBalanceMode = "manual";
+            if (settings.colorTemperature !== undefined && capabilities.colorTemperature) {
+                advancedConstraints.colorTemperature = settings.colorTemperature;
+            }
+        }
+
+        if (capabilities.exposureMode?.includes("manual") && settings.exposureMode === "manual") {
+            advancedConstraints.exposureMode = "manual";
+            if (settings.iso !== undefined && capabilities.iso) {
+                advancedConstraints.iso = settings.iso;
+            }
+        } else if (settings.exposureCompensation !== undefined && capabilities.exposureCompensation) {
+            advancedConstraints.exposureCompensation = settings.exposureCompensation;
+        }
+
         try {
-            const currentConstraints = videoTrack.getConstraints();
             
             await videoTrack.applyConstraints({
                 ...currentConstraints,
@@ -76,7 +90,10 @@ export function CameraNormalMode ({
 
         if (Object.keys(advancedConstraints).length > 0) {
             try {
+                const currentConstraints = videoTrack.getConstraints();
+
                 await videoTrack.applyConstraints({
+                    ...currentConstraints,
                     advanced: [advancedConstraints]
                 });
                 console.log(`Applied ${cameraMode} constraints:`, advancedConstraints);
@@ -84,10 +101,14 @@ export function CameraNormalMode ({
                 console.warn("Browser/Hardware rejected advanced constrains: ", err);
             }
         }
-    }, [webcamRef, cameraMode])
+    }, [webcamRef, cameraMode, settings])
 
     useEffect(() => {
-        handleDynamicConstraints()
+        const timeoutId = setTimeout(() => {
+            handleDynamicConstraints();
+        }, 100);
+
+        return () => clearTimeout(timeoutId);
     }, [cameraMode, settings, webcamRef, handleDynamicConstraints])
 
     const handleUserMedia = (stream: MediaStream) => {

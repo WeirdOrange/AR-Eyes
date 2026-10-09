@@ -2,7 +2,8 @@ import {
     Engine, HemisphericLight, MeshBuilder, 
     Quaternion, Scene, StandardMaterial, 
     Texture, Tools, Vector3, WebXRSessionManager, 
-    type WebXRDefaultExperience, Space
+    type WebXRDefaultExperience, Space,
+    FreeCamera
 } from "@babylonjs/core";
 
 export interface CaptureProps {
@@ -26,6 +27,7 @@ export class ARCameraManager {
         this.engine = new Engine(canvas, true, {preserveDrawingBuffer: true, stencil: true});
         this.scene = new Scene(this.engine);
 
+        new FreeCamera("defaultCamera", new Vector3(0, 0, 0), this.scene);
         new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
 
         window.addEventListener("resize", this.resize);
