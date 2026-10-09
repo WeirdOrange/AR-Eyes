@@ -222,7 +222,7 @@ export default function ConnectCameraPage() {
                     {hasCamera && isCameraOpened ? (
                         <>
                         {cameraMode === 'ar' ? (
-                            <ARCameraMode onExit={() => setCameraMode('normal')} onPhotoCaptured={capturePhoto} />
+                            <ARCameraMode onExit={() => setCameraMode('normal')} onPhotoCaptured={(newFile:File) => setImages(prev => [...prev, newFile])} />
                         ): (
                             <CameraNormalMode 
                             webcamRef={webcamRef} 
@@ -256,57 +256,72 @@ export default function ConnectCameraPage() {
 
                 </div>
 
-                <div className="footbar absolute z-20 w-dvw h-20 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
-                    <div className="w-full text-left m-4">
-                        <button type="button" className="flex hover:bg-comfort-navy items-center"
-                        onClick={() => setViewImage(true)}>
-                            {images.length > 0 ? (
-                                <div className="w-12 h-12 mr-2 content-center" >
-                                    <img src={URL.createObjectURL(images[0])} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-0.5 border-white shadow-2xl object-contain" />
-                                </div>
-                            ): (
-                                <PhotoIcon className="w-6 mr-2" />
-                            )}
+                {cameraMode != 'ar' ? (
+                    <div className="footbar absolute z-20 w-dvw h-20 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
+                        <div className="w-full text-left m-4">
+                            <button type="button" className="flex hover:bg-comfort-navy items-center"
+                            onClick={() => setViewImage(true)}>
+                                {images.length > 0 ? (
+                                    <div className="w-12 h-12 mr-2 content-center" >
+                                        <img src={URL.createObjectURL(images[0])} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-0.5 border-white shadow-2xl object-contain" />
+                                    </div>
+                                ): (
+                                    <PhotoIcon className="w-6 mr-2" />
+                                )}
 
-                            <h3 className="font-light shrink-0 text-xs text-light-purple">{images.length} Images Taken</h3>
-                        </button>
-                    </div>
-                    
-                    <div className="w-full">
-                    {/* Bottom Controls */}
-                    {hasCamera && (
-                        <div className="w-full flex justify-evenly items-center">
-                            <button
-                                onClick={switchCamera}
-                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                            >
-                                Flip
-                            </button>
-                            <button
-                                onClick={capturePhoto}
-                                className="px-8 py-2 bg-green-600 text-white rounded-full shadow-lg hover:bg-green-700 transition font-bold text-lg"
-                            >
-                                Snap
+                                <h3 className="font-light shrink-0 text-xs text-light-purple">{images.length} Images Taken</h3>
                             </button>
                         </div>
-                    )}
-                    </div>
+                        
+                        <div className="w-full">
+                        {/* Bottom Controls */}
+                        {hasCamera && (
+                            <div className="w-full flex justify-evenly items-center">
+                                <button
+                                    onClick={switchCamera}
+                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                                >
+                                    Flip
+                                </button>
+                                <button
+                                    onClick={capturePhoto}
+                                    className="px-8 py-2 bg-green-600 text-white rounded-full shadow-lg hover:bg-green-700 transition font-bold text-lg"
+                                >
+                                    Snap
+                                </button>
+                            </div>
+                        )}
+                        </div>
 
-                    <div className="w-full text-right p-4">
-                        <select 
-                            value={deviceId} 
-                            onChange={(e) => setDeviceId(e.target.value)}
-                            className="font-barlow p-2 font-sm bg-camera-bg"
-                        >
-                            {devices.map((device, key) => (
-                                <option key={device.deviceId} value={device.deviceId}
-                                className="font-barlow text-black bg-white">
-                                    {device.label || `Camera ${key + 1}`}
-                                </option>
-                            ))}
-                        </select>
+                        <div className="w-full text-right p-4">
+                            <select 
+                                value={deviceId} 
+                                onChange={(e) => setDeviceId(e.target.value)}
+                                className="font-barlow p-2 font-sm bg-camera-bg"
+                            >
+                                {devices.map((device, key) => (
+                                    <option key={device.deviceId} value={device.deviceId}
+                                    className="font-barlow text-black bg-white">
+                                        {device.label || `Camera ${key + 1}`}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
                     </div>
-                </div>
+                ): (
+                    <button type="button" className="flex hover:bg-comfort-navy items-center"
+                    onClick={() => setViewImage(true)}>
+                        {images.length > 0 ? (
+                            <div className="w-12 h-12 mr-2 content-center" >
+                                <img src={URL.createObjectURL(images[0])} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-0.5 border-white shadow-2xl object-contain" />
+                            </div>
+                        ): (
+                            <PhotoIcon className="w-6 mr-2" />
+                        )}
+
+                        <h3 className="font-light shrink-0 text-xs text-light-purple">{images.length} Images Taken</h3>
+                    </button>
+                )}
             </div>
 
             {cameraMode === 'manual' && hasCamera && (

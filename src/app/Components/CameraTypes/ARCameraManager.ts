@@ -1,9 +1,10 @@
 import { 
     Engine, HemisphericLight, MeshBuilder, 
     Quaternion, Scene, StandardMaterial, 
-    Texture, Tools, Vector3, WebXRDefaultExperience, WebXRSessionManager, 
-    Space,
-    FreeCamera, WebXRDomOverlay
+    Texture, Tools, Vector3, WebXRDefaultExperience, 
+    WebXRSessionManager, Space, FreeCamera, 
+    WebXRDomOverlay, Mesh,
+    Color3
 } from "@babylonjs/core";
 
 export interface CaptureProps {
@@ -13,13 +14,21 @@ export interface CaptureProps {
     rotation: {x: number, y: number, z: number, w: number};
 }
 
+export type OverlapStatus = "TOO_CLOSE" | "OPTIMAL" | "TOO_FAR" | "FIRST_SHOT"
+
 export class ARCameraManager {
     private engine: Engine;
     private scene: Scene;
-    private xr: WebXRDefaultExperience;
+    private xr: WebXRDefaultExperience | null = null;
+
+    private targetPosition: Vector3 | null = null;
+    private lastCapturePosition: Vector3 | null = null;
+    private targetMesh: Mesh | null = null;
+    private reticleMaterial: StandardMaterial | null = null;
     
     public capturedImages: CaptureProps[] = [];
     public onCapturesUpdated?: (captured: CaptureProps[]) => void;
+    public onOverlapStatusChange?: (status: OverlapStatus, angleDelta: number) => void;
     public onExit?: () => void;
     public onSupportedCheck?: (supported: boolean) => void;
 
@@ -30,9 +39,14 @@ export class ARCameraManager {
         new FreeCamera("defaultCamera", new Vector3(0, 0, 0), this.scene);
         new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
 
+        this.reticleMaterial = new StandardMaterial("reticleMat", this.scene);
+        this.reticleMaterial.emissiveColor = Color3.Yellow();
+        this.reticleMaterial.disableLighting = true;
+
         window.addEventListener("resize", this.resize);
 
         this.engine.runRenderLoop(() => {
+            this.updateOverlapLogic();
             this.scene.render();
         });
     }
@@ -45,7 +59,7 @@ export class ARCameraManager {
         try {
             const supported = await WebXRSessionManager.IsSessionSupportedAsync("immersive-ar");
             if (this.onSupportedCheck) this.onSupportedCheck(supported);
-            if (!supported) return;
+            if (!supported) return false;
 
             this.xr = await this.scene.createDefaultXRExperienceAsync({
                 uiOptions: {
@@ -84,12 +98,61 @@ export class ARCameraManager {
         }
     }
 
+    private setTargetAnchor(cameraPosition: Vector3, cameraForward: Vector3) {
+        // Assume object is ~0.8m in front of camera
+        this.targetPosition = cameraPosition.add(cameraForward.scale(0.8));
+
+        if (!this.targetMesh) {
+            this.targetMesh = MeshBuilder.CreateTorus("targetMarker", {diameter: 0.15, thickness: 0.01}, this.scene);
+            this.targetMesh.material = this.reticleMaterial;
+        }
+        this.targetMesh.position.copyFrom(this.targetPosition);
+    }
+
+    private updateOverlapLogic() {
+        if (!this.xr || !this.lastCapturePosition || !this.targetPosition) return;
+
+        const currentCameraPos = this.xr.baseExperience.camera.position;
+
+        const vectA = this.lastCapturePosition.subtract(this.targetPosition).normalize();
+        const vectB = currentCameraPos.subtract(this.targetPosition).normalize();
+
+        const dot = Vector3.Dot(vectA, vectB);
+        const angleRads = Math.acos(Math.min(Math.max(dot, -1), 1));
+        const angleDeg = angleRads * (180 / Math.PI);
+
+        let status: OverlapStatus = "OPTIMAL";
+
+        if (angleDeg < 8) {
+            status = "TOO_CLOSE"
+            this.reticleMaterial!.emissiveColor = Color3.FromHexString("#FBBF24"); // Amber
+        } else if (angleDeg >= 8 && angleDeg <= 20) {
+            status = "OPTIMAL"; // (~60-75% overlap)
+            this.reticleMaterial!.emissiveColor = Color3.FromHexString("#10B981"); // Emerald Green
+        } else {
+            status = "TOO_FAR";
+            this.reticleMaterial!.emissiveColor = Color3.FromHexString("#EF4444"); // Red
+        }
+
+        if (this.onOverlapStatusChange) {
+            this.onOverlapStatusChange(status, angleDeg);
+        }
+    }
+
     public takeSnapshot = async () => {
-        if (!this.xr) return;
+        if (!this.xr) return null;
 
         const camera = this.xr.baseExperience.camera;
         const pos = camera.position.clone();
         const rot = camera.rotationQuaternion ? camera.rotationQuaternion.clone() : Quaternion.Identity();
+        const forward = camera.getForwardRay().direction;
+
+        if (!this.targetPosition) {
+            this.setTargetAnchor(pos, forward);
+        }
+
+        this.lastCapturePosition = pos.clone();
+        this.spawnCameraFrustum(pos, rot);
 
         return new Promise<void>((resolve) => {
             Tools.CreateScreenshot(this.engine, camera, {precision: 1}, async (imageBase64) => {
@@ -110,7 +173,7 @@ export class ARCameraManager {
                 if (this.onCapturesUpdated) this.onCapturesUpdated([...this.capturedImages]);
 
                 this.spawnSnapshotMesh(pos, rot, imageBase64);
-                resolve();
+                resolve(newCapture);
             })
         })
     }
@@ -128,6 +191,17 @@ export class ARCameraManager {
         material.emissiveTexture = texture;
         material.disableLighting = true;
         plane.material = material;
+    }
+
+    private spawnCameraFrustum (pos: Vector3, rot: Quaternion) {
+        const pin = MeshBuilder.CreateCylinder("pin", {diameterTop: 0, diameterBottom: 0.06, height: 0.08, tessellation: 4}, this.scene);
+        pin.position = pos;
+        pin.rotationQuaternion = rot;
+
+        const mat = new StandardMaterial("pinMat", this.scene);
+        mat.emissiveColor = Color3.FromHexString("#10B981");
+        mat.disableLighting = true;
+        pin.material = mat;
     }
 
     public dispose() {

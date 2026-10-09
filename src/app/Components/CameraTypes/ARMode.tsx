@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ARCameraManager, type CaptureProps } from "./ARCameraManager";
+import { ARCameraManager, type OverlapStatus } from "./ARCameraManager";
+import { ARGuidanceHUD } from "./ARCameraOverlay";
 
 interface ARCameraProps {
     onExit: () => void;
-    onPhotoCaptured: (captures: CaptureProps[]) => void;
+    onPhotoCaptured: (captures: File) => void;
 }
 
 export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
@@ -12,8 +13,11 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
 
     const [isARStarted, setIsARStarted] = useState<boolean>(false);
     const [arSupported, setARSupported] = useState<boolean | null>(null);
-    const [capturedImages, setCapturedImages] = useState<CaptureProps[]>([]);
+    const [capturedImages, setCapturedImages] = useState<File[]>([]);
     const [isCapturing, setIsCapturing] = useState<boolean>(false);
+
+    const [overlapStatus, setOverlapStatus] = useState<OverlapStatus>("FIRST_SHOT");
+    const [angleDelta, setAngleDelta] = useState<number>(0);
     
     useEffect(() => {
         if (!canvasRef.current) return;
@@ -25,14 +29,19 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
         manager.onExit = onExit;
         manager.onCapturesUpdated = (capturedImages) => {
             onPhotoCaptured(capturedImages);
-        }
+        };
+
+        manager.onOverlapStatusChange = (status, angle) => {
+            setOverlapStatus(status);
+            setAngleDelta(angle);
+        };
 
         manager.initializeXR();
 
         return () => {
             manager.dispose();
             managerRef.current = null;
-        }
+        };
 
     }, [onExit, onPhotoCaptured]);
 
@@ -41,21 +50,22 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
     }, []);
 
     const handleStartAR = async () => {
-        console.log("Clicked Start AR");
         if (!managerRef.current) return;
 
-        console.log("Starting AR");
         await managerRef.current.startARSession();
         setIsARStarted(true);
-        console.log("AR Started")
     }
 
     const handleCapture = async () => {
         if (!managerRef.current || isCapturing) return;
         setIsCapturing(true);
-        await managerRef.current.takeSnapshot();
-        const captured = await managerRef.current.capturedImages;
-        setCapturedImages(captured);
+
+        const captured = await managerRef.current.takeSnapshot();
+
+        if (captured) {
+            setCapturedImages(captured);
+            onPhotoCaptured(captured.file)
+        }
         setIsCapturing(false);
     }
 
@@ -69,7 +79,7 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
     }
 
     return (
-        <div className="relative w-full h-full bg-black z-50" id="ar-overlay-root">
+        <div className="relative w-full h-full bg-black z-5" id="ar-overlay-root">
             <canvas ref={canvasRef} className="w-full h-full outline-none touch-none" />
             
             {!isARStarted && (
@@ -84,21 +94,36 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
             )}
 
             {isARStarted && (
-                <div className="absolute bottom-10 w-full flex flex-col items-center pointer-events-none z-50 gap-4">
-                    <p className="bg-black/50 text-white px-4 py-2 rounded-full pointer-events-auto">
-                        Point camera at a surface
-                    </p>
+                <div className="absolute bottom-10 w-full flex flex-col items-center pointer-events-none z-5 gap-4">
+                    <ARGuidanceHUD 
+                        status={overlapStatus} 
+                        angleDelta={angleDelta} 
+                        captureCount={capturedImages.length} 
+                        onCapture={handleCapture} 
+                    />
+
+                    <div className="flex gap-4">
+                        <p className="bg-black/50 text-white px-4 py-2 rounded-full pointer-events-auto">
+                            Point camera at a surface
+                        </p>
+                        <button 
+                            onClick={handleStartAR}
+                            disabled={isCapturing}
+                            className={`pointer-events-auto w-16 h-16 bg-black border-4 border-blue-500 rounded-full shadow-[0_0_15px_rgba(59,130,246,0.6)] transition-transform ${isCapturing ? 'opacity-50 scale-90' : 'active:scale-95'}`}
+                            aria-label="Take AR Photo"
+                        >Is Background Purple?</button>
+                    </div>
 
                     <span className="bg-black/60 backdrop-blur-sm text-white px-4 py-1.5 rounded-full text-xs font-bold border border-white/20 shadow-lg">
                         {capturedImages.length} Captures
                     </span>
                     
-                    {/* <button 
+                    <button 
                         onClick={handleCapture}
                         disabled={isCapturing}
                         className={`pointer-events-auto w-16 h-16 bg-white border-4 border-blue-500 rounded-full shadow-[0_0_15px_rgba(59,130,246,0.6)] transition-transform ${isCapturing ? 'opacity-50 scale-90' : 'active:scale-95'}`}
                         aria-label="Take AR Photo"
-                    /> */}
+                    />
                 </div>
             )}
         </div>
