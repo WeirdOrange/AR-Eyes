@@ -39,6 +39,7 @@ export default function ConnectCameraPage() {
 
     useEffect(() => {
         if (!arCanvasRef.current) return;
+        console.log("This is running for some time now")
 
         const manager = new ARCameraManager(arCanvasRef.current);
         arManagerRef.current = manager;
@@ -203,24 +204,24 @@ export default function ConnectCameraPage() {
 
     return (
         <div className="relative bg-light-white w-full min-h-dvh items-center justify-center overflow-hidden">
-            {cameraMode === 'ar' && (
-                <div 
-                    id="ar-overlay-root" 
-                    className={`absolute inset-0 w-full h-full bg-black ${cameraMode === 'ar' ? 'z-5 opacity-100' : 'z-[-1] opacity-0 pointer-events-none'}`}
-                >
-                    <canvas ref={arCanvasRef} className="w-full h-full outline-none touch-none" />
-                    
-                    {/* Render the HUD only when in AR mode */}
-                    {cameraMode === 'ar' && (
-                        <ARGuidanceHUD 
-                            status={overlapStatus} 
-                            angleDelta={angleDelta}
-                            captureCount={images.length}
-                            onCapture={handleARCapture} 
-                        />
-                    )}
-                </div>
-            )}
+            
+            <div 
+                id="ar-overlay-root" 
+                className={`absolute inset-0 w-full h-full bg-black ${cameraMode === 'ar' ? 'z-5 opacity-100' : 'z-[-1] opacity-0 pointer-events-none'}`}
+            >
+                <canvas ref={arCanvasRef} className="w-full h-full outline-none touch-none" />
+                
+                {/* Render the HUD only when in AR mode */}
+                {cameraMode === 'ar' && (
+                    <ARGuidanceHUD 
+                        status={overlapStatus} 
+                        angleDelta={angleDelta}
+                        captureCount={images.length}
+                        onCapture={handleARCapture} 
+                    />
+                )}
+            </div>
+            
             <div className="absolute top-0 z-12 w-full h-full">
                 {/* <NavigationBar /> */}
                 <div className="header flex justify-between w-full h-12 items-center bg-camera-bg">
