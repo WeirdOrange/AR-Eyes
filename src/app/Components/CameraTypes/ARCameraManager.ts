@@ -35,7 +35,7 @@ export class ARCameraManager {
     public onSupportedCheck?: (supported: boolean) => void;
 
     constructor(canvas: HTMLCanvasElement) {
-        this.engine = new Engine(canvas, true, {preserveDrawingBuffer: true, stencil: true});
+        this.engine = new Engine(canvas, true, { stencil: true});
         this.scene = new Scene(this.engine);
 
         new FreeCamera("defaultCamera", new Vector3(0, 0, 0), this.scene);
@@ -47,17 +47,37 @@ export class ARCameraManager {
 
         window.addEventListener("resize", this.resize);
 
-        this.initializeXR();
-        this.WebXRHelper();
+        // this.initializeXR();
+        // this.WebXRHelper();
 
-        this.engine.runRenderLoop(() => {
-            this.updateOverlapLogic();
-            this.scene.render();
-        });
+        // this.engine.runRenderLoop(() => {
+        //     this.updateOverlapLogic();
+        //     this.scene.render();
+        // });
     }
 
     private resize = () => {
         this.engine.resize();
+    }
+
+    public async startARSession () {
+        if (!this.xr) return;
+
+        try {
+            this.engine.runRenderLoop(() => {
+                this.updateOverlapLogic();
+                this.scene.render();
+            });
+
+            await this.xr.baseExperience.enterXRAsync("immersive-ar", "unbounded");
+        } catch (error) {
+            console.error("Browser blocked AR Entry: ", error);
+            this.engine.stopRenderLoop();
+        }
+    }
+
+    public stopEngine() {
+        this.engine.stopRenderLoop();
     }
 
     public async initializeXR() {
@@ -219,7 +239,7 @@ export class ARCameraManager {
         }
     }
 
-    public takeSnapshot = async () => {
+    public takeSnapshot = async (): Promise<CaptureProps | null> => {
         if (!this.xr) return null;
 
         const camera = this.xr.baseExperience.camera;
@@ -234,8 +254,8 @@ export class ARCameraManager {
         this.lastCapturePosition = pos.clone();
         this.spawnCameraFrustum(pos, rot);
 
-        return new Promise<void>((resolve) => {
-            Tools.CreateScreenshot(this.engine, camera, {precision: 1}, async (imageBase64) => {
+        return new Promise<CaptureProps>((resolve) => {
+            Tools.CreateScreenshotUsingRenderTarget(this.engine, camera, {precision: 1}, async (imageBase64) => {
                 // Convert base64 to file
                 const res = await fetch(imageBase64);
                 const blob = await res.blob();

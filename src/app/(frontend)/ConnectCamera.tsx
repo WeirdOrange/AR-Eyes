@@ -10,6 +10,8 @@ import { useNavigate } from "react-router-dom";
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 import { PresetStatus } from "../Components/CameraTypes/PresetStatus.tsx";
 import { ARCameraMode } from "../Components/CameraTypes/ARMode.tsx";
+import { ARCameraManager } from "../Components/CameraTypes/ARCameraManager.ts";
+import { ARGuidanceHUD } from "../Components/CameraTypes/ARCameraOverlay.tsx";
 
 export default function ConnectCameraPage() {
     const [deviceId, setDeviceId] = useState('');
@@ -22,11 +24,34 @@ export default function ConnectCameraPage() {
     const [focusDistance, setFocusDistance] = useState(0.5); // Only used if mode === 'manual'
 
     const webcamRef = useRef(null);
+    const arCanvasRef = useRef<HTMLCanvasElement>(null);
+    const arManagerRef = useRef<ARCameraManager | null>(null);
+    const [arSupported, setARSupported] = useState<boolean>(false);
+
     const [images, setImages] = useState<File[]>([]);
     const [showFlash, setShowFlash] = useState(false);
     const [viewImage, setViewImage] = useState(false);
     const [hasCamera, setHasCamera] = useState(true);
     const [facingMode, setFacingMode] = useState('environment'); // 'user' for front, 'environment' for back
+
+    useEffect(() => {
+        if (!arCanvasRef.current) return;
+
+        const manager = new ARCameraManager(arCanvasRef.current);
+        arManagerRef.current = manager;
+
+        manager.onSupportedCheck = setARSupported;
+        manager.onExit = () => {
+            setCameraMode('normal');
+            manager.stopEngine();
+        }
+
+        manager.initializeXR();
+
+        return () => {
+            manager.dispose();
+        }
+    }, [])
 
     // ONLY Re-fetch when one of these 4 things changes
     const videoConstraints = useMemo(() => {
@@ -161,7 +186,20 @@ export default function ConnectCameraPage() {
     return (
         <div className="relative bg-light-white w-full min-h-dvh items-center justify-center overflow-hidden">
             {cameraMode === 'ar' && (
-                <ARCameraMode onExit={() => setCameraMode('normal')} onPhotoCaptured={(newFile:File) => setImages(prev => [...prev, newFile])} />
+                <div 
+                    id="ar-overlay-root" 
+                    className={`absolute inset-0 w-full h-full bg-black ${cameraMode === 'ar' ? 'z-50 opacity-100' : 'z-[-1] opacity-0 pointer-events-none'}`}
+                >
+                    <canvas ref={arCanvasRef} className="w-full h-full outline-none touch-none" />
+                    
+                    {/* Render the HUD only when in AR mode */}
+                    {cameraMode === 'ar' && (
+                        <ARGuidanceHUD 
+                            manager={arManagerRef.current} 
+                            onCapture={(file: File) => setImages(prev => [...prev, file])} 
+                        />
+                    )}
+                </div>
             )}
             <div className="absolute top-0 z-12 w-full h-full">
                 {/* <NavigationBar /> */}
@@ -195,7 +233,13 @@ export default function ConnectCameraPage() {
                             'font-light shrink-0 text-xs text-purple-gray p-2'}>
                                 Landscape
                         </button>
-                        <button onClick={() => setCameraMode('ar')} className={cameraMode === 'ar' ? 
+                        <button onClick={async () => {
+                                if (arSupported && arManagerRef.current) {
+                                    await arManagerRef.current.startARSession();
+                                };
+                                setCameraMode('ar');
+                            }} 
+                            className={cameraMode === 'ar' ? 
                             'snap-center shrink-0 font-bold text-light-white p-4 transition-all' : 
                             'font-light shrink-0 text-xs text-purple-gray p-2'}>
                                 AR Guided

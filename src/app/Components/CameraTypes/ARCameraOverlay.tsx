@@ -4,7 +4,7 @@ interface ARGuidanceProps {
     status: OverlapStatus;
     angleDelta: number;
     captureCount: number;
-    onCapture: () => void;
+    onCapture: (file: File) => void;
 }
 
 export const ARGuidanceHUD = ({status, angleDelta, captureCount, onCapture}: ARGuidanceProps) => {

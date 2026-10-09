@@ -45,10 +45,6 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
 
     }, [onExit, onPhotoCaptured]);
 
-    useEffect(() => {
-        handleStartAR();
-    }, []);
-
     const handleStartAR = async () => {
         if (!managerRef.current) return;
 
@@ -64,7 +60,7 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
 
         if (captured) {
             setCapturedImages(captured);
-            onPhotoCaptured(captured.file)
+            onPhotoCaptured(captured)
         }
         setIsCapturing(false);
     }
@@ -79,7 +75,7 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
     }
 
     return (
-        <div className="relative w-full h-full bg-black z-5" id="ar-overlay-root">
+        <div className="relative w-dvw h-dvh bg-black z-5" id="ar-overlay-root">
             <canvas ref={canvasRef} className="w-full h-full outline-none touch-none" />
             
             {!isARStarted && (
@@ -95,12 +91,12 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
 
             {isARStarted && (
                 <div className="absolute bottom-30 w-full flex flex-col items-center pointer-events-none z-5 gap-4">
-                    {/* <ARGuidanceHUD 
+                    <ARGuidanceHUD 
                         status={overlapStatus} 
                         angleDelta={angleDelta} 
                         captureCount={capturedImages.length} 
                         onCapture={handleCapture} 
-                    /> */}
+                    />
 
                     <div className="flex gap-4">
                         {/* <p className="bg-black/50 text-white px-4 py-2 rounded-full pointer-events-auto">
