@@ -94,18 +94,18 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
             )}
 
             {isARStarted && (
-                <div className="absolute bottom-10 w-full flex flex-col items-center pointer-events-none z-5 gap-4">
-                    <ARGuidanceHUD 
+                <div className="absolute bottom-30 w-full flex flex-col items-center pointer-events-none z-5 gap-4">
+                    {/* <ARGuidanceHUD 
                         status={overlapStatus} 
                         angleDelta={angleDelta} 
                         captureCount={capturedImages.length} 
                         onCapture={handleCapture} 
-                    />
+                    /> */}
 
                     <div className="flex gap-4">
-                        <p className="bg-black/50 text-white px-4 py-2 rounded-full pointer-events-auto">
+                        {/* <p className="bg-black/50 text-white px-4 py-2 rounded-full pointer-events-auto">
                             Point camera at a surface
-                        </p>
+                        </p> */}
                         <button 
                             onClick={handleStartAR}
                             disabled={isCapturing}
@@ -114,7 +114,7 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
                         >Is Background Purple?</button>
                     </div>
 
-                    <span className="bg-black/60 backdrop-blur-sm text-white px-4 py-1.5 rounded-full text-xs font-bold border border-white/20 shadow-lg">
+                    {/* <span className="bg-black/60 backdrop-blur-sm text-white px-4 py-1.5 rounded-full text-xs font-bold border border-white/20 shadow-lg">
                         {capturedImages.length} Captures
                     </span>
                     
@@ -123,7 +123,7 @@ export function ARCameraMode ({onExit, onPhotoCaptured}: ARCameraProps) {
                         disabled={isCapturing}
                         className={`pointer-events-auto w-16 h-16 bg-white border-4 border-blue-500 rounded-full shadow-[0_0_15px_rgba(59,130,246,0.6)] transition-transform ${isCapturing ? 'opacity-50 scale-90' : 'active:scale-95'}`}
                         aria-label="Take AR Photo"
-                    />
+                    /> */}
                 </div>
             )}
         </div>

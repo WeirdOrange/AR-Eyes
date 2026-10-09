@@ -309,18 +309,19 @@ export default function ConnectCameraPage() {
                         </div>
                     </div>
                 ): (
-                    <button type="button" className="flex hover:bg-comfort-navy items-center"
-                    onClick={() => setViewImage(true)}>
-                        {images.length > 0 ? (
-                            <div className="w-12 h-12 mr-2 content-center" >
-                                <img src={URL.createObjectURL(images[0])} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-0.5 border-white shadow-2xl object-contain" />
-                            </div>
-                        ): (
-                            <PhotoIcon className="w-6 mr-2" />
-                        )}
+                    <p>a</p>
+                    // <button type="button" className="flex hover:bg-comfort-navy items-center"
+                    // onClick={() => setViewImage(true)}>
+                    //     {images.length > 0 ? (
+                    //         <div className="w-12 h-12 mr-2 content-center" >
+                    //             <img src={URL.createObjectURL(images[0])} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-0.5 border-white shadow-2xl object-contain" />
+                    //         </div>
+                    //     ): (
+                    //         <PhotoIcon className="w-6 mr-2" />
+                    //     )}
 
-                        <h3 className="font-light shrink-0 text-xs text-light-purple">{images.length} Images Taken</h3>
-                    </button>
+                    //     <h3 className="font-light shrink-0 text-xs text-light-purple">{images.length} Images Taken</h3>
+                    // </button>
                 )}
             </div>
 
