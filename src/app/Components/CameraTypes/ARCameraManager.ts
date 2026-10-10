@@ -34,7 +34,11 @@ export class ARCameraManager {
     public onSupportedCheck?: (supported: boolean) => void;
 
     constructor(canvas: HTMLCanvasElement) {
-        this.engine = new Engine(canvas, true, { stencil: true});
+        this.engine = new Engine(canvas, true, { 
+            stencil: true,
+            alpha: true,
+            premultipliedAlpha: false
+        });
         this.scene = new Scene(this.engine);
 
         this.scene.clearColor = new Color4(0,0,0,0);

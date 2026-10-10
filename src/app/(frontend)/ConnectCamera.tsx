@@ -207,12 +207,15 @@ export default function ConnectCameraPage() {
     return (
         <div className="relative bg-light-white w-full min-h-dvh items-center justify-center overflow-hidden">
             
+                <canvas ref={arCanvasRef} 
+                className={`absolute inset-0 w-full h-full outline-none touch-none ${
+                    cameraMode === 'ar' ? 'z-30 opacity-100' : 'z-[-1] opacity-0'
+                }`} />
+
             <div 
                 id="ar-overlay-root" 
                 className={`absolute inset-0 w-full h-full bg-transparent transition-opacity ${cameraMode === 'ar' ? 'z-50 opacity-100 pointer-events-auto' : 'z-[-1] opacity-0 pointer-events-none'}`}
             >    
-                <canvas ref={arCanvasRef} className="w-full h-full outline-none touch-none" />
-
                 {cameraMode === 'ar' && (
                     <ARGuidanceHUD 
                         status={overlapStatus} 
