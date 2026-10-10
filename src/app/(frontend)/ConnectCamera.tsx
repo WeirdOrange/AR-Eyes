@@ -148,6 +148,7 @@ export default function ConnectCameraPage() {
     }
 
     const handleARCapture = async () => {
+        console.log("Clicked AR Capture")
         if (!arManagerRef.current) return;
 
         const captureData = await arManagerRef.current.takeSnapshot();
@@ -155,6 +156,7 @@ export default function ConnectCameraPage() {
             setImages((prev: File[]) => [...prev, captureData.file])
             triggerFlash();
         }
+        console.log("Completed ARCapture Function");
     }
     
     const navigate = useNavigate();
@@ -207,21 +209,56 @@ export default function ConnectCameraPage() {
             
             <div 
                 id="ar-overlay-root" 
-                className={`absolute inset-0 w-full h-full bg-black ${cameraMode === 'ar' ? 'z-5 opacity-100' : 'z-[-1] opacity-0 pointer-events-none'}`}
-            >
+                className={`absolute inset-0 w-full h-full bg-transparent transition-opacity ${cameraMode === 'ar' ? 'z-50 opacity-100 pointer-events-auto' : 'z-[-1] opacity-0 pointer-events-none'}`}
+            >    
                 <canvas ref={arCanvasRef} className="w-full h-full outline-none touch-none" />
-                
-                {/* Render the HUD only when in AR mode */}
+
                 {cameraMode === 'ar' && (
                     <ARGuidanceHUD 
                         status={overlapStatus} 
                         angleDelta={angleDelta}
                         captureCount={images.length}
+                        latestImage={images.length > 0 ? images[images.length - 1] : undefined}
                         onCapture={handleARCapture} 
+                        onExitAR={() => arManagerRef.current?.exitAR()} 
+                        onOpenPreview={() => setViewImage(true)}
                     />
                 )}
+                {viewImage && images && images.length > 0 && cameraMode === 'ar' && (
+                    <div className="absolute inset-0 place-self-center z-[60] w-[85%] h-[93%] rounded-xl overflow-hidden bg-white bg-opacity-90 flex flex-col items-center justify-center pointer-events-auto mt-4">
+                        <div className="w-full pt-4 pb-4 bg-blue-lavender">
+                            <h3 className="text-xl font-bold text-dark-blue text-center">Review images</h3>
+                        </div>
+
+                        <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2 items-start w-full h-grow mb-auto pl-12 pr-12 pt-4 pb-4 overflow-y-scroll scrollbar-minimal" >
+                            {images.map((file, index) => {
+                                const imageUrl = URL.createObjectURL(file);
+                                return (
+                                    <img 
+                                        key={index} 
+                                        src={imageUrl} 
+                                        alt={file.name}
+                                        onLoad={() => URL.revokeObjectURL(imageUrl)}
+                                    />
+                                );
+                            })}
+                        </div>
+
+                        <div className="flex gap-4 pt-4 pb-4 bg-light-blue w-full justify-center">
+                            <button onClick={() => setViewImage(false)} className="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
+                                Close Preview
+                            </button>
+                            <button onClick={clearPreview} className="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition">
+                                Retake All
+                            </button>
+                            <button className="px-6 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition" onClick={handleUploadSubmit}>
+                                Keep / Upload
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
-            
+
             <div className="absolute top-0 z-12 w-full h-full">
                 {/* <NavigationBar /> */}
                 <div className="header flex justify-between w-full h-12 items-center bg-camera-bg">

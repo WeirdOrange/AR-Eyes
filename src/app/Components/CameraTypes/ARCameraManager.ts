@@ -5,6 +5,7 @@ import {
     WebXRSessionManager, Space, FreeCamera, 
     WebXRDomOverlay, Mesh,
     Color3,
+    Color4,
 } from "@babylonjs/core";
 
 export interface CaptureProps {
@@ -36,6 +37,7 @@ export class ARCameraManager {
         this.engine = new Engine(canvas, true, { stencil: true});
         this.scene = new Scene(this.engine);
 
+        this.scene.clearColor = new Color4(0,0,0,0);
         new FreeCamera("defaultCamera", new Vector3(0, 0, 0), this.scene);
         new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
 
@@ -111,6 +113,12 @@ export class ARCameraManager {
         } catch (error) {
             console.error("Failed to initialize AR: ", error);
             if (this.onSupportedCheck) this.onSupportedCheck(false);
+        }
+    }
+
+    public exitAR() {
+        if (this.xr) {
+            this.xr.baseExperience.exitXRAsync();
         }
     }
 
