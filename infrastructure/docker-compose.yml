@@ -57,6 +57,10 @@ services:
       - "4000:4000"
     volumes:
       - nodeodm_data:/var/www/data
+    env_file:
+      - ../cloudcompare_worker/.env
+    networks:
+      - supabase-bridge
     deploy:
       resources:
         limits:

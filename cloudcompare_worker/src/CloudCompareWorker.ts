@@ -13,16 +13,6 @@ export async function optimizePointCloud(inputLazPath: string, outputPlyPath: st
         const matrixData = "1 0 0 0\n0 0 1 0\n0 -1 0 0\n0 0 0 1";
         fs.writeFileSync(matrixPath, matrixData);
 
-        // exec(pdalCommand, (error, stdout, stderr) => {
-        //     if(error) {
-        //         console.error(`CloudCompare STDERR Crash: ${stderr}`);
-        //         console.error(`CloudCompare STDOUT Crash: ${stdout}`);
-        //         return reject(error);
-        //     }
-        //     console.log(`Translate successful! Starting Compression...`);
-        //     resolve(outputPlyPath);
-        // })
-
         const ccCommand = `xvfb-run --auto-servernum CloudCompare -SILENT -O ${tempPlyPath} -APPLY_TRANS ${matrixPath} -C_EXPORT_FMT PLY ${decimationStrategy} -SAVE_CLOUDS FILE ${outputPlyPath}`;
         const cleanupCommand = `rm ${tempPlyPath} && rm ${matrixPath}`;
         const command = `${pdalCommand} && ${ccCommand} && ${cleanupCommand}`;

@@ -8,6 +8,7 @@ import {
   FiPlusSquare,
 } from "react-icons/fi";
 
+import { supabase } from '../../api/Supabase.ts';
 import { useEffect, useRef, useState } from "react";
 import ImageEditing, { type DatasetImage, type ODMEdits } from "../Components/ModelComponents/ImageEditing.tsx";
 import ImportedGallery from "../Components/ModelComponents/ImportedGallery.tsx";
@@ -61,7 +62,6 @@ const options = [
 ]
 
 const DEFAULT_EDITS: ODMEdits = {
-    objectMasking: false,
     clahe: false,
     normalize: false,
     whiteBalance: 0, temperature: 0, tint: 0,
@@ -421,12 +421,58 @@ export default function InputGallery() {
         imageRndrRef.current?.updateSize({width: "100vw", height: "40vh"})
     };
 
+    const [modelName, setModelName] = useState<string>("");
+    const [modelDescription, setModelDescription] = useState<string>("");
+
     const handleToModelViewer = () => {
         if (!completeModelUrl || !compressedModelUrl) {
             console.error("Model URLs are not available for navigation.");
             return;
         }
-        navigate('/model-viewer', { state: { modelUrl: completeModelUrl, pointCloudUrl: compressedModelUrl } });
+
+        setStatus('Saving model to Cloudflare R2 & Supabase...');
+
+        try {
+            const {data: {session}, error: sessionError} = await supabase.auth.getSession();
+            if (sessionError || !session) {
+                throw new Error("You must be logged in to save models.");
+            }
+
+            const canvas = document.querySelector('canvas');
+            const screenshotBase64 = canvas ? canvas.toDataURL('image/jpeg', 0.8) : null;
+
+            const response = await fetch(`${import.meta.env.VITE_CLOUDCOMPARE_URL}/save-model`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${session.access_token}`
+                },
+                body: JSON.stringify({
+                    taskId: taskId,
+                    name: modelName || 'Untitled Model',
+                    description: modelDescription,
+                    visibility: activeDropdown === "visibility" ? "public" : "private",
+                    screenshotBase64: screenshotBase64
+                })
+            });
+
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.error || 'Failed to save model data');
+            }
+
+            const savedData = await response.json();
+            
+            navigate('/model-viewer', { 
+                state: { 
+                    modelUrl: completeModelUrl, 
+                    pointCloudUrl: compressedModelUrl 
+                }});
+        } catch (error) {
+            console.error("Save error: ", error);
+            setStatus(`Save Error: ${error}`);
+        }
+
     };
 
     const handleStartReconstruction = () =>{
@@ -524,12 +570,18 @@ export default function InputGallery() {
                             <div className="w-full h-full pl-6 pr-6 text-white overflow-y-auto overflow-x-hidden flex flex-col text-left gap-4 scrollbar-minimal">
                                 <div>
                                     <label className="block text-xs mb-1 font-mono">Name:</label>
-                                    {/* TODO: ADD MAX CHARACTER AMOUNT */}
-                                    <input type="text" className="w-full p-2 bg-[#e6e6e6] text-black text-xs outline-none" />
+                                    <input type="text" 
+                                        value={modelName}
+                                        onChange={(e) => setModelName(e.target.value)}
+                                        className="w-full p-2 bg-[#e6e6e6] text-black text-xs outline-none" 
+                                    />
                                 </div>
                                 <div>
                                     <label className="block text-xs mb-1 font-mono">Description:</label>
-                                    <textarea className="w-full h-15 pt-1 pb-1 pl-2 pr-2 bg-[#e6e6e6] text-black text-xs outline-none resize-none"></textarea>
+                                    <textarea 
+                                        value={modelDescription}
+                                        onChange={(e) => setModelDescription(e.target.value)}
+                                        className="w-full h-15 pt-1 pb-1 pl-2 pr-2 bg-[#e6e6e6] text-black text-xs outline-none resize-none"></textarea>
                                 </div>
                                 <div>
                                     <label className="block text-xs mb-1 font-mono">File Type:</label>
