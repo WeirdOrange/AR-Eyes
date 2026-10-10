@@ -5,7 +5,7 @@ export interface ExtendedMediaTrackConstraints extends MediaTrackConstraints{
     advanced ?:Array<Record<string, any>>;
 }
 
-export type CameraMode = "normal" | "manual" | "preset-close" | "preset-far" | "ar";
+export type CameraMode = "normal" | "manual" | "preset-close" | "preset-far";
 
 export interface ManualCameraProps {
     focusMode?: "continuous" | "manual";
@@ -113,12 +113,12 @@ export const getAdvancedCameraConstraints = (
             }
             break;
 
-        case 'ar':
-            if (hasFocusMode) {
-                advanced.focusMode = "ar";
-                advanced.focusDistance = 0.5;
-            }
-            break;
+        // case 'ar':
+        //     if (hasFocusMode) {
+        //         advanced.focusMode = "ar";
+        //         advanced.focusDistance = 0.5;
+        //     }
+        //     break;
         
         case 'normal':
         default:

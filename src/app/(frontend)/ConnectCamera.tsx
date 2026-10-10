@@ -16,7 +16,7 @@ import { ARGuidanceHUD } from "../Components/CameraTypes/ARCameraOverlay.tsx";
 export default function ConnectCameraPage() {
     const [deviceId, setDeviceId] = useState('');
     const [devices, setDevices] = useState([]);
-    const [cameraMode, setCameraMode] = useState<'normal' | 'manual' | 'preset-close' | 'preset-far' | 'ar'>('normal');
+    const [cameraMode, setCameraMode] = useState<'normal' | 'manual' | 'preset-close' | 'preset-far'>('normal');
     const [isCameraOpened, setIsCameraOpened] = useState(true);
 
     const [cameraSettings, setCameraSettings] = useState<ManualCameraProps>({});
@@ -24,12 +24,12 @@ export default function ConnectCameraPage() {
     const [focusDistance, setFocusDistance] = useState(0.5); // Only used if mode === 'manual'
 
     const webcamRef = useRef(null);
-    const arCanvasRef = useRef<HTMLCanvasElement>(null);
-    const arManagerRef = useRef<ARCameraManager | null>(null);
-    const [arSupported, setARSupported] = useState<boolean>(false);
+    // const arCanvasRef = useRef<HTMLCanvasElement>(null);
+    // const arManagerRef = useRef<ARCameraManager | null>(null);
+    // const [arSupported, setARSupported] = useState<boolean>(false);
     
-    const [overlapStatus, setOverlapStatus] = useState<OverlapStatus>("FIRST_SHOT");
-    const [angleDelta, setAngleDelta] = useState<number>(0);
+    // const [overlapStatus, setOverlapStatus] = useState<OverlapStatus>("FIRST_SHOT");
+    // const [angleDelta, setAngleDelta] = useState<number>(0);
 
     const [images, setImages] = useState<File[]>([]);
     const [showFlash, setShowFlash] = useState(false);
@@ -37,30 +37,30 @@ export default function ConnectCameraPage() {
     const [hasCamera, setHasCamera] = useState(true);
     const [facingMode, setFacingMode] = useState('environment'); // 'user' for front, 'environment' for back
 
-    useEffect(() => {
-        if (!arCanvasRef.current) return;
-        console.log("This is running for some time now")
+    // useEffect(() => {
+    //     if (!arCanvasRef.current) return;
+    //     console.log("This is running for some time now")
 
-        const manager = new ARCameraManager(arCanvasRef.current);
-        arManagerRef.current = manager;
+    //     const manager = new ARCameraManager(arCanvasRef.current);
+    //     arManagerRef.current = manager;
 
-        manager.onSupportedCheck = setARSupported;
-        manager.onExit = () => {
-            setCameraMode('normal');
-            manager.stopEngine();
-        }
+    //     manager.onSupportedCheck = setARSupported;
+    //     manager.onExit = () => {
+    //         setCameraMode('normal');
+    //         manager.stopEngine();
+    //     }
 
-        manager.onOverlapStatusChange = (status, angle) => {
-            setOverlapStatus(status);
-            setAngleDelta(angle);
-        }
+    //     manager.onOverlapStatusChange = (status, angle) => {
+    //         setOverlapStatus(status);
+    //         setAngleDelta(angle);
+    //     }
 
-        manager.initializeXR();
+    //     manager.initializeXR();
 
-        return () => {
-            manager.dispose();
-        }
-    }, [])
+    //     return () => {
+    //         manager.dispose();
+    //     }
+    // }, [])
 
     // ONLY Re-fetch when one of these 4 things changes
     const videoConstraints = useMemo(() => {
@@ -147,17 +147,17 @@ export default function ConnectCameraPage() {
         inspectTrack(stream);
     }
 
-    const handleARCapture = async () => {
-        console.log("Clicked AR Capture")
-        if (!arManagerRef.current) return;
+    // const handleARCapture = async () => {
+    //     console.log("Clicked AR Capture")
+    //     if (!arManagerRef.current) return;
 
-        const captureData = await arManagerRef.current.takeSnapshot();
-        if (captureData?.file) {
-            setImages((prev: File[]) => [...prev, captureData.file])
-            triggerFlash();
-        }
-        console.log("Completed ARCapture Function");
-    }
+    //     const captureData = await arManagerRef.current.takeSnapshot();
+    //     if (captureData?.file) {
+    //         setImages((prev: File[]) => [...prev, captureData.file])
+    //         triggerFlash();
+    //     }
+    //     console.log("Completed ARCapture Function");
+    // }
     
     const navigate = useNavigate();
     const setImageStore = useImageStore((state) => state.setImages);
@@ -206,7 +206,7 @@ export default function ConnectCameraPage() {
 
     return (
         <div className="relative bg-light-white w-full min-h-dvh items-center justify-center overflow-hidden">
-            
+{/*             
                 <canvas ref={arCanvasRef} 
                 className={`absolute inset-0 w-full h-full outline-none touch-none ${
                     cameraMode === 'ar' ? 'z-30 opacity-100' : 'z-[-1] opacity-0'
@@ -260,7 +260,7 @@ export default function ConnectCameraPage() {
                         </div>
                     </div>
                 )}
-            </div>
+            </div> */}
 
             <div className="absolute top-0 z-12 w-full h-full">
                 {/* <NavigationBar /> */}
@@ -294,7 +294,7 @@ export default function ConnectCameraPage() {
                             'font-light shrink-0 text-xs text-purple-gray p-2'}>
                                 Landscape
                         </button>
-                        <button onClick={async () => {
+                        {/* <button onClick={async () => {
                                 if (arSupported && arManagerRef.current) {
                                     await arManagerRef.current.startARSession();
                                 };
@@ -304,7 +304,7 @@ export default function ConnectCameraPage() {
                             'snap-center shrink-0 font-bold text-light-white p-4 transition-all' : 
                             'font-light shrink-0 text-xs text-purple-gray p-2'}>
                                 AR Guided
-                        </button>
+                        </button> */}
                         <button onClick={() => setIsCameraOpened(false)} className={isCameraOpened === false ? 
                             'snap-center shrink-0 font-bold text-light-purple transition-all' : 
                             'font-light shrink-0 text-xs text-purple-gray p-2'}>
@@ -328,11 +328,7 @@ export default function ConnectCameraPage() {
 
                 <div className="relative grow bg-dark-blue w-full h-full items-center justify-center">
                     {hasCamera && isCameraOpened ? (
-                        <>
-                        {cameraMode === 'ar' ? (
-                            <></>
-                        ): (
-                            <CameraNormalMode 
+                        <CameraNormalMode 
                             webcamRef={webcamRef} 
                             deviceId={deviceId}
                             baseConstraints={videoConstraints} 
@@ -341,9 +337,6 @@ export default function ConnectCameraPage() {
                             onStreamReady = {handleStreamReady}
                             mediaError={handleCameraError} 
                             />
-                        )}
-                        
-                        </>
                     ): (
                         <div className="relative items-center justify-center w-full h-full">
                             <img src={placeholder} alt='No camera detected' className='w-full h-full object-cover'/>
@@ -363,74 +356,58 @@ export default function ConnectCameraPage() {
                     )}
 
                 </div>
+                
+                <div className="footbar absolute z-20 w-dvw h-20 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
+                    <div className="w-full text-left m-4">
+                        <button type="button" className="flex hover:bg-comfort-navy items-center"
+                        onClick={() => setViewImage(true)}>
+                            {images.length > 0 ? (
+                                <div className="w-12 h-12 mr-2 content-center" >
+                                    <img src={URL.createObjectURL(images[0])} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-0.5 border-white shadow-2xl object-contain" />
+                                </div>
+                            ): (
+                                <PhotoIcon className="w-6 mr-2" />
+                            )}
 
-                {cameraMode != 'ar' ? (
-                    <div className="footbar absolute z-20 w-dvw h-20 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center gap-6 shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
-                        <div className="w-full text-left m-4">
-                            <button type="button" className="flex hover:bg-comfort-navy items-center"
-                            onClick={() => setViewImage(true)}>
-                                {images.length > 0 ? (
-                                    <div className="w-12 h-12 mr-2 content-center" >
-                                        <img src={URL.createObjectURL(images[0])} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-0.5 border-white shadow-2xl object-contain" />
-                                    </div>
-                                ): (
-                                    <PhotoIcon className="w-6 mr-2" />
-                                )}
-
-                                <h3 className="font-light shrink-0 text-xs text-light-purple">{images.length} Images Taken</h3>
+                            <h3 className="font-light shrink-0 text-xs text-light-purple">{images.length} Images Taken</h3>
+                        </button>
+                    </div>
+                    
+                    <div className="w-full">
+                    {/* Bottom Controls */}
+                    {hasCamera && (
+                        <div className="w-full flex justify-evenly items-center">
+                            <button
+                                onClick={switchCamera}
+                                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                            >
+                                Flip
+                            </button>
+                            <button
+                                onClick={capturePhoto}
+                                className="px-8 py-2 bg-green-600 text-white rounded-full shadow-lg hover:bg-green-700 transition font-bold text-lg"
+                            >
+                                Snap
                             </button>
                         </div>
-                        
-                        <div className="w-full">
-                        {/* Bottom Controls */}
-                        {hasCamera && (
-                            <div className="w-full flex justify-evenly items-center">
-                                <button
-                                    onClick={switchCamera}
-                                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                                >
-                                    Flip
-                                </button>
-                                <button
-                                    onClick={capturePhoto}
-                                    className="px-8 py-2 bg-green-600 text-white rounded-full shadow-lg hover:bg-green-700 transition font-bold text-lg"
-                                >
-                                    Snap
-                                </button>
-                            </div>
-                        )}
-                        </div>
-
-                        <div className="w-full text-right p-4">
-                            <select 
-                                value={deviceId} 
-                                onChange={(e) => setDeviceId(e.target.value)}
-                                className="font-barlow p-2 font-sm bg-camera-bg"
-                            >
-                                {devices.map((device, key) => (
-                                    <option key={device.deviceId} value={device.deviceId}
-                                    className="font-barlow text-black bg-white">
-                                        {device.label || `Camera ${key + 1}`}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                    )}
                     </div>
-                ): (
-                    <p>a</p>
-                    // <button type="button" className="flex hover:bg-comfort-navy items-center"
-                    // onClick={() => setViewImage(true)}>
-                    //     {images.length > 0 ? (
-                    //         <div className="w-12 h-12 mr-2 content-center" >
-                    //             <img src={URL.createObjectURL(images[0])} alt="Captured preview" className="max-w-full max-h-[70%] rounded-lg border-0.5 border-white shadow-2xl object-contain" />
-                    //         </div>
-                    //     ): (
-                    //         <PhotoIcon className="w-6 mr-2" />
-                    //     )}
 
-                    //     <h3 className="font-light shrink-0 text-xs text-light-purple">{images.length} Images Taken</h3>
-                    // </button>
-                )}
+                    <div className="w-full text-right p-4">
+                        <select 
+                            value={deviceId} 
+                            onChange={(e) => setDeviceId(e.target.value)}
+                            className="font-barlow p-2 font-sm bg-camera-bg"
+                        >
+                            {devices.map((device, key) => (
+                                <option key={device.deviceId} value={device.deviceId}
+                                className="font-barlow text-black bg-white">
+                                    {device.label || `Camera ${key + 1}`}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
             </div>
 
             {cameraMode === 'manual' && hasCamera && (

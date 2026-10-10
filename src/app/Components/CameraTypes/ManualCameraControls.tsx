@@ -21,7 +21,6 @@ export const ManualCameraControlPanel = ({
     const supportTorch = Boolean(capabilities?.torch);
 
     const isFullyRestricted = !supportFocus && !supportExposure && !supportWB && !supportTorch;
-    const isPartiallyRestricted = !supportFocus || !supportExposure;
 
     const [openManual, setOpenManual] = useState<boolean>(false);
 
