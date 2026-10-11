@@ -16,6 +16,7 @@ import FloorPlanEditor from "./app/(frontend)/Connectiontest.tsx"
 import PointCloudUploader from "./app/(frontend)/PointCloudReference.tsx"
 import TestComponent from "./app/(frontend)/testComponents.tsx"
 import ModelViewer from "./app/(frontend)/ModelViewer.tsx";
+import AuthPage from "./app/(frontend)/AuthPage.tsx";
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
       <Router>
         <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/auth" element={<AuthPage />} />
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
             <Route path="/Scene-Builder" element={<SceneBuilderPage />} />
             <Route path="/Model-Library" element={<ModelLibraryPage />} />

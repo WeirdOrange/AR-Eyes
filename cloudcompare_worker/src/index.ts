@@ -1,5 +1,6 @@
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { createClient } from '@supabase/supabase-js';
+import obj2gltf from 'obj2gltf';
 
 import express, { type Request, type Response } from 'express';
 import cors from 'cors';
@@ -89,6 +90,20 @@ app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Resp
     if (!taskId || !name) {
         return res.status(400).json({error: 'Missing required fields: taskId, name'});
     }
+
+    // const authHeader = req.headers.authorization;
+    // if (!authHeader) return res.status(401).json({ error: 'Unauthorized: Missing token'});
+    // const token = authHeader.split(' ')[1];
+
+    // const  {data: {user}, error: authError} = await supabase.auth.getUser(token);
+    // if (authError || !user) return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+
+    // const {data: profile} = await supabase.from('profiles')
+    //     .select('account_type')
+    //     .eq('id', user.id)
+    //     .single();
+    
+    // const isPro = profile?.account_type === 'pro';
 
     const taskDir = path.join('/var/www/data', taskId);
     const publicDomain = process.env.R2_PUBLIC_DOMAIN;

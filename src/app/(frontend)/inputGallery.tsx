@@ -424,7 +424,7 @@ export default function InputGallery() {
     const [modelName, setModelName] = useState<string>("");
     const [modelDescription, setModelDescription] = useState<string>("");
 
-    const handleToModelViewer = () => {
+    const handleToModelViewer = async () => {
         if (!completeModelUrl || !compressedModelUrl) {
             console.error("Model URLs are not available for navigation.");
             return;
@@ -465,8 +465,8 @@ export default function InputGallery() {
             
             navigate('/model-viewer', { 
                 state: { 
-                    modelUrl: completeModelUrl, 
-                    pointCloudUrl: compressedModelUrl 
+                    modelUrl: savedData.modelUrl, 
+                    pointCloudUrl: savedData.plyUrl 
                 }});
         } catch (error) {
             console.error("Save error: ", error);
