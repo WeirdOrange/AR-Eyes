@@ -17,6 +17,8 @@ import PointCloudUploader from "./app/(frontend)/PointCloudReference.tsx"
 import TestComponent from "./app/(frontend)/testComponents.tsx"
 import ModelViewer from "./app/(frontend)/ModelViewer.tsx";
 import AuthPage from "./app/(frontend)/AuthPage.tsx";
+import { AuthenticationPage } from "./app/(frontend)/test.tsx";
+
 
 export default function App() {
   return (
@@ -33,7 +35,7 @@ export default function App() {
             <Route path="/Camera" element={<ConnectCameraPage />} />
             <Route path="/Input-Gallery" element={<InputGallery />} />
             
-            <Route path="/Test" element={<PointCloudUploader />} />
+            <Route path="/Test" element={<AuthenticationPage />} />
         </Routes>
       </Router>
     </>

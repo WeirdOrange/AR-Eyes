@@ -89,12 +89,13 @@ app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Resp
         return res.status(400).json({error: 'Missing required fields: taskId, name'});
     }
 
-    const authHeader = req.headers.authorization;
+    const authHeader = req.headers.authorization || (req.headers['authorization'] as string);
     if (!authHeader) return res.status(401).json({ error: 'Unauthorized: Missing token'});
     const token = authHeader.split(' ')[1];
 
     const  {data: {user}, error: authError} = await supabase.auth.getUser(token);
     if (authError || !user) return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+    console.log("Authenticated User ID: ", user);
 
     const {data: profile} = await supabase.from('profiles')
         .select('account_type')
@@ -179,6 +180,7 @@ app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Resp
         const [plyUrl, modelUrl] = await Promise.all(uploadPromises);
         const {data, error} = await supabase.from('models')
             .insert([{
+                user_id: user.id,
                 name: name,
                 description: description,
                 r2_model_path: modelUrl,

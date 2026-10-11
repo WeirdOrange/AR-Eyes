@@ -444,6 +444,7 @@ export default function InputGallery() {
             if (sessionError || !session) {
                 throw new Error("You must be logged in to save models.");
             }
+            console.log("Sending access token for user:", session.user);
 
             const canvas = document.querySelector('canvas');
             const screenshotBase64 = canvas ? canvas.toDataURL('image/jpeg', 0.8) : null;
