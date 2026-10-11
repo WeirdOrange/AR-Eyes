@@ -27,7 +27,7 @@ services:
       context: ./image-processor
       dockerfile: Dockerfile
     ports:
-      - "4001:400"
+      - "4001:4000"
     environment:
       - NODEODM_URL=http://nodeodm:3000
     networks:

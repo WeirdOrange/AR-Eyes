@@ -266,22 +266,23 @@ export default function InputGallery() {
     }
 
     const stopTask = async () => {
-        const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/remove/${taskId}`, {
-            method: 'POST',
-            signal: abortControllerRef.current?.signal
-        });
-        if (!commitRes.ok) throw new Error(`Upload failed: ${commitRes.statusText}`);
-        console.log('Successfully Removed Task: ', taskId);
+        try {
+            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/remove/${taskId}`, {
+                method: 'POST',
+            });
+            if (!commitRes.ok) throw new Error(`Upload failed: ${commitRes.statusText}`);
+            console.log('Successfully Removed Task: ', taskId);
+            abortControllerRef.current = null
+        } catch (error) {
+            console.error(error);
+        }
     }
     
     useEffect(() => {
         // console.log("Status Code: ", statusCode);
 
         if (!taskId) return;
-
-        if (taskId && abortControllerRef) {
-            stopTask();
-        }
+        console.log("Task ID: ", taskId)
 
         if (statusCode === 40 && taskId && imageFiles) {
             setStatusCode(45);
@@ -389,7 +390,7 @@ export default function InputGallery() {
     };
 
     const handleStopReconstruction = async () => {
-        console.log("Aborting ongoing upload or processing...");
+        console.log("Aborting ongoing upload or processing...", abortControllerRef);
         if (abortControllerRef.current) {
             abortControllerRef.current.abort();
             abortControllerRef.current = null;
@@ -399,11 +400,13 @@ export default function InputGallery() {
             try {
                 const cancelData = new FormData();
                 cancelData.append('uuid', taskId); 
-                await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/cancel`, {
+                await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/`, {
                     method: 'POST',
                     body: cancelData
                 });
                 console.log(`Task ${taskId} cancelled successfully.`);
+
+                stopTask();
             } catch (error) {
                 console.error("Error canceling task:", error);
             }

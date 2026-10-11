@@ -48,27 +48,34 @@ app.post('/compress', async (req: Request, res: Response) => {
 
     const taskFolder2 = path.join('/var/www/data', taskId);
     let inputObj = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model_geo.obj');
+    let inputGlb = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model_geo.glb');
+    
     if (!fs.existsSync(inputObj)) {
         inputObj = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model.obj');
     }
+    if (!fs.existsSync(inputGlb)) {
+        inputGlb = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model.glb');
+    }
 
-    const outputGlb = path.join(taskFolder2, 'odm_texturing', 'model_rotated.obj');
+    const outputObj = path.join(taskFolder2, 'odm_texturing', 'model_rotated.obj');
+    const outputGlb = path.join(taskFolder2, 'odm_texturing', 'model_rotated_glb.glb');
 
     try {
         console.log(`Starting compression for task: ${taskId} (${imageCount} images)`);
         await optimizePointCloud(inputLaz, outputPly, imageCount);
-        // if (fs.existsSync(inputObj)) {
-        //     await rotateMesh(inputObj, outputObj);
-        // }
         if (fs.existsSync(inputObj)) {
-            await rotateMesh(inputObj, outputGlb);
+            await rotateMesh(inputObj, outputObj, 'obj');
+        }
+        if (fs.existsSync(inputGlb)) {
+            await rotateMesh(inputGlb, outputGlb, 'glb');
         }
 
         return res.json({
             success: true,
             taskId,
             relativeDownloadUrl: `/files/${taskId}/odm_georeferencing/model_compressed.ply`,
-            modelDownloadUrl: `/files/${taskId}/odm_texturing/model_rotated.obj`
+            modelDownloadUrl: `/files/${taskId}/odm_texturing/model_rotated.obj`,
+            glbModelDownloadUrl: `/files/${taskId}/odm_texturing/model_rotated_glb.glb`
         });
     } catch (error: any) {
         console.error('Compression failed: ', error);
@@ -91,24 +98,44 @@ app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Resp
         return res.status(400).json({error: 'Missing required fields: taskId, name'});
     }
 
-    // const authHeader = req.headers.authorization;
-    // if (!authHeader) return res.status(401).json({ error: 'Unauthorized: Missing token'});
-    // const token = authHeader.split(' ')[1];
+    const authHeader = req.headers.authorization;
+    if (!authHeader) return res.status(401).json({ error: 'Unauthorized: Missing token'});
+    const token = authHeader.split(' ')[1];
 
-    // const  {data: {user}, error: authError} = await supabase.auth.getUser(token);
-    // if (authError || !user) return res.status(401).json({ error: 'Unauthorized: Invalid token' });
+    const  {data: {user}, error: authError} = await supabase.auth.getUser(token);
+    if (authError || !user) return res.status(401).json({ error: 'Unauthorized: Invalid token' });
 
-    // const {data: profile} = await supabase.from('profiles')
-    //     .select('account_type')
-    //     .eq('id', user.id)
-    //     .single();
+    const {data: profile} = await supabase.from('profiles')
+        .select('account_type')
+        .eq('id', user.id)
+        .single();
     
-    // const isPro = profile?.account_type === 'pro';
+    const isPro = profile?.account_type === 'pro';
 
     const taskDir = path.join('/var/www/data', taskId);
     const publicDomain = process.env.R2_PUBLIC_DOMAIN;
+    const baseObjPath = path.join(taskDir, 'odm_texturing/model_rotated.obj');
 
     try {
+        let finalModelPath = baseObjPath;
+        let modelExtension = 'obj';
+        let contentType = 'text/plain';
+
+        if (!isPro) {
+            const glbPath = path.join(taskDir, 'odm_texturing/model_rotated_glb.glb');
+            console.log(`Normal User detected. Bypassing conversion for task ${taskId}...`);
+
+            const gltfOptions = {binary: true};
+            const glbData = await obj2gltf(baseObjPath, gltfOptions);
+            fs.writeFileSync(glbPath, glbData);
+
+            finalModelPath = glbPath;
+            modelExtension = 'glb';
+            contentType = 'model/gltf-binary';
+        } else {
+            console.log(`Pro User detected. Bypassing conversion for task ${taskId}...`);
+        }
+
         const filesToUpload = [
             {
                 key: `${taskId}/model.ply`,
@@ -116,16 +143,21 @@ app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Resp
                 contentType: 'application/octet-stream'
             },
             {
-                key: `${taskId}/model.obj`,
-                localPath: path.join(taskDir, 'odm_texturing/model_rotated.obj'),
-                contentType: 'text/plain'
+                key: `${taskId}/model.${modelExtension}`,
+                localPath: finalModelPath,
+                contentType: contentType
             }
         ];
 
+        let fileSizeBytes = 0;
         const uploadPromises = filesToUpload.map(async (file) => {
             if (!fs.existsSync(file.localPath)) {
                 console.warn(`File missing, skipping R2 upload: ${file.localPath}`);
                 return null;
+            }
+
+            if (file.key.includes(`model.${modelExtension}`)) {
+                fileSizeBytes = fs.statSync(file.localPath).size;
             }
 
             const fileStream = fs.createReadStream(file.localPath);
@@ -153,16 +185,18 @@ app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Resp
             screenshotUrl = `${publicDomain}/${imgKey}`;
         }
 
-        const [plyUrl, objUrl] = await Promise.all(uploadPromises);
+        const [plyUrl, modelUrl] = await Promise.all(uploadPromises);
         const {data, error} = await supabase.from('models')
             .insert([{
-                task_id: taskId,
-                name,
-                description,
-                quality,
-                glb_url: objUrl,
-                ply_url: plyUrl,
-                screenshotUrl: screenshotUrl,
+                name: name,
+                description: description,
+                r2_model_path: modelUrl,
+                r2_ply_path: plyUrl,
+                r2_thumbnail_path: screenshotUrl,
+                file_size_bytes: fileSizeBytes,
+                visibility: 'public', // TODO: PRIVACY SETTINGS
+                created_at: new Date().toISOString(),
+                modified_at: new Date().toISOString()
             }]);
 
         if (error) throw error;
@@ -170,8 +204,9 @@ app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Resp
         return res.json({
             success: true,
             plyUrl,
-            modelUrl: objUrl,
-            screenshotUrl
+            modelUrl,
+            screenshotUrl,
+            tier: isPro ? 'pro' : 'normal'
         });
     } catch (error: any) {
         console.error("Save error: ", error);

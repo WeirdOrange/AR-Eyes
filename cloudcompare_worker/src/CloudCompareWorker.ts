@@ -31,9 +31,15 @@ export async function optimizePointCloud(inputLazPath: string, outputPlyPath: st
     })
 }
 
-export async function rotateMesh(inputObjPath: string, outputObjPath: string): Promise<string> {
+export async function rotateMesh(inputObjPath: string, outputObjPath: string, fileType: string): Promise<string> {
     return new Promise((resolve, reject) => {
-        const matrixPath = inputObjPath.replace('.obj', '_matrix.txt');
+        let meshFileType: string;
+        if (fileType === 'obj') {
+            meshFileType = '.obj';
+        } else {
+            meshFileType = '.glb';
+        }
+        const matrixPath = inputObjPath.replace(meshFileType, '_matrix.txt');
         const matrixData = "1 0 0 0\n0 0 1 0\n0 -1 0 0\n0 0 0 1";
         fs.writeFileSync(matrixPath, matrixData);
 
