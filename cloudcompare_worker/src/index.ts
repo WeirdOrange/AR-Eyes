@@ -48,17 +48,12 @@ app.post('/compress', async (req: Request, res: Response) => {
 
     const taskFolder2 = path.join('/var/www/data', taskId);
     let inputObj = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model_geo.obj');
-    let inputGlb = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model_geo.glb');
     
     if (!fs.existsSync(inputObj)) {
         inputObj = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model.obj');
     }
-    if (!fs.existsSync(inputGlb)) {
-        inputGlb = path.join(taskFolder2, 'odm_texturing', 'odm_textured_model.glb');
-    }
 
     const outputObj = path.join(taskFolder2, 'odm_texturing', 'model_rotated.obj');
-    const outputGlb = path.join(taskFolder2, 'odm_texturing', 'model_rotated_glb.glb');
 
     try {
         console.log(`Starting compression for task: ${taskId} (${imageCount} images)`);
@@ -66,16 +61,12 @@ app.post('/compress', async (req: Request, res: Response) => {
         if (fs.existsSync(inputObj)) {
             await rotateMesh(inputObj, outputObj, 'obj');
         }
-        if (fs.existsSync(inputGlb)) {
-            await rotateMesh(inputGlb, outputGlb, 'glb');
-        }
 
         return res.json({
             success: true,
             taskId,
             relativeDownloadUrl: `/files/${taskId}/odm_georeferencing/model_compressed.ply`,
             modelDownloadUrl: `/files/${taskId}/odm_texturing/model_rotated.obj`,
-            glbModelDownloadUrl: `/files/${taskId}/odm_texturing/model_rotated_glb.glb`
         });
     } catch (error: any) {
         console.error('Compression failed: ', error);

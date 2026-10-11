@@ -266,9 +266,13 @@ export default function InputGallery() {
     }
 
     const stopTask = async () => {
+        if (!taskId) return;
         try {
-            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/remove/${taskId}`, {
+            const removeData = new FormData();
+            removeData.append('uuid', taskId); 
+            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/remove`, {
                 method: 'POST',
+                body: removeData
             });
             if (!commitRes.ok) throw new Error(`Upload failed: ${commitRes.statusText}`);
             console.log('Successfully Removed Task: ', taskId);
@@ -396,11 +400,11 @@ export default function InputGallery() {
             abortControllerRef.current = null;
         }
 
-        if (taskId) {
+        if (taskId && statusCode && statusCode >= 10) {
             try {
                 const cancelData = new FormData();
                 cancelData.append('uuid', taskId); 
-                await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/`, {
+                await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/cancel`, {
                     method: 'POST',
                     body: cancelData
                 });
