@@ -2,7 +2,7 @@ import { useState, type SyntheticEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase";
 
-export function AuthenticationPage () {
+export default function AuthenticationPage () {
     const navigate = useNavigate();
     const [isLogin, setIsLogin] = useState(true);
 
