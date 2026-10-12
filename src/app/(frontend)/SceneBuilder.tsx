@@ -74,7 +74,9 @@ export default function SceneBuilderPage() {
       setActiveSceneId(newSceneId);
       window.history.replaceState(null, "", `/editor/${newSceneId}`);
     }, 
-    30000)
+    30000,
+    session?.access_token
+  )
 
   return (
     <>

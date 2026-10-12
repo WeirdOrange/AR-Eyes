@@ -8,6 +8,7 @@ export default function AuthenticationPage () {
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
     const [fullName, setFullName] = useState("");
 
     const [loading, setLoading] = useState(false);
@@ -30,6 +31,7 @@ export default function AuthenticationPage () {
 
                 navigate("/Model-Library");
             } else {
+                if (password === confirmPassword) return setError("Both password must be the same.")
                 const {error} = await supabase.auth.signUp({
                     email,
                     password,
@@ -136,7 +138,7 @@ export default function AuthenticationPage () {
                             <input 
                                 type="password" 
                                 value={password}
-                                onChange={(e) => setPassword(e.target.value)}
+                                onChange={(e) => setConfirmPassword(e.target.value)}
                                 required
                                 minLength={6}
                                 className="w-full h-8 p-2 text-black bg-white rounded-lg text-xs border-[0.50px] border-slate-500 mb-4"
