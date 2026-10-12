@@ -23,6 +23,7 @@ export type objectProps = {
 export default function SceneBuilderPage() {
   const reactCanvas = useRef(null);
   const managerRef = useRef<SceneManager|null>(null);
+  const [activeSceneId, setActiveSceneId] = useState<SceneManager | null>(null);
   const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
 
   const [isDrawing, setisDrawing] = useState<boolean>(false);
@@ -65,7 +66,15 @@ export default function SceneBuilderPage() {
   const sceneId = uuidv4();
   const userId = session?.user.id || null;
 
-  useAutoSave(managerRef.current, sceneId, userId, 30000)
+  useAutoSave(
+    managerRef.current, 
+    sceneId, 
+    userId, 
+    (newSceneId) => {
+      setActiveSceneId(newSceneId);
+      window.history.replaceState(null, "", `/editor/${newSceneId}`);
+    }, 
+    30000)
 
   return (
     <>
