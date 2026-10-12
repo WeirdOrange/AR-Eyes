@@ -7,6 +7,10 @@ import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty/Obj
 import { Sidebar } from "../Components/WebXRComponents/SceneSidebar.tsx";
 import { ToolsTab } from "../Components/WebXRComponents/ToolTab.tsx";
 import FloorPlanEditor from "../Components/FloorPlanner/FloorPlanCanvas.tsx";
+import { v4 as uuidv4 } from 'uuid';
+import { supabase } from "../../api/Supabase.ts";
+import { useAutoSave } from "../Components/WebXRComponents/AutoSaving.ts";
+import type { Session } from "@supabase/supabase-js";
 
 export type objectProps = {
   itemID: string;
@@ -30,10 +34,18 @@ export default function SceneBuilderPage() {
     setisDrawing(!isDrawing)
     console.log("isDrawing? ", isDrawing)
   }
+  
+  const [session, setSession] = useState<Session | null>(null);
+  const handleAuth = async () => {
+    const {data: {session}, error: sessionError} = await supabase.auth.getSession();
+    if (sessionError) return console.error("You must sign in to make your own scene", sessionError);
+    setSession(session);
+  }
 
   // Setup Basic Babylon Scene and Engine
   useEffect(() => {
     if (!reactCanvas.current) return;
+    handleAuth();
 
     managerRef.current = new SceneManager(reactCanvas.current);
 
@@ -49,6 +61,11 @@ export default function SceneBuilderPage() {
       managerRef.current?.dispose();
     };
   }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
+
+  const sceneId = uuidv4();
+  const userId = session?.user.id || null;
+
+  useAutoSave(managerRef.current, sceneId, userId, 30000)
 
   return (
     <>
