@@ -7,7 +7,7 @@ import { s3 } from "./r2Connection";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY;
-const R2_BUCKET_NAME = import.meta.env.R2_BUCKET_NAME
+const R2_BUCKET_NAME = import.meta.env.VITE_R2_BUCKET_NAME;
 
 export const saveSceneToDatabase = async (
     sceneId: string,
