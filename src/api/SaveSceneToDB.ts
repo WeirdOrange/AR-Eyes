@@ -73,15 +73,16 @@ export const saveSceneToDatabase = async (
         );
         
         const response = await fetch(base64DataUrl);
-        const arrayBuffer = await response.arrayBuffer();
-        const uint8Array = new Uint8Array(arrayBuffer);
+        const imageBlob = await response.blob();
+        // const arrayBuffer = await response.arrayBuffer();
+        // const uint8Array = new Uint8Array(arrayBuffer);
 
         const fileKey = `s${activeSceneId}/screenshot.jpg`;
         
         console.log("Uploading Screenshot to r2: ")
         console.log("Response: ", response)
-        console.log("arrayBuffer: ", arrayBuffer)
-        console.log("uint8Array: ", uint8Array)
+        console.log("imageBlob: ", imageBlob)
+        // console.log("uint8Array: ", uint8Array)
 
         console.log("R2 Bucket: ", R2_BUCKET_NAME)
         console.log("R2 Connection: ", s3)
@@ -89,8 +90,9 @@ export const saveSceneToDatabase = async (
         await s3.send(new PutObjectCommand({
                 Bucket: R2_BUCKET_NAME,
                 Key: fileKey,
-                Body: uint8Array,
-                ContentType: 'image/jpeg'
+                Body: imageBlob,
+                ContentType: 'image/jpeg',
+                ContentLength: imageBlob.size
             }));
         console.log("Finished request: ", savedScene)
 
