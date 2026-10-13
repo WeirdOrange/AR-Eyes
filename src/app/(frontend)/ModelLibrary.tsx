@@ -74,11 +74,14 @@ export default function ModelLibraryPage() {
     }
     
     const navigate = useNavigate();
-    const handleLoadModelViewer = async (url: string) => {
+    const handleLoadModelViewer = async (url: string, modelName: string) => {
         try {
+            console.log("Full Url: ", url);
+            console.log("modelName Url: ", modelName);
+
             const fileType = url.split(".").pop();
-            const modelUrl = url.split(".")[0] + fileType;
-            const plyUrl = url.split(".")[-1] + ".ply";
+            const modelUrl = `${url.split(".")[0]}/${modelName}.${fileType}`;
+            const plyUrl = `${url.split(".")[0]}/${modelName}.ply`;
             console.log("Opening ", modelUrl, "...")
             console.log("Opening ", plyUrl, "...")
 
@@ -145,7 +148,7 @@ export default function ModelLibraryPage() {
                                 return (
                                     <button 
                                     key={model.key}
-                                    onClick={() => handleLoadModelViewer(fullUrl)}
+                                    onClick={() => handleLoadModelViewer(fullUrl, modelName)}
                                     className="mb-2 h-12 w-full bg-blue-500 text-white text-xs pl-2 pr-2 border rounded-lg"
                                     >
                                     {modelName}
