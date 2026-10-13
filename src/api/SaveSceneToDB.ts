@@ -18,7 +18,6 @@ export const saveSceneToDatabase = async (
     accessToken?: string
 ) => {
     try {
-        console.log(SUPABASE_URL, " and ", SUPABASE_ANON_KEY)
         if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
         
         console.log("Started saving to database")
@@ -27,6 +26,7 @@ export const saveSceneToDatabase = async (
             user_id: userId,
             scene_data: sceneData,
             description: defaultDesc,
+            name: defaultName,
             visibility: visibility,
             modified_at: new Date().toISOString()
         };
@@ -48,9 +48,6 @@ export const saveSceneToDatabase = async (
         if (sceneId) {
             payload.id = sceneId;
             headers["Prefer"] = "resolution=merge-duplicates, return=minimal";
-
-        } else {
-            payload.name = defaultName;
         }
 
         console.log("Saving to supabase")
@@ -75,12 +72,19 @@ export const saveSceneToDatabase = async (
         );
         
         const response = await fetch(base64DataUrl);
-        const arrauBuffer = await response.arrayBuffer();
-        const uint8Array = new Uint8Array(arrauBuffer);
+        const arrayBuffer = await response.arrayBuffer();
+        const uint8Array = new Uint8Array(arrayBuffer);
 
         const fileKey = `s${activeSceneId}/screenshot.jpg`;
         
-        console.log("Uploading Screenshot to r2")
+        console.log("Uploading Screenshot to r2: ")
+        console.log("Response: ", response)
+        console.log("arrayBuffer: ", arrayBuffer)
+        console.log("uint8Array: ", uint8Array)
+
+        console.log("R2 Bucket: ", import.meta.env.R2_BUCKET_NAME)
+        console.log("R2 Connection: ", s3)
+
         await s3.send(new PutObjectCommand({
                 Bucket: import.meta.env.R2_BUCKET_NAME,
                 Key: fileKey,
