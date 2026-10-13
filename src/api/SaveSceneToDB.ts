@@ -24,6 +24,7 @@ export const saveSceneToDatabase = async (
         const payload: Record<string, any> = {
             user_id: userId,
             scene_data: sceneData,
+            description: defaultDesc,
             visibility: visibility,
             modified_at: new Date().toISOString()
         };
@@ -50,11 +51,13 @@ export const saveSceneToDatabase = async (
             payload.name = defaultName;
         }
 
+        console.log("Saving to supabase")
         const { data: savedScene, error: dbError } = await supabase.from("scenes")
             .upsert(payload, {onConflict: "id"})
             .select()
             .single();
 
+        console.log("Finished request: ", savedScene)
         if (dbError) {
             console.error("Database upsert failed: ", dbError);
             return null;
@@ -75,12 +78,14 @@ export const saveSceneToDatabase = async (
 
         const fileKey = `s${activeSceneId}/screenshot.jpg`;
         
+        console.log("Uploading Screenshot to r2")
         await s3.send(new PutObjectCommand({
                 Bucket: import.meta.env.R2_BUCKET_NAME,
                 Key: fileKey,
                 Body: uint8Array,
                 ContentType: 'image/jpeg'
             }));
+        console.log("Finished request: ", savedScene)
 
         const screenshotUrl = `${import.meta.env.R2_PUBLIC_URL}/${fileKey}?t=${Date.now()}`;
         payload.screenshot_url = screenshotUrl;

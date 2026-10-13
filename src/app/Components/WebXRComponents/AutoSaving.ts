@@ -7,7 +7,7 @@ export const useAutoSave = (
     sceneId: string | null,
     userId: string | null,
     onSceneCreated: (newSceneId: strin) => void,
-    intervalMs: number = 30000,
+    intervalMs: number = 1800000,
     accessToken?: string,
 ) => {
     const managerRef = useRef(manager);
@@ -17,7 +17,7 @@ export const useAutoSave = (
     useEffect(() => {sceneIdRef.current = sceneId;}, [sceneId]);
 
     useEffect(() => {
-        if (!sceneId || !userId) return;
+        if (!userId) return;
 
         const performSave = async () => {
             if (!managerRef.current) return;
@@ -28,9 +28,11 @@ export const useAutoSave = (
                 "", 'public',
                 accessToken);
             
+            console.log("Finished Performing Save: ", savedData);
             if (savedData && !sceneIdRef.current) {
                 onSceneCreated(savedData.id);
             }
+            console.log(sceneId)
         }
 
         const intervalId = setInterval(() => {
