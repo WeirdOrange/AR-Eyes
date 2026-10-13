@@ -7,6 +7,7 @@ import { s3 } from "./r2Connection";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY;
+const R2_BUCKET_NAME = import.meta.env.R2_BUCKET_NAME
 
 export const saveSceneToDatabase = async (
     sceneId: string,
@@ -82,11 +83,11 @@ export const saveSceneToDatabase = async (
         console.log("arrayBuffer: ", arrayBuffer)
         console.log("uint8Array: ", uint8Array)
 
-        console.log("R2 Bucket: ", import.meta.env.R2_BUCKET_NAME)
+        console.log("R2 Bucket: ", R2_BUCKET_NAME)
         console.log("R2 Connection: ", s3)
 
         await s3.send(new PutObjectCommand({
-                Bucket: import.meta.env.R2_BUCKET_NAME,
+                Bucket: R2_BUCKET_NAME,
                 Key: fileKey,
                 Body: uint8Array,
                 ContentType: 'image/jpeg'
