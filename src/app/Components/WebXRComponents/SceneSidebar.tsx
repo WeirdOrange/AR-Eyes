@@ -14,7 +14,7 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
   const [loadProgress, setLoadProgress] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isChoosing, setIsChoosing] = useState<boolean>(false);
-  const [models, setModels] = useState<ModelFile[]>([]);
+  const [models, setModels] = useState([]);
   const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
 
   const handleLoadModel = async (url: string) => {
@@ -42,7 +42,7 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
         const data = await response.json();
 
         if (data.success) {
-            const modelFiles = data.files.filter((f: ModelFile) => f.key.endsWith('.gltf') || f.key.endsWith('.glb'));
+            const modelFiles = data.files.filter((f) => f.key.endsWith('.gltf') || f.key.endsWith('.glb') || f.key.endsWith('.obj'));
             setModels(modelFiles);
         }
     } catch (error) {

@@ -3,7 +3,8 @@ import LibraryContainers from "../Components/LibraryContainers.tsx";
 import Footer from "../Components/Footer.tsx";
 
 import tempImage from '../assets/TempImages/temp2.png'
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 const tempData = [
     { name: "Model A", imageSrc: tempImage },
@@ -14,7 +15,11 @@ const tempData = [
     { name: "Model B", imageSrc: tempImage },
 ];
 
+const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
+
 export default function ModelLibraryPage() {
+    const [models, setModels] = useState([]);
+
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const uploadModel = async (file: File) => {
@@ -42,6 +47,20 @@ export default function ModelLibraryPage() {
             console.error("Error parsing JSON:", error);
         }
     }
+    
+    const fetchModels = async () => {
+        try {
+            const response = await fetch("/api/fetchModel");
+            const data = await response.json();
+
+            if (data.success) {
+                const modelFiles = data.files.filter((f) => f.key.endsWith('.gltf') || f.key.endsWith('.glb') || f.key.endsWith('.obj'));
+                setModels(modelFiles);
+            }
+        } catch (error) {
+            console.error("Error fetching models:", error);
+        }
+    }
 
     const handleModelUploadButton = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.currentTarget.files?.[0];
@@ -51,6 +70,24 @@ export default function ModelLibraryPage() {
         }
         if (e.currentTarget) {
             e.currentTarget.value = ""; // Reset the input value to allow re-uploading the same file
+        }
+    }
+    
+    const navigate = useNavigate();
+    const handleLoadModelViewer = async (url: string) => {
+        try {
+            const modelUrl = url.split("/")[0];
+            const plyUrl = url.split("/")[0] + ".ply";
+            console.log("Opening ", modelUrl, "...")
+            console.log("Opening ", plyUrl, "...")
+
+            navigate('/model-viewer', { 
+                state: { 
+                    modelUrl: modelUrl, 
+                    pointCloudUrl: plyUrl 
+                }});
+        } catch (error) {
+            console.error("Error loading model:", error);
         }
     }
 
@@ -94,9 +131,29 @@ export default function ModelLibraryPage() {
                             />
                         </div>
 
+                        {models.length > 0 && (
+                            <div className="w-full h-full">
+                                {models.map((model) => {
+                                const fullUrl = `${r2_Bucket_Url}/${model.key}`;
+                                const modelName = model.key.split(/_(.+)/);
+                                
+                                return (
+                                    <button 
+                                    key={model.key}
+                                    onClick={() => handleLoadModelViewer(fullUrl)}
+                                    className="mb-2 h-12 w-full bg-blue-500 text-white text-xs pl-2 pr-2 border rounded-lg"
+                                    >
+                                    {modelName}
+                                    </button>
+                                );
+                            })}
+                            </div>
+                        )}
+
                         {tempData.map((item, index) => (
                             <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
                         ))}
+                        
                         
                     </div>
                 </div>

@@ -23,7 +23,7 @@ export type objectProps = {
 export default function SceneBuilderPage() {
   const reactCanvas = useRef(null);
   const managerRef = useRef<SceneManager|null>(null);
-  const [activeSceneId, setActiveSceneId] = useState<SceneManager | null>(null);
+  const [activeSceneId, setActiveSceneId] = useState<string>(uuidv4());
   const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
 
   const [isDrawing, setisDrawing] = useState<boolean>(false);
@@ -46,6 +46,7 @@ export default function SceneBuilderPage() {
   // Setup Basic Babylon Scene and Engine
   useEffect(() => {
     if (!reactCanvas.current) return;
+    
     handleAuth();
 
     managerRef.current = new SceneManager(reactCanvas.current);
@@ -63,22 +64,17 @@ export default function SceneBuilderPage() {
     };
   }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
 
-  const sceneId = uuidv4();
-  const userId = session?.user.id || null;
+    const userId = session?.user.id || null;
 
-  useAutoSave(
-    managerRef.current, 
-    sceneId, 
-    userId, 
-    (newSceneId) => {
-      setActiveSceneId(newSceneId);
-      window.history.replaceState(null, "", `/editor/${newSceneId}`);
-    }, 
-    30000,
-    session?.access_token
-  )
+    useAutoSave(
+      managerRef.current, 
+      activeSceneId, 
+      userId, 
+      30000,
+      session?.access_token
+    )
 
-  return (
+    return (
     <>
     <Sidebar manager={managerRef.current} />
 

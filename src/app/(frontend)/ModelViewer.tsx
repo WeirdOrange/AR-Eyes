@@ -14,7 +14,7 @@ const options = [
 
 interface ModelViewerProps {
     modelUrl: string;
-    pointCloudUrl: string;
+    pointCloudUrl?: string;
 }
 
 export default function ModelViewer () {
