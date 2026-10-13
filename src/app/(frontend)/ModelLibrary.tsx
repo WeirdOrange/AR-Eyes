@@ -3,7 +3,7 @@ import LibraryContainers from "../Components/LibraryContainers.tsx";
 import Footer from "../Components/Footer.tsx";
 
 import tempImage from '../assets/TempImages/temp2.png'
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const tempData = [
@@ -90,6 +90,10 @@ export default function ModelLibraryPage() {
             console.error("Error loading model:", error);
         }
     }
+
+    useEffect(() => {
+        fetchModels()
+    }, [])
 
     return (
         <>

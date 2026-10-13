@@ -16,10 +16,12 @@ export function useAutoSave (
     useEffect(() => {sceneIdRef.current = sceneId;}, [sceneId]);
 
     useEffect(() => {
+        console.log("(Scene ID) Auto Save: ", sceneId);
         if (!userId || !sceneId) return;
 
         const performSave = async () => {
             if (!managerRef.current) return;
+            console.log("(Scene ID) Auto Save: ", sceneId);
             const savedData = await saveSceneToDatabase(
                 sceneId, userId, 
                 managerRef.current, "Untitled Scene",
