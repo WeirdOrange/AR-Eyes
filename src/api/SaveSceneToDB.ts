@@ -98,7 +98,7 @@ export const saveSceneToDatabase = async (
         payload.screenshot_url = screenshotUrl;
     
         const { data, error } = await supabase.from('scenes')
-                .upsert(JSON.stringify(payload))
+                .upsert(payload)
 
         if (error) console.error("Exit save failed:", error);
 
