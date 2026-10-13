@@ -46,14 +46,38 @@ export default function SceneBuilderPage({ selectedSceneId }: { selectedSceneId?
   // Setup Basic Babylon Scene and Engine
   useEffect(() => {
     if (!reactCanvas.current) return;
+    let isMounted = true;
     
-    handleAuth();
-
     managerRef.current = new SceneManager(reactCanvas.current);
 
-    managerRef.current.scene.executeWhenReady(() => {
-      setIsSceneReady(true);
-    });
+    const initializeAndLoadScene = async () => {
+      await handleAuth();
+
+      if (selectedSceneId) {
+        try {
+          const { data, error } = await supabase
+            .from("scenes")
+            .select("scene_data")
+            .eq("id", selectedSceneId)
+            .single();
+
+          if (error) throw error;
+
+          if (data?.scene_data && managerRef.current && isMounted) {
+            console.log("Loading existing meshes into scene...");
+            deserializeSceneData(managerRef.current, data.scene_data);
+          }
+        } catch (error) {
+          console.error("Failed to load existing scene: ", error);
+        }
+      }
+
+      managerRef.current?.scene.executeWhenReady(() => {
+        if (isMounted) setIsSceneReady(true);
+      });
+    }
+
+    initializeAndLoadScene();
 
     const handleResize = () => managerRef.current?.engine.resize();
     window.addEventListener("resize", handleResize)

@@ -80,10 +80,10 @@ export default function ModelLibraryPage() {
             console.log("modelName Url: ", modelName);
 
             const fileType = url.split(".").pop();
-            const modelUrl = `${url.split(".")[0]}/${modelName}.${fileType}`;
-            const plyUrl = `${url.split(".")[0]}/${modelName}.ply`;
-            console.log("Opening ", modelUrl, "...")
-            console.log("Opening ", plyUrl, "...")
+            const modelUrl = url;
+            const plyUrl = `${url.split(".").slice(0,-1)}.ply`;
+            console.log("Opening Model ", modelUrl, "...")
+            console.log("Opening PLY ", plyUrl, "...")
 
             navigate('/model-viewer', { 
                 state: { 
@@ -140,8 +140,7 @@ export default function ModelLibraryPage() {
                         </div>
 
                         {models.length > 0 && (
-                            <div className="w-full h-full">
-                                {models.map((model) => {
+                            (models.map((model) => {
                                 const fullUrl = `${r2_Bucket_Url}/${model.key}`;
                                 const modelName = model.key.split(/_(.+)/);
                                 
@@ -154,8 +153,7 @@ export default function ModelLibraryPage() {
                                     {modelName}
                                     </button>
                                 );
-                            })}
-                            </div>
+                            }))
                         )}
 
                         {tempData.map((item, index) => (

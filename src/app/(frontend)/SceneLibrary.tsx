@@ -3,6 +3,9 @@ import LibraryContainers from "../Components/LibraryContainers.tsx";
 import Footer from "../Components/Footer.tsx";
 
 import tempImage from '../assets/TempImages/tempImage.png'
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "../../api/Supabase.ts";
 
 const tempData = [
     { name: "Scene A", imageSrc: tempImage },
@@ -14,7 +17,30 @@ const tempData = [
 ];
 
 export default function SceneLibraryPage() {
+    const [scenes, setScenes] = useState<any[]>([]);
+    const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
 
+    useEffect(() => {
+        const fetchMyScenes = async () => {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+
+        const { data, error } = await supabase
+            .from("scenes")
+            .select("id, name, r2_thumbnail_path, modified_at")
+            .eq("user_id", session.user.id)
+            .order("modified_at", { ascending: false });
+
+        if (error) console.error("Error fetching scenes:", error);
+        else setScenes(data || []);
+        
+        setLoading(false);
+        };
+
+        fetchMyScenes();
+    }, []);
+    
     return (
         <>
         <NavigationBar />
@@ -46,6 +72,30 @@ export default function SceneLibraryPage() {
                             )} */}
                                 <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
                             </>
+                        ))}
+
+                        {scenes.map((scene) => (
+                            <div 
+                                key={scene.id} 
+                                className="bg-gray-800 rounded-lg overflow-hidden cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all"
+                                onClick={() => navigate(`/editor/${scene.id}`)}
+                            >
+                                
+                                <div className="h-48 bg-gray-700 w-full relative">
+                                {scene.screenshot_url ? (
+                                    <img src={scene.screenshot_url} alt={scene.name} className="object-cover w-full h-full" />
+                                ) : (
+                                    <div className="flex items-center justify-center h-full text-gray-500">No Image</div>
+                                )}
+                                </div>
+                                
+                                <div className="p-4">
+                                <h2 className="text-white font-semibold truncate">{scene.name || "Untitled Scene"}</h2>
+                                <p className="text-gray-400 text-sm mt-1">
+                                    Last edited: {new Date(scene.modified_at).toLocaleDateString()}
+                                </p>
+                                </div>
+                            </div>
                         ))}
                         
                     </div>
