@@ -16,8 +16,9 @@ export function useAutoSave (
     useEffect(() => {sceneIdRef.current = sceneId;}, [sceneId]);
 
     useEffect(() => {
-        console.log("(Scene ID) Auto Save: ", sceneId);
+        console.log("(Scene ID) Auto Save 1: ", sceneId);
         if (!userId || !sceneId) return;
+        console.log("(Scene ID) Auto Save 2: ", sceneId);
 
         const performSave = async () => {
             if (!managerRef.current) return;

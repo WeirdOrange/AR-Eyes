@@ -76,8 +76,9 @@ export default function ModelLibraryPage() {
     const navigate = useNavigate();
     const handleLoadModelViewer = async (url: string) => {
         try {
-            const modelUrl = url.split("/")[0];
-            const plyUrl = url.split("/")[0] + ".ply";
+            const fileType = url.split(".").pop();
+            const modelUrl = url.split(".")[0] + fileType;
+            const plyUrl = url.split(".")[-1] + ".ply";
             console.log("Opening ", modelUrl, "...")
             console.log("Opening ", plyUrl, "...")
 

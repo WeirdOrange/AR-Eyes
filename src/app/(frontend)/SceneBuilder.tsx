@@ -20,10 +20,10 @@ export type objectProps = {
   depth?: number;
 };
 
-export default function SceneBuilderPage(selectedSceneId?: string) {
+export default function SceneBuilderPage({ selectedSceneId }: { selectedSceneId?: string }) {
   const reactCanvas = useRef(null);
   const managerRef = useRef<SceneManager|null>(null);
-  const activeSceneId = selectedSceneId || uuidv4();
+  const [activeSceneId] = useState<string>(() => selectedSceneId || uuidv4());
   const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
 
   const [isDrawing, setisDrawing] = useState<boolean>(false);
