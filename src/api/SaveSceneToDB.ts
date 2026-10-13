@@ -94,7 +94,7 @@ export const saveSceneToDatabase = async (
             }));
         console.log("Finished request: ", savedScene)
 
-        const screenshotUrl = `${import.meta.env.R2_PUBLIC_URL}/${fileKey}?t=${Date.now()}`;
+        const screenshotUrl = `${import.meta.env.VITE_R2_PUBLIC_URL}/${fileKey}?t=${Date.now()}`;
         payload.screenshot_url = screenshotUrl;
     
         const { data, error } = await supabase.from('scenes')
