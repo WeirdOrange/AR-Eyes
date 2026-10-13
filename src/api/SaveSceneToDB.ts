@@ -18,8 +18,10 @@ export const saveSceneToDatabase = async (
     accessToken?: string
 ) => {
     try {
+        console.log(SUPABASE_URL, " and ", SUPABASE_ANON_KEY)
         if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
         
+        console.log("Started saving to database")
         const sceneData = serializeSceneData(manager);
         const payload: Record<string, any> = {
             user_id: userId,
