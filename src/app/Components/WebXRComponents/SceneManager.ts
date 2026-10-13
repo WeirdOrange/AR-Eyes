@@ -24,6 +24,7 @@ import { setupCameraControls } from "./BBLCamera";
 export class SceneManager {
     public engine: Engine;
     public scene: Scene;
+    public camera: UniversalCamera;
     public gizmoManager: GizmoManager;
     private inputManager: SceneBuilderInput;
     
@@ -60,6 +61,7 @@ export class SceneManager {
         camera.setTarget(new Vector3(0, 0, 0));
         camera.attachControl(canvas, true);
         setupCameraControls(camera)  
+        this.camera = camera;
         
         // Lighting
         const light = new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);

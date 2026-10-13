@@ -22,7 +22,11 @@ export const useAutoSave = (
         const performSave = async () => {
             if (!managerRef.current) return;
             console.log("Auto-saving scene...");
-            const savedData = await saveSceneToDatabase(sceneId, userId, managerRef.current, accessToken);
+            const savedData = await saveSceneToDatabase(
+                sceneId, userId, 
+                managerRef.current, "Untitled Scene",
+                "", 'public',
+                accessToken);
             
             if (savedData && !sceneIdRef.current) {
                 onSceneCreated(savedData.id);
