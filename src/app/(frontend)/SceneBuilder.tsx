@@ -11,6 +11,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { supabase } from "../../api/Supabase.ts";
 import { useAutoSave } from "../Components/WebXRComponents/AutoSaving.ts";
 import type { Session } from "@supabase/supabase-js";
+import { deserializeSceneData } from "../Components/WebXRComponents/DeserealizeScene.ts";
 
 export type objectProps = {
   itemID: string;
@@ -95,7 +96,7 @@ export default function SceneBuilderPage({ selectedSceneId }: { selectedSceneId?
       managerRef.current, 
       activeSceneId, 
       userId, 
-      30000,
+      180000,
       session?.access_token
     )
 

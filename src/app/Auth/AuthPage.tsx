@@ -4,6 +4,8 @@ import { supabase } from "../../api/Supabase";
 
 export default function AuthenticationPage () {
     const navigate = useNavigate();
+    const location = useLocation();
+    const from = location.state?.from?.pathname || "/dashboard";
     const [isLogin, setIsLogin] = useState(true);
 
     const [email, setEmail] = useState("");
@@ -29,7 +31,7 @@ export default function AuthenticationPage () {
                 });
                 if (error) throw error;
 
-                navigate("/Model-Library");
+                navigate(from, {replace: true});
             } else {
                 if (password === confirmPassword) return setError("Both password must be the same.")
                 const {error} = await supabase.auth.signUp({

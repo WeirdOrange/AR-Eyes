@@ -2,6 +2,7 @@
 
 import "./App.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { RequireAuth } from './app/Auth/AuthGuard.tsx';
 
 import Home from "./app/(frontend)/HomePage.tsx";
 import SceneLibraryPage from "./app/(frontend)/SceneLibrary.tsx";
@@ -16,7 +17,7 @@ import FloorPlanEditor from "./app/(frontend)/Connectiontest.tsx"
 import PointCloudUploader from "./app/(frontend)/PointCloudReference.tsx"
 import TestComponent from "./app/(frontend)/testComponents.tsx"
 import ModelViewer from "./app/(frontend)/ModelViewer.tsx";
-import AuthPage from "./app/(frontend)/AuthPage.tsx";
+import AuthPage from "./app/Auth/AuthPage.tsx";
 import { AuthenticationPage } from "./app/(frontend)/test.tsx";
 
 
@@ -25,16 +26,24 @@ export default function App() {
     <>
       <Router>
         <Routes>
+            {/* Guest */}
             <Route path="/" element={<Home />} />
             <Route path="/auth" element={<AuthPage />} />
+
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
-            <Route path="/Scene-Builder" element={<SceneBuilderPage />} />
             <Route path="/Model-Library" element={<ModelLibraryPage />} />
-            <Route path="/Model-Creation" element={<ModelCreationPage />} />
-            <Route path="/Model-Viewer" element={<ModelViewer />} />
             <Route path="/Camera" element={<ConnectCameraPage />} />
             <Route path="/Input-Gallery" element={<InputGallery />} />
+
+            {/* Login Users */}
+            <Route element={<RequireAuth />}>
+              <Route path="/Scene-Builder" element={<SceneBuilderPage />} />
+              
+              <Route path="/Model-Creation" element={<ModelCreationPage />} />
+              <Route path="/Model-Viewer" element={<ModelViewer />} />
+            </Route>
             
+            {/* Testing */}
             <Route path="/Test" element={<AuthenticationPage />} />
         </Routes>
       </Router>
