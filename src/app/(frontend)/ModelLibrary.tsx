@@ -5,6 +5,8 @@ import Footer from "../Components/Footer.tsx";
 import tempImage from '../assets/TempImages/temp2.png'
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "../../api/Supabase.ts";
+import { generateThumbnail } from "../Components/ModelComponents/generateThumbnail.tsx";
 
 const tempData = [
     { name: "Model A", imageSrc: tempImage },
@@ -18,22 +20,65 @@ const tempData = [
 const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
 
 export default function ModelLibraryPage() {
-    const [models, setModels] = useState([]);
+    const navigate = useNavigate();
+    const [userId, setUserId] = useState<string | null>(null);
+    const [viewMode, setViewMode] = useState<'personal' | 'explore'>('explore');
+    const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+
+    const [models, setModels] = useState<any[]>([]);
+    const [isLoadingData, setIsLoadingData] = useState(true);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const uploadModel = async (file: File) => {
         console.log("Uploading model:", file);
         try {
+            const {data: {user}} = await supabase.auth.getUser();
+            if (!user) {
+                alert("You must log in to upload models.")
+                return;
+            }
+
+            const thumbnailBLOB = await generateThumbnail(file);
+            const thumbnailFile = new File([thumbnailBLOB], `${file.name}_thumb.jpg`, {type: 'image/jpeg'});
+
+            console.log("Uploading model and thumbnail to R2...");
+
             const res = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(file.name)}`, {
                 method: "POST",
                 body: file,
                 headers: { 'Content-Type': 'model/gltf' }
             });
+            const uploadData = await res.json();
+            console.log("Upload response status:", uploadData);
 
-            console.log("Upload response status:", res.status)
+            const thumbRes = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(thumbnailFile.name)}`, {
+                method: "POST",
+                body: thumbnailFile,
+                headers: { 'Content-Type': 'application/octet-stream' }
+            });
+            const thumbData = await thumbRes.json();
 
-            const data = await res.json();
+            if (!uploadData.success) {
+                throw new Error(uploadData.error || "MODEL R2 Upload failed");
+            }
+            if (!thumbData.success) {
+                throw new Error(thumbData.error || "THUMBNAIL R2 Upload failed");
+            }
+
+            const modelPayload = {
+                user_id: user.id,
+                name: file.name.split('.')[0], // Name without extension
+                description: "",
+                r2_model_path: uploadData.url,
+                r2_thumbnail_path: thumbData.url,
+                file_size_bytes: file.size,
+                visibility: 'public'
+            }
+            const {data, error} = await supabase.from('models')
+                .insert([modelPayload])
+                .select()
+                .single();
 
             console.log("Upload response data:", data);
 
@@ -47,24 +92,12 @@ export default function ModelLibraryPage() {
             console.error("Error parsing JSON:", error);
         }
     }
-    
-    const fetchModels = async () => {
-        try {
-            const response = await fetch("/api/fetchModel");
-            const data = await response.json();
-
-            if (data.success) {
-                const modelFiles = data.files.filter((f) => f.key.endsWith('.gltf') || f.key.endsWith('.glb') || f.key.endsWith('.obj'));
-                setModels(modelFiles);
-            }
-        } catch (error) {
-            console.error("Error fetching models:", error);
-        }
-    }
 
     const handleModelUploadButton = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.currentTarget.files?.[0];
         console.log("Selected file:", file);
+        if (!file || !userId) return;
+
         if (file) {
             uploadModel(file);
         }
@@ -73,31 +106,81 @@ export default function ModelLibraryPage() {
         }
     }
     
-    const navigate = useNavigate();
-    const handleLoadModelViewer = async (url: string, modelName: string) => {
+    const handleLoadModelViewer = async (url: any) => {
         try {
-            console.log("Full Url: ", url);
-            console.log("modelName Url: ", modelName);
+            const modelUrl = encodeURIComponent(url.r2_model_path);
+            const plyUrl = encodeURIComponent(url.r2_ply_path || "");
 
-            const fileType = url.split(".").pop();
-            const modelUrl = url;
-            const plyUrl = `${url.split(".").slice(0,-1)}.ply`;
-            console.log("Opening Model ", modelUrl, "...")
-            console.log("Opening PLY ", plyUrl, "...")
-
-            navigate('/model-viewer', { 
-                state: { 
-                    modelUrl: modelUrl, 
-                    pointCloudUrl: plyUrl 
-                }});
+            navigate(`/model-viewer?id=${url.id}&model=${modelUrl}&pc=${plyUrl}`);
+            
         } catch (error) {
             console.error("Error loading model:", error);
         }
     }
 
     useEffect(() => {
-        fetchModels()
+        const checkAuth = async () => {
+            const {data: {session}} = await supabase.auth.getSession();
+
+            if (session?.user) {
+                setUserId(session.user.id);
+                setViewMode('personal');
+            } else {
+                setUserId(null);
+                setViewMode('explore');
+            }
+            setIsLoadingAuth(false);
+        }
+
+        checkAuth();
+
+        const {data: {subscription}} = supabase.auth.onAuthStateChange((_event, session) => {
+            if (session?.user) {
+                setUserId(session.user.id);
+                setViewMode('personal');
+            } else {
+                setUserId(null);
+                setViewMode('explore');
+            }
+        })
+
+        return () => subscription.unsubscribe();
     }, [])
+
+    useEffect(() => {
+        if (isLoadingAuth) return;
+
+        const fetchModels = async () => {
+            try {
+                let query = supabase.from('models').select('*').order('created_at', {ascending: false});
+
+                if (viewMode === 'personal' && userId) {
+                    query = query.eq('user_id', userId);
+                } else if (viewMode === 'explore') {
+                    query = query.eq('visibility', 'public');
+                }
+
+                const {data, error} = await query;
+
+                if (error) throw error;
+                setModels(data || []);
+
+                // const response = await fetch("/api/fetchModel");
+                // const data = await response.json();
+
+                // if (error) {
+                //     const modelFiles = data.files.filter((f) => f.key.endsWith('.gltf') || f.key.endsWith('.glb') || f.key.endsWith('.obj'));
+                //     setModels(modelFiles);
+                // }
+            } catch (error) {
+                console.error("Error fetching models:", error);
+            } finally {
+                setIsLoadingData(false);
+            }
+        }
+
+        fetchModels();
+    }, [viewMode, userId, isLoadingAuth]);
 
     return (
         <>

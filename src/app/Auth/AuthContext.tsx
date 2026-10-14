@@ -66,7 +66,7 @@ export const AuthProvider = (children: React.ReactNode) => {
         )
     });
 
-    const fetchProfile = async (userId: string) {
+    const fetchProfile = async (userId: string) => {
         const {data} = await supabase.from('profiles')
             .select("*")
             .eq('id', userId)
