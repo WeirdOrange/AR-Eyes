@@ -19,6 +19,7 @@ import TestComponent from "./app/(frontend)/testComponents.tsx"
 import ModelViewer from "./app/(frontend)/ModelViewer.tsx";
 import AuthPage from "./app/Auth/AuthPage.tsx";
 import { AuthenticationPage } from "./app/(frontend)/test.tsx";
+import UpdatePassword from "./app/Auth/UpdatePassword.tsx";
 
 
 export default function App() {
@@ -29,6 +30,7 @@ export default function App() {
             {/* Guest */}
             <Route path="/" element={<Home />} />
             <Route path="/auth" element={<AuthPage />} />
+            <Route path="/auth" element={<UpdatePassword />} />
 
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
             <Route path="/Model-Library" element={<ModelLibraryPage />} />
