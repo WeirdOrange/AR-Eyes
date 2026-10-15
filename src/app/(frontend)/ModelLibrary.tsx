@@ -17,8 +17,6 @@ const tempData = [
     { name: "Model B", imageSrc: tempImage },
 ];
 
-const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
-
 export default function ModelLibraryPage() {
     const navigate = useNavigate();
     const [userId, setUserId] = useState<string | null>(null);
@@ -149,6 +147,7 @@ export default function ModelLibraryPage() {
 
     useEffect(() => {
         if (isLoadingAuth) return;
+        console.log("Library Mode: ", viewMode)
 
         const fetchModels = async () => {
             try {
@@ -160,7 +159,9 @@ export default function ModelLibraryPage() {
                     query = query.eq('visibility', 'public');
                 }
 
+                console.log("Model Lib Query: ", query);
                 const {data, error} = await query;
+                console.log("Fetched Data: ", data);
 
                 if (error) throw error;
                 setModels(data || []);
@@ -205,8 +206,8 @@ export default function ModelLibraryPage() {
                             onClick={() => setViewMode('explore')}
                             className={`text-md p-4 pt-1 pb-1 font-barlow rounded-lg transition-colors ${
                                 viewMode === 'explore' 
-                                ? "bg-light-gray text-dark-black font-medium" 
-                                : "text-dark-gray font-light hover:bg-gray-100"
+                                ? "bg-light-gray text-dark-black font-medium hover:bg-gray-400" 
+                                : "text-dark-gray font-light hover:bg-gray-300"
                             }`}
                         >
                             Explore

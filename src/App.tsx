@@ -29,8 +29,8 @@ export default function App() {
         <Routes>
             {/* Guest */}
             <Route path="/" element={<Home />} />
-            <Route path="/auth" element={<AuthPage />} />
-            <Route path="/auth" element={<UpdatePassword />} />
+            <Route path="/Auth" element={<AuthPage />} />
+            <Route path="/Update-Password" element={<UpdatePassword />} />
 
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
             <Route path="/Model-Library" element={<ModelLibraryPage />} />

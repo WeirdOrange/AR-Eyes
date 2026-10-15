@@ -71,7 +71,9 @@ export default function SceneLibraryPage() {
                     query = query.eq('visibility', 'public');
                 }
 
+                console.log("Scene Lib Query: ", query);
                 const {data, error} = await query;
+                console.log("Fetched Data: ", data);
 
                 if (error) throw error;
                 setScenes(data || []);
