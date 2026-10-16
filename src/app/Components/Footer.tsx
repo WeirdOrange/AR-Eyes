@@ -5,7 +5,7 @@ import { AiOutlineYoutube } from "react-icons/ai";
 
 export default function Footer() {
     return (
-        <div className="absolute bg-dark-blue p-8 pt-12 text-left w-full h-full grid grid-cols-6 gap-4 bottom-0">
+        <div className="bg-dark-blue p-8 pt-12 text-left w-full h-full grid grid-cols-6 gap-4">
             <div className="items-start w-full col-span-2">
                 <p className="text-2xl font-barlow font-bold text-light-purple">AR-Eyes</p>
                 <p className="text-text text-xs mt-4">End-to-end photogrammetry pipeline for professional AR and 3D scene creation. Explore the future of immersive experiences.</p>

@@ -11,9 +11,9 @@ export default function UpdatePassword() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    if (isLoading) {
-        return <div className="flex justify-center items-center h-screen">Verifying link...</div>;
-    }
+    // if (isLoading) {
+    //     return <div className="flex justify-center items-center h-screen">Verifying link...</div>;
+    // }
     if (!user) {
         return <Navigate to="/login" replace />;
     }

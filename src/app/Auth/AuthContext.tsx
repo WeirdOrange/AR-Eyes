@@ -42,9 +42,20 @@ export const AuthProvider = (children: React.ReactNode) => {
     const [user, setUser] = useState<User | null>(null);
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
-    const tempColor = bgColors[Math.floor(Math.random() * bgColors.length)];
+    const [tempColor, setTempColor] = useState<string>("");
+
+    const fetchProfile = async (userId: string) => {
+        const {data} = await supabase.from('profiles')
+            .select("*")
+            .eq('id', userId)
+            .single();
+
+        if (data) setProfile(data as UserProfile);
+        setIsLoading(false);
+    }
 
     useEffect(() => {
+        console.log("isLoading: ", isLoading)
         supabase.auth.getSession().then(({data: {session}}) => {
             setSession(session);
             setUser(session?.user ?? null);
@@ -64,17 +75,10 @@ export const AuthProvider = (children: React.ReactNode) => {
                 }
             }
         )
-    });
 
-    const fetchProfile = async (userId: string) => {
-        const {data} = await supabase.from('profiles')
-            .select("*")
-            .eq('id', userId)
-            .single();
-
-        if (data) setProfile(data as UserProfile);
-        setIsLoading(false);
-    }
+        console.log("isLoading: ", isLoading)
+        setTempColor(bgColors[Math.floor(Math.random() * bgColors.length)]);
+    }, []);
 
     return (
         <AuthContext.Provider value={{session, user, profile, isLoading, tempColor}}>
