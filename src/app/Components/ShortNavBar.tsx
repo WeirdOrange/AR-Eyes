@@ -39,7 +39,7 @@ export default function ShortNavBar() {
                     </button>
                 </div>
                 <button className="bg-purple text-light-white px-2 rounded-full hover:bg-dark-purple"
-                    onClick={() => window.location.href = "/Model-Creation"}>
+                    onClick={() => window.location.href = "/Auth"}>
                     <UserIcon className="h-6 w-6 m-0 p-0" />
                 </button>
             </div>

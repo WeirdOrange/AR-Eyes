@@ -12,6 +12,7 @@ import { supabase } from "../../api/Supabase.ts";
 import { useAutoSave } from "../Components/WebXRComponents/AutoSaving.ts";
 import type { Session } from "@supabase/supabase-js";
 import { deserializeSceneData } from "../Components/WebXRComponents/DeserealizeScene.ts";
+import { useSearchParams } from "react-router-dom";
 
 export type objectProps = {
   itemID: string;
@@ -21,10 +22,13 @@ export type objectProps = {
   depth?: number;
 };
 
-export default function SceneBuilderPage({ selectedSceneId }: { selectedSceneId?: string }) {
+export default function SceneBuilderPage() {
   const reactCanvas = useRef(null);
   const managerRef = useRef<SceneManager|null>(null);
-  const [activeSceneId] = useState<string>(() => selectedSceneId || uuidv4());
+
+  const [searchParams] = useSearchParams();
+  const urlSceneId = searchParams.get("id");
+  const [activeSceneId] = useState<string>(() => urlSceneId || uuidv4());
   const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
 
   const [isDrawing, setisDrawing] = useState<boolean>(false);
@@ -54,12 +58,12 @@ export default function SceneBuilderPage({ selectedSceneId }: { selectedSceneId?
     const initializeAndLoadScene = async () => {
       await handleAuth();
 
-      if (selectedSceneId) {
+      if (urlSceneId) {
         try {
           const { data, error } = await supabase
             .from("scenes")
             .select("scene_data")
-            .eq("id", selectedSceneId)
+            .eq("id", urlSceneId)
             .single();
 
           if (error) throw error;
@@ -84,6 +88,7 @@ export default function SceneBuilderPage({ selectedSceneId }: { selectedSceneId?
     window.addEventListener("resize", handleResize)
 
     return () => {
+      isMounted = false;
       window.removeEventListener("resize", handleResize);
       managerRef.current?.dispose();
     };

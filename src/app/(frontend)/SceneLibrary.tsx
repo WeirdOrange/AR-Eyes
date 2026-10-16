@@ -4,7 +4,7 @@ import Footer from "../Components/Footer.tsx";
 
 import tempImage from '../assets/TempImages/tempImage.png'
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
 
 const tempData = [
@@ -24,6 +24,54 @@ export default function SceneLibraryPage() {
 
     const [scenes, setScenes] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+
+    const handleDeleteScene = async (e: MouseEvent, scene: any) => {
+        e.stopPropagation();
+
+        if (!window.confirm(`Are you sure you want to delete "${scene.name || 'Untitled Scene'}"? This cannot be undone.`)) {
+            return;
+        }
+
+        try {
+            const extractKey = (url: string) => {
+                if (!url) return null;
+                try {
+                    return new URL(url).pathname.substring(1);
+                } catch {
+                    return null;
+                }
+            };
+
+            const keysToDelete = [
+                extractKey(scene.r2_thumbnail_path)
+            ].filter(Boolean);
+
+            if (keysToDelete.length > 0) {
+                const r2Res = await fetch('api/deleteR2Files', {
+                    method: 'DELETE',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({keys: keysToDelete})
+                });
+
+                const r2Data = await r2Res.json();
+
+                if (!r2Data.success) {
+                    throw new Error(r2Data.error || "Failed to delete files from R2");
+                }
+            }
+
+            const { error: dbError } = await supabase.from('scenes')
+                                                .delete()
+                                                .eq('id', scene.id);
+            if (dbError) throw dbError;
+
+            setScenes(prev => prev.filter(s => s.id !== scene.id));
+            console.log("Scene deleted successfully.");
+        } catch (error) {
+            console.error("Error deleting scene: ", error);
+            alert("Failed to delete scene.");
+        }
+    }
 
     useEffect(() => {
         const checkAuth = async () => {
@@ -96,13 +144,24 @@ export default function SceneLibraryPage() {
             <div className="pt-4 pl-8 pr-8 pb-32 w-full h-full text-center">
                 <div className="w-full h-full text-left">
                     <div className="flex items-center w-full gap-2 mb-4">
-                        {userId && (
+                        {userId ? (
                             <button 
                                 onClick={() => setViewMode('personal')}
                                 className={`text-md p-4 pt-1 pb-1 font-barlow rounded-lg transition-colors ${
                                     viewMode === 'personal' 
                                     ? "bg-light-gray text-dark-black font-medium" 
                                     : "text-dark-gray font-light hover:bg-gray-100"
+                                }`}
+                            >
+                                Your Scenes
+                            </button>
+                        ): (
+                            <button 
+                                onClick={() => window.location.href = "/Auth"}
+                                className={`text-md p-4 pt-1 pb-1 font-barlow rounded-lg transition-colors ${
+                                    viewMode === 'personal' 
+                                    ? "bg-light-gray text-dark-black font-medium" 
+                                    : "text-dark-gray font-light hover:bg-gray-200"
                                 }`}
                             >
                                 Your Scenes
@@ -156,39 +215,40 @@ export default function SceneLibraryPage() {
                             </div>
                         )}
                         
-                        {tempData.map((item, index) => (
+                        {/* {tempData.map((item, index) => (
                             <>
                             {/* {index < 4 && (
                                 <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
-                            )} */}
+                            )}
                                 <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
                             </>
-                        ))}
+                        ))} */}
 
-                        {/* {scenes.map((scene) => (
+                        {!loading && scenes.map((scene) => (
                             <div 
                                 key={scene.id} 
-                                className="bg-gray-800 rounded-lg overflow-hidden cursor-pointer hover:ring-2 hover:ring-blue-500 transition-all"
-                                onClick={() => navigate(`/editor/${scene.id}`)}
+                                onClick={() => navigate(`/Scene-Builder?id=${scene.id}`)}
+                                className="cursor-pointer transition-transform hover:scale-105 relative group"
                             >
+                                <LibraryContainers 
+                                    name={scene.name || "Untitled Scene"} 
+                                    imageSrc={scene.r2_thumbnail_path || tempImage} 
+                                    ref={null} 
+                                />
                                 
-                                <div className="h-48 bg-gray-700 w-full relative">
-                                {scene.screenshot_url ? (
-                                    <img src={scene.screenshot_url} alt={scene.name} className="object-cover w-full h-full" />
-                                ) : (
-                                    <div className="flex items-center justify-center h-full text-gray-500">No Image</div>
+                                {/* Delete Button - Only shown in personal view */}
+                                {viewMode === 'personal' && (
+                                    <button
+                                        onClick={(e) => handleDeleteScene(e, scene)}
+                                        className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600 shadow-md z-10"
+                                        title="Delete Scene"
+                                    >
+                                        <FiTrash2 size={16} />
+                                    </button>
                                 )}
-                                </div>
-                                
-                                <div className="p-4">
-                                <h2 className="text-white font-semibold truncate">{scene.name || "Untitled Scene"}</h2>
-                                <p className="text-gray-400 text-sm mt-1">
-                                    Last edited: {new Date(scene.modified_at).toLocaleDateString()}
-                                </p>
-                                </div>
                             </div>
                         ))}
-                         */}
+                        
                     </div>
                 </div>
             </div>

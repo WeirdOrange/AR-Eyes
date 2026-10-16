@@ -2,7 +2,7 @@
 
 import "./App.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { RequireAuth } from './app/Auth/AuthGuard.tsx';
+import { AuthGuard } from './app/Auth/AuthGuard.tsx';
 
 import Home from "./app/(frontend)/HomePage.tsx";
 import SceneLibraryPage from "./app/(frontend)/SceneLibrary.tsx";
@@ -38,7 +38,7 @@ export default function App() {
             <Route path="/Input-Gallery" element={<InputGallery />} />
 
             {/* Login Users */}
-            <Route element={<RequireAuth />}>
+            <Route element={<AuthGuard />}>
               <Route path="/Scene-Builder" element={<SceneBuilderPage />} />
               
               <Route path="/Model-Creation" element={<ModelCreationPage />} />

@@ -15,7 +15,7 @@ export default function UpdatePassword() {
     //     return <div className="flex justify-center items-center h-screen">Verifying link...</div>;
     // }
     if (!user) {
-        return <Navigate to="/login" replace />;
+        return <Navigate to="/auth" replace />;
     }
 
     const handleUpdatePassword = async (e: SyntheticEvent) => {

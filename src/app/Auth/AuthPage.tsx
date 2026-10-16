@@ -9,6 +9,7 @@ export default function AuthenticationPage () {
     const from = location.state?.from?.pathname || "/";
     const [isLogin, setIsLogin] = useState(true);
     const [isForgotPassword, setIsForgotPassword] = useState(false);
+    const [isMagicLogin, setIsMagicLogin] = useState(false);
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -36,7 +37,7 @@ export default function AuthenticationPage () {
                 navigate(from, {replace: true});
             } else {
                 if (password === confirmPassword) return setError("Both password must be the same.")
-                const {error} = await supabase.auth.signUp({
+                const {data, error} = await supabase.auth.signUp({
                     email,
                     password,
                     options: {
@@ -47,8 +48,10 @@ export default function AuthenticationPage () {
                 });
                 if (error) throw error;
 
-                setMessage("Registration successful! You can now log in.");
-                setIsLogin(true);
+                if (data.user && !data.session) {
+                    setMessage("Registration successful! Please check your email to verify your account.");
+                    setIsLogin(true)
+                }
             }
         } catch (error: any) {
             setError(error.message || "An error occurred during authentication.");
@@ -140,7 +143,7 @@ export default function AuthenticationPage () {
             <div className="absolute w-42 h-68 bg-blue-300 rounded-xl rotate-12 bottom-20 right-8"></div>
             <div className="absolute w-36 h-40 bg-purple-400 rounded-xl rotate-80 bottom-4 right-84"></div>
 
-            <div className={`flex flex-col min-w-125 w-[48%] h-fit ml-auto z-20 self-center ${isLogin ? " top-24 h-[73%]" : "top-20 h-[80%"} bg-white rounded-3xl shadow-2xl mr-16`}>
+            <div className={`flex flex-col min-w-125 w-[50%] h-fit ml-auto z-20 self-center ${isLogin ? " top-24 h-[73%]" : "top-20 h-[80%"} bg-white rounded-3xl shadow-2xl mr-16`}>
 
                 <div className="p-8 pr-16 text-right justify-start">
                     {isLogin && !isForgotPassword ? (
@@ -172,9 +175,9 @@ export default function AuthenticationPage () {
 
                 <div className="w-[60%] self-end mr-16">
                     <form onSubmit={handleAuth}>
-                        {!isLogin && !isForgotPassword && (
+                        {!isLogin && !isForgotPassword && !isMagicLogin && (
                             <>
-                            <div className="text-left justify-start text-black text-xs font-light font-dm pb-2">Username</div>
+                            <div className="text-left justify-start text-text text-[0.65rem] font-light font-dm">Username</div>
                             <input 
                                 type="text" 
                                 value={fullName}
@@ -186,9 +189,23 @@ export default function AuthenticationPage () {
                             </>
                         )}
 
-                        {!isForgotPassword && (
+                        {(isForgotPassword || isMagicLogin) && (
                             <>
-                            <div className="text-left justify-start text-black text-xs font-light font-dm pb-2">Email</div>
+                            <div className="text-left justify-start text-text text-[0.65rem] font-light font-dm">Email</div>
+                            <input 
+                                type="email" 
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                required
+                                className="w-full h-8 p-2 text-black bg-white rounded-lg text-xs border-[0.50px] border-slate-500 mb-4"
+                                placeholder="you@example.com"
+                            />
+                            </>
+                        )}
+
+                        {!isForgotPassword && !isMagicLogin && (
+                            <>
+                            <div className="text-left justify-start text-text text-[0.65rem] font-light font-dm">Email</div>
                             <input 
                                 type="email" 
                                 value={email}
@@ -198,7 +215,7 @@ export default function AuthenticationPage () {
                                 placeholder="you@example.com"
                             />
 
-                            <div className="text-left justify-start text-black text-xs font-light font-dm pb-2">Password</div>
+                            <div className="text-left justify-start text-text text-[0.65rem] font-light font-dm">Password</div>
                             <input 
                                 type="password" 
                                 value={password}
@@ -209,9 +226,9 @@ export default function AuthenticationPage () {
                                 placeholder="••••••••"
                             />
                             
-                            {!isLogin && (
+                            {!isLogin && !isMagicLogin && (
                                 <>
-                                <div className="text-left justify-start text-black text-xs font-light font-dm pb-2">Confirm Password</div>
+                                <div className="text-left justify-start text-text text-[0.65rem] font-light font-dm">Confirm Password</div>
                                 <input 
                                     type="password" 
                                     value={password}
@@ -226,7 +243,7 @@ export default function AuthenticationPage () {
                             </>
                         )}
                         
-                        {!isForgotPassword && (
+                        {!isForgotPassword && !isMagicLogin && (
                             <div className="flex flex-col gap-3 mt-6">
                                 <button 
                                     type="submit" 
@@ -247,7 +264,8 @@ export default function AuthenticationPage () {
                                     {/* Magic Link Button */}
                                     <button 
                                         type="button" 
-                                        onClick={handleMagicLinkLogin}
+                                        onClickCapture={() => setIsMagicLogin(true)}
+                                        // onClick={handleMagicLinkLogin}
                                         disabled={loading}
                                         className="w-full h-10 border border-violet-300 text-violet-700 bg-transparent rounded-lg text-sm shadow-sm hover:bg-violet-50 transition-colors"
                                     >
@@ -274,10 +292,32 @@ export default function AuthenticationPage () {
                             </div>
                         )}
 
-                        {isForgotPassword && (
-                            <div className="flex flex-col gap-3 mt-6">
+                        {isMagicLogin && (
+                            <div className="flex flex-col gap-3 mt-6 mb-6">
                                 <button 
-                                    type="submit" 
+                                    onClick={handleMagicLinkLogin}
+                                    disabled={loading}
+                                    className="w-full h-10 bg-violet-100 rounded-lg text-sm text-violet-700 shadow-md hover:bg-violet-300 transition-colors"
+                                >
+                                    Send Magic Link
+                                </button>
+                                <button 
+                                    onClick={() => {
+                                        setIsMagicLogin(false);
+                                        setIsLogin(true);
+                                    }}
+                                    disabled={loading}
+                                    className="w-[90%] h-8 flex bg-transparent items-center justify-center ml-auto mr-auto rounded-lg text-sm text-dark-blue hover:bg-blue-300 transition-colors"
+                                >
+                                    <ArrowLeftIcon className="h-full p-2.5"/> Back To Login
+                                </button>
+                            </div>
+                        )}
+
+                        {isForgotPassword && !isMagicLogin && (
+                            <div className="flex flex-col gap-3 mt-6 mb-6">
+                                <button 
+                                    onClick={handleForgotPassword}
                                     disabled={loading}
                                     className="w-full h-10 bg-violet-200 rounded-lg text-sm text-dark-blue shadow-md hover:bg-violet-300 transition-colors"
                                 >
@@ -286,9 +326,9 @@ export default function AuthenticationPage () {
                                 <button 
                                     onClick={handleLeaveForgotPassword}
                                     disabled={loading}
-                                    className="w-full h-10 flex bg-violet-200 rounded-lg text-sm text-dark-blue shadow-md hover:bg-violet-300 transition-colors"
+                                    className="w-[90%] h-8 flex bg-transparent items-center justify-center ml-auto mr-auto rounded-lg text-sm text-dark-blue hover:bg-blue-300 transition-colors"
                                 >
-                                    <ArrowLeftIcon /> Back To Login
+                                    <ArrowLeftIcon className="h-full p-2.5"/> Back To Login
                                 </button>
                             </div>
                         )}
@@ -298,9 +338,9 @@ export default function AuthenticationPage () {
                         <div className="justify-self-end mt-4">
                             <button 
                                 type="button"
-                                onClick={handleForgotPassword}
+                                onClick={() => setIsForgotPassword(true)}
                                 disabled={loading}
-                                className="justify-start text-black text-xs text-right hover:bg-red-400 p-2 pl-8 -mr-2 mb-4 rounded transition-colors disabled:opacity-50"
+                                className="justify-start text-text text-[0.65rem] text-right hover:bg-blue-200 p-2 pl-8 -mr-2 mb-4 rounded transition-colors disabled:opacity-50"
                             >
                                 Forgot Password?
                             </button> 
@@ -309,14 +349,14 @@ export default function AuthenticationPage () {
                     
                 </div>
 
-                <div className="justify-self-start mt-auto pb-2 pl-4 mb-1 text-left"
+                <div className="justify-self-start mt-auto ml-2 pl-4 mb-1 text-left"
                     onClick={() => {
                         setIsLogin(!isLogin);
                         setError(null);
                         setMessage(null);
                     }}
                 >
-                    <button className="text-black text-xs font-dm mt-auto hover:bg-red-400 p-2 rounded">New Here?  Sign Up</button>
+                    <button className="text-text text-[0.65rem] font-dm mt-auto hover:bg-light-purple p-2 rounded">New Here?  Sign Up</button>
                 </div>
 
             </div>

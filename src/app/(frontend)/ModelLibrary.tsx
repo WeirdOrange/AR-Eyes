@@ -4,9 +4,10 @@ import Footer from "../Components/Footer.tsx";
 
 import tempImage from '../assets/TempImages/temp2.png'
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
 import { generateThumbnail } from "../Components/ModelComponents/generateThumbnail.tsx";
+import { FiTrash2 } from "react-icons/fi";
 
 const tempData = [
     { name: "Model A", imageSrc: tempImage },
@@ -16,9 +17,11 @@ const tempData = [
     { name: "Model A", imageSrc: tempImage },
     { name: "Model B", imageSrc: tempImage },
 ];
+const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
 
 export default function ModelLibraryPage() {
     const navigate = useNavigate();
+    
     const [userId, setUserId] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<'personal' | 'explore'>('explore');
     const [isLoadingAuth, setIsLoadingAuth] = useState(true);
@@ -82,7 +85,7 @@ export default function ModelLibraryPage() {
 
             if (data.success) {
                 console.log("Model uploaded successfully:", data.url);
-                // TODO: Save url to supabase
+                setModels(prev => [data, ...prev]);
             } else {
                 console.error("Error uploading model:", data.error);
             }
@@ -113,6 +116,58 @@ export default function ModelLibraryPage() {
             
         } catch (error) {
             console.error("Error loading model:", error);
+        }
+    }
+
+    const handleDeleteModel = async (e: MouseEvent, model: any) => {
+        e.stopPropagation();
+
+        if (!window.confirm(`Are you sure you want to delete ${model.name}? This cannot be undone.`)) {
+            return;
+        }
+
+        try {
+            const extractKey = (url: string) => {
+                if (!url) return null;
+
+                try {
+                    return new URL(url).pathname.substring(1);
+                } catch {
+                    return null;
+                }
+            }
+
+            const keysToDelete = [
+                extractKey(model.r2_model_path),
+                extractKey(model.r2_thumbnail_path),
+                extractKey(model.r2_ply_path)
+            ].filter(Boolean)
+            
+            if (keysToDelete.length > 0) {
+                const r2Res = await fetch ('/api/deleteR2Files', {
+                    method: 'DELETE',
+                    headers: {'Content-Type':  'application/json'},
+                    body: JSON.stringify({keys: keysToDelete})
+                })
+
+                const r2Data = await r2Res.json();
+
+                if (!r2Data.success) {
+                    throw new Error(r2Data.error || "Failed to delete files from R2");
+                }
+            }
+
+            const {error: dbError} = await supabase.from('models')
+                                                .delete()
+                                                .eq('id', model.id);
+            if (dbError) throw dbError;
+
+            setModels(prev => prev.filter(m => m.id !== model.id));
+            console.log("Model deleted successfully.");
+
+        } catch (error) {
+            console.error("Error deleting model: ", error);
+            alert("Failed to delete the model");
         }
     }
 
@@ -190,13 +245,24 @@ export default function ModelLibraryPage() {
             <div className="pt-4 pl-8 pr-8 pb-32 w-full h-full text-center">
                 <div className="w-full h-full text-left">
                     <div className="flex items-center w-full gap-2 mb-4">
-                        {userId && (
+                        {userId ? (
                             <button 
                                 onClick={() => setViewMode('personal')}
                                 className={`text-md p-4 pt-1 pb-1 font-barlow rounded-lg transition-colors ${
                                     viewMode === 'personal' 
                                     ? "bg-light-gray text-dark-black font-medium" 
                                     : "text-dark-gray font-light hover:bg-gray-100"
+                                }`}
+                            >
+                                Your Models
+                            </button>
+                        ) : (
+                            <button 
+                                onClick={() => window.location.href = "/Auth"}
+                                className={`text-md p-4 pt-1 pb-1 font-barlow rounded-lg transition-colors ${
+                                    viewMode === 'personal' 
+                                    ? "bg-purple-gray text-dark-black font-medium" 
+                                    : "text-dark-gray font-light hover:bg-gray-200"
                                 }`}
                             >
                                 Your Models
@@ -226,7 +292,11 @@ export default function ModelLibraryPage() {
                     <div className="pt-8 max-w-7xl grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                         {viewMode === 'personal' && (
                             <>
-                                <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" onClick={() => navigate("/model-creation")}>
+                                <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" 
+                                    onClick={() => {
+                                        if (!userId) return <Navigate to="/auth" replace />
+                                        navigate("/model-creation")
+                                        }}>
                                     <div className="text-center text-dark-purple font-bold text-xl leading-tight">
                                         Create<br/>New
                                     </div>
@@ -259,6 +329,15 @@ export default function ModelLibraryPage() {
                                     imageSrc={model.r2_thumbnail_path || tempImage} 
                                     ref={null} 
                                 />
+                                {viewMode === 'personal' && (
+                                    <button
+                                        onClick={(e) => handleDeleteModel(e, model)}
+                                        className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600 shadow-md"
+                                        title="Delete Model"
+                                    >
+                                        <FiTrash2 size={16} />
+                                    </button>
+                                )}
                             </div>
                         ))}
                         
@@ -267,6 +346,12 @@ export default function ModelLibraryPage() {
                                 You haven't created any models yet.
                             </div>
                         )}
+                        {!isLoadingData && models.length === 0 && viewMode === 'explore' && (
+                            <div className="col-span-full text-center py-10 text-gray-500">
+                                No public models available to explore.
+                            </div>
+                        )}
+
                         {/* {models.length > 0 && (
                             (models.map((model) => {
                                 const fullUrl = `${r2_Bucket_Url}/${model.key}`;
@@ -282,9 +367,9 @@ export default function ModelLibraryPage() {
                                     </button>
                                 );
                             }))
-                        )}
+                        )} */}
 
-                        {tempData.map((item, index) => (
+                        {/* {tempData.map((item, index) => (
                             <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
                         ))} */}
                         
