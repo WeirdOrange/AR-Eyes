@@ -20,6 +20,7 @@ import ModelViewer from "./app/(frontend)/ModelViewer.tsx";
 import AuthPage from "./app/Auth/AuthPage.tsx";
 import { AuthenticationPage } from "./app/(frontend)/test.tsx";
 import UpdatePassword from "./app/Auth/UpdatePassword.tsx";
+import AccountSettingsPage from "./app/(frontend)/SettingsPage.tsx";
 
 
 export default function App() {
@@ -34,14 +35,15 @@ export default function App() {
 
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
             <Route path="/Model-Library" element={<ModelLibraryPage />} />
-            <Route path="/Camera" element={<ConnectCameraPage />} />
-            <Route path="/Input-Gallery" element={<InputGallery />} />
 
             {/* Login Users */}
             <Route element={<AuthGuard />}>
+              <Route path="/settings" element={<AccountSettingsPage />} />
               <Route path="/Scene-Builder" element={<SceneBuilderPage />} />
               
               <Route path="/Model-Creation" element={<ModelCreationPage />} />
+            <Route path="/Camera" element={<ConnectCameraPage />} />
+              <Route path="/Input-Gallery" element={<InputGallery />} />
               <Route path="/Model-Viewer" element={<ModelViewer />} />
             </Route>
             

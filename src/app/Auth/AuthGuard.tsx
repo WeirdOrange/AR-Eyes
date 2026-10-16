@@ -6,21 +6,10 @@ import { supabase } from "../../api/Supabase";
 export const RequireAuth = () => {
     const {user, isLoading} = useAuth();
 
-    if (isLoading) return <div>Loading...</div>;
     if (!user) return <Navigate to='auth' replace/>;
 
     return <Outlet />;
 };
-
-// export const RequirePro = () => {
-//     const {user, profile, isLoading} = useAuth();
-
-//     if (isLoading) return <div>Loading...</div>;
-//     if (!user) return <Navigate to='auth' replace/>;
-//     if (profile?.tier !== 'pro') return <Navigate to="/upgrade" replace/>
-
-//     return <Outlet />;
-// };
 
 export const AuthGuard = () => {
     const [status, setStatus] = useState<"loading" | "authenticated" | "needs_onboarding" | "unauthenticated">("loading");
@@ -51,7 +40,6 @@ export const AuthGuard = () => {
         checkAccess();
     }, [location.pathname]);
 
-    if (isLoading) return <div>Loading...</div>;
     if (!user) return <Navigate to='auth' replace/>;
 
     if (status === "loading") {

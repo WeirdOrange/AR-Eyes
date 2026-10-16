@@ -9,6 +9,7 @@ import libImage from '../assets/TempImages/Library.png'
 import cameraImage from '../assets/TempImages/PhotogrammetryCamera.png'
 import sceneImage from '../assets/TempImages/SceneBuilder.png'
 import tempVideo from '../assets/TempImages/videoPlaceholder.mp4'
+import ProfileDropdown from "../Components/ProfileDropdown";
 
 export default function Home() {
     const { scrollY } = useScroll()
@@ -63,10 +64,13 @@ export default function Home() {
                     onClick={() => window.location.href = "/Model-Creation"}>
                         Help
                     </button>
-                    <button className="bg-purple text-light-white w-full py-2 rounded-full justify-items-center hover:bg-dark-purple"
+                    {/* <button className="bg-purple text-light-white w-full py-2 rounded-full justify-items-center hover:bg-dark-purple"
                         onClick={() => window.location.href = "/Auth"}>
                         <UserIcon className="h-6 w-6 m-0 p-0" />
-                    </button>
+                    </button> */}
+                    <div className="flex items-center w-full justify-end">
+                        <ProfileDropdown />
+                    </div>
                 </div>
             </motion.header>
 

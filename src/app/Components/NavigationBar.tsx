@@ -1,4 +1,5 @@
 import { UserIcon } from '@heroicons/react/24/solid';
+import ProfileDropdown from './ProfileDropdown';
 
 export default function NavigationBar() {
     return (
@@ -27,11 +28,14 @@ export default function NavigationBar() {
                     onClick={() => window.location.href = "/Model-Creation"}>
                         Help
                     </button>
+                    <div className="flex items-center w-[10vw] justify-end">
+                        <ProfileDropdown />
+                    </div>
                 </div>
-                <button className="bg-purple text-light-white px-2 rounded-full hover:bg-dark-purple"
+                {/* <button className="bg-purple text-light-white px-2 rounded-full hover:bg-dark-purple"
                     onClick={() => window.location.href = "/Auth"}>
                     <UserIcon className="h-6 w-6 m-0 p-0" />
-                </button>
+                </button> */}
             </div>
         </div>
         </>
