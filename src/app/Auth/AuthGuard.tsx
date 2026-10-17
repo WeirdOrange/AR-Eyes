@@ -6,6 +6,7 @@ import { supabase } from "../../api/Supabase";
 export const RequireAuth = () => {
     const {user, isLoading} = useAuth();
 
+    if (isLoading) return null;
     if (!user) return <Navigate to='auth' replace/>;
 
     return <Outlet />;
@@ -17,12 +18,15 @@ export const AuthGuard = () => {
 
     const {user, isLoading} = useAuth();
 
+    // if (isLoading) return null;
+    // if (!user) return <Navigate to="/auth" replace />;
+
     useEffect(() => {
         const checkAccess = async () => {
             const {data: {session}} = await supabase.auth.getSession();
 
             if (!session) {
-                return setStatus("authenticated");
+                return setStatus("unauthenticated");
             }
 
             const {data: profile, error} = await supabase.from("profiles")
@@ -40,15 +44,8 @@ export const AuthGuard = () => {
         checkAccess();
     }, [location.pathname]);
 
-    if (!user) return <Navigate to='auth' replace/>;
-
-    if (status === "loading") {
-        return <div className="w-dvw h-dvh flex items-center justify-center bg-white text-dark-blue">Loading AR-EYES...</div>;
-    }
-
-    if (status === "unauthenticated") {
-        return <Navigate to="/auth" state={{ from: location }} replace />;
-    }
+    if (isLoading || status === "loading") return <div className="w-dvw h-dvh flex items-center justify-center bg-white text-dark-blue">Loading AR-EYES...</div>;
+    if (!user || status === "unauthenticated") return <Navigate to='auth' replace/>;
 
     if (status === "needs_onboarding" && location.pathname !== "/onboarding") {
         return <Navigate to="/onboarding" replace />;

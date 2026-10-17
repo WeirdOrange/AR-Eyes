@@ -19,7 +19,7 @@ export default function ProfileDropdown () {
                 setUser(session?.user || null);
                 
                 const {data: profileData, error} = await supabase.from('profiles')
-                                                            .select('name', description)
+                                                            .select('name, description')
                                                             .eq("id", session.user.id)
                                                             .single();
                 
@@ -79,8 +79,8 @@ export default function ProfileDropdown () {
     return (
         <div className="relative" ref={dropdownRef}>
             {/* Avatar Button */}
-            <button className="bg-purple text-light-white w-full py-2 rounded-full justify-items-center hover:bg-dark-purple"
-                onClick={() => window.location.href = "/Auth"}>
+            <button className="bg-purple text-light-white w-12 h-12 rounded-full justify-items-center hover:bg-dark-purple"
+                onClick={() => setIsOpen(!isOpen)}>
                 <UserIcon className="h-6 w-6 m-0 p-0" />
             </button>
 

@@ -4,8 +4,9 @@ import Footer from "../Components/Footer.tsx";
 
 import tempImage from '../assets/TempImages/tempImage.png'
 import { useState, useEffect } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
+import { FiTrash2 } from "react-icons/fi";
 
 const tempData = [
     { name: "Scene A", imageSrc: tempImage },

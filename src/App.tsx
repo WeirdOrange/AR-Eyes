@@ -21,6 +21,7 @@ import AuthPage from "./app/Auth/AuthPage.tsx";
 import { AuthenticationPage } from "./app/(frontend)/test.tsx";
 import UpdatePassword from "./app/Auth/UpdatePassword.tsx";
 import AccountSettingsPage from "./app/(frontend)/SettingsPage.tsx";
+import Onboarding from "./app/(frontend)/Onboarding.tsx";
 
 
 export default function App() {
@@ -38,6 +39,7 @@ export default function App() {
 
             {/* Login Users */}
             <Route element={<AuthGuard />}>
+              <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/settings" element={<AccountSettingsPage />} />
               <Route path="/Scene-Builder" element={<SceneBuilderPage />} />
               
