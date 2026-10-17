@@ -143,20 +143,20 @@ export default function AuthenticationPage () {
             <div className="absolute w-42 h-68 bg-blue-300 rounded-xl rotate-12 bottom-20 right-8"></div>
             <div className="absolute w-36 h-40 bg-purple-400 rounded-xl rotate-80 bottom-4 right-84"></div>
 
-            <div className={`flex flex-col min-w-125 w-[50%] h-fit ml-auto z-20 self-center ${isLogin ? " top-24 h-[73%]" : "top-20 h-[80%"} bg-white rounded-3xl shadow-2xl mr-16`}>
+            <div className={`flex flex-col min-w-80 md:min-w-125 md:w-[50%] h-fit ml-auto mr-auto z-20 self-center ${isLogin ? " top-24 h-[73%]" : "top-20 h-[80%"} bg-white rounded-3xl shadow-2xl md:mr-16`}>
 
-                <div className="p-8 pr-16 text-right justify-start">
+                <div className="p-4 pl-8 pr-8 pt-6 md:p-8 md:pr-16 md:text-right justify-start">
                     {isLogin && !isForgotPassword ? (
                         <>
-                        <span className="text-black text-6xl font-semibold font-['Barlow_Condensed']">
+                        <span className="text-black text-3xl md:text-6xl font-semibold font-['Barlow_Condensed']">
                             GLAD TO SEE YOU<br/> IN</span>
-                        <span className="text-violet-400 text-6xl font-semibold font-['Barlow_Condensed']"> AR-EYES</span>
+                        <span className="text-violet-400 text-3xl md:text-6xl font-semibold font-['Barlow_Condensed']"> AR-EYES</span>
                         </>
                     ): (
                         <>
-                        <span className="text-black text-6xl font-semibold font-['Barlow_Condensed']">
+                        <span className="text-black text-3xl md:text-6xl font-semibold font-['Barlow_Condensed']">
                             Start YOUR JOURNEY<br/> WITH</span>
-                        <span className="text-violet-400 text-6xl font-semibold font-['Barlow_Condensed']"> AR-EYES</span>
+                        <span className="text-violet-400 text-3xl md:text-6xl font-semibold font-['Barlow_Condensed']"> AR-EYES</span>
                         </>
                     )}
                 </div>
@@ -173,7 +173,7 @@ export default function AuthenticationPage () {
                     </div>
                 )}
 
-                <div className="w-[60%] self-end mr-16">
+                <div className="w-[70%] md:w-[60%] md:self-end md:mr-16">
                     <form onSubmit={handleAuth}>
                         {!isLogin && !isForgotPassword && !isMagicLogin && (
                             <>
@@ -244,7 +244,7 @@ export default function AuthenticationPage () {
                         )}
                         
                         {!isForgotPassword && !isMagicLogin && (
-                            <div className="flex flex-col gap-3 mt-6">
+                            <div className="flex flex-col gap-3 md:mt-6">
                                 <button 
                                     type="submit" 
                                     disabled={loading}
@@ -334,13 +334,13 @@ export default function AuthenticationPage () {
                         )}
                     </form>
                     
-                    {!isForgotPassword && (
+                    {!isForgotPassword && isLogin && (
                         <div className="justify-self-end mt-4">
                             <button 
                                 type="button"
                                 onClick={() => setIsForgotPassword(true)}
                                 disabled={loading}
-                                className="justify-start text-text text-[0.65rem] text-right hover:bg-blue-200 p-2 pl-8 -mr-2 mb-4 rounded transition-colors disabled:opacity-50"
+                                className="justify-start text-text text-[0.65rem] text-right hover:bg-blue-200 p-2 pl-8 -mr-2 rounded transition-colors disabled:opacity-50"
                             >
                                 Forgot Password?
                             </button> 
@@ -349,14 +349,14 @@ export default function AuthenticationPage () {
                     
                 </div>
 
-                <div className="justify-self-start mt-auto ml-2 pl-4 mb-1 text-left"
+                <div className="justify-self-start mt-8 ml-2 pl-4 mb-1 text-left"
                     onClick={() => {
                         setIsLogin(!isLogin);
                         setError(null);
                         setMessage(null);
                     }}
                 >
-                    <button className="text-text text-[0.65rem] font-dm mt-auto hover:bg-light-purple p-2 rounded">New Here?  Sign Up</button>
+                    <button className="text-text text-[0.65rem] font-dm mt-auto hover:bg-light-purple p-2 rounded">{isLogin ? "New Here?  Sign Up" : "Already have an Account? Log in "}</button>
                 </div>
 
             </div>

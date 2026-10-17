@@ -18,7 +18,7 @@ export default function AccountSettingsPage () {
         const fetchProfile = async () => {
             const {data: {session}} = await supabase.auth.getSession();
 
-            if (!session.user) {
+            if (!session || !session.user) {
                 navigate("/auth");
                 return;
             }

@@ -37,7 +37,7 @@ const AuthContext = createContext<AuthContextType>({
     tempColor: ""
 })
 
-export const AuthProvider = (children: React.ReactNode) => {
+export const AuthProvider = ({children}: {children: React.ReactNode}) => {
     const [session, setSession] = useState<Session | null>(null);
     const [user, setUser] = useState<User | null>(null);
     const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -45,13 +45,20 @@ export const AuthProvider = (children: React.ReactNode) => {
     const [tempColor, setTempColor] = useState<string>("");
 
     const fetchProfile = async (userId: string) => {
-        const {data} = await supabase.from('profiles')
-            .select("*")
-            .eq('id', userId)
-            .single();
+        try {
+            const {data, error} = await supabase.from('profiles')
+                .select("*")
+                .eq('id', userId)
+                .single();
 
-        if (data) setProfile(data as UserProfile);
-        setIsLoading(false);
+            if (error) throw error;
+            if (data) setProfile(data as UserProfile);
+
+        }catch (error) {
+            console.error("Failed to fetch profile:", error);
+        } finally {
+            setIsLoading(false);
+        }
     }
 
     useEffect(() => {
@@ -78,6 +85,8 @@ export const AuthProvider = (children: React.ReactNode) => {
 
         console.log("isLoading: ", isLoading)
         setTempColor(bgColors[Math.floor(Math.random() * bgColors.length)]);
+
+        return () => subscription.unsubscribe();
     }, []);
 
     return (

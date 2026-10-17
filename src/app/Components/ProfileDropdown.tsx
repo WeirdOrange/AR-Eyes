@@ -66,7 +66,7 @@ export default function ProfileDropdown () {
         return (
             <button 
                 onClick={() => navigate("/auth")}
-                className="bg-purple text-light-white w-[90%] py-2 font-dm text-xs rounded-full shadow-xs justify-items-right hover:bg-dark-purple"
+                className="bg-light-gray text-dark-gray w-full px-8 py-1 font-mono font-bold text-[0.65rem] rounded-full shadow-xs justify-items-right hover:bg-dark-purple"
             >
                 Sign In
             </button>
@@ -78,16 +78,14 @@ export default function ProfileDropdown () {
 
     return (
         <div className="relative" ref={dropdownRef}>
-            {/* Avatar Button */}
-            <button className="bg-purple text-light-white w-12 h-12 rounded-full justify-items-center hover:bg-dark-purple"
+            <button className="bg-purple text-light-white w-10 h-10 rounded-full justify-items-center hover:bg-dark-purple"
                 onClick={() => setIsOpen(!isOpen)}>
                 <UserIcon className="h-6 w-6 m-0 p-0" />
             </button>
 
-            {/* Dropdown Menu */}
             {isOpen && (
                 <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-100 z-50 overflow-hidden">
-                    {/* Header Section */}
+
                     <div className="p-4 border-b border-gray-100 bg-gray-50">
                         <p className="text-sm font-semibold text-gray-900 truncate">
                             {displayName}
@@ -97,7 +95,6 @@ export default function ProfileDropdown () {
                         </p>
                     </div>
 
-                    {/* Body Section */}
                     <div className="p-4 border-b border-gray-100">
                         <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
                             About
@@ -107,12 +104,11 @@ export default function ProfileDropdown () {
                         </p>
                     </div>
 
-                    {/* Footer Section (Actions) */}
                     <div className="p-2">
                         <button 
                             onClick={() => {
                                 setIsOpen(false);
-                                navigate("/settings"); // Add a settings page later if you want
+                                navigate("/settings");
                             }}
                             className="flex items-center w-full px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md transition"
                         >
