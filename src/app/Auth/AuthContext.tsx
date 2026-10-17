@@ -33,7 +33,7 @@ const AuthContext = createContext<AuthContextType>({
     session: null,
     user: null,
     profile: null,
-    isLoading: true,
+    isLoading: false,
     tempColor: ""
 })
 
@@ -62,31 +62,55 @@ export const AuthProvider = ({children}: {children: React.ReactNode}) => {
     }
 
     useEffect(() => {
-        console.log("isLoading: ", isLoading)
-        supabase.auth.getSession().then(({data: {session}}) => {
-            setSession(session);
-            setUser(session?.user ?? null);
-            if (session?.user) fetchProfile(session.user.id);
-            else setIsLoading(false);
-        });
+        let isMounted = true;
 
-        const {data: {subscription}} = supabase.auth.onAuthStateChange(
-            (_event, session) => {
-                setSession(session);
-                setUser(session?.user ?? null);
-                if (session?.user) {
-                    fetchProfile(session.user.id);
+        console.log("isLoading: ", isLoading);
+        const initiializeAuth = async () => {
+            try {
+                const {data: {session}, error} = await supabase.auth.getSession();
+
+                if (error) throw error;
+
+                if (isMounted) {
+                    setSession(session);
+                    setUser(session?.user ?? null);
+                    if (session?.user) {
+                        fetchProfile(session.user.id);
+                    } else {
+                        setIsLoading(false);
+                    }
+                }
+            } catch (error) {
+                console.error("Auth Initialization Error:", error);
+                if (isMounted) setIsLoading(false);
+            }
+        }
+
+        initiializeAuth();
+
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(
+            async (_event, newSession) => {
+                if (!isMounted) return;
+                
+                setSession(newSession);
+                setUser(newSession?.user ?? null);
+                
+                if (newSession?.user) {
+                    await fetchProfile(newSession.user.id);
                 } else {
                     setProfile(null);
                     setIsLoading(false);
                 }
             }
-        )
+        );
 
         console.log("isLoading: ", isLoading)
         setTempColor(bgColors[Math.floor(Math.random() * bgColors.length)]);
 
-        return () => subscription.unsubscribe();
+        return () => {
+            isMounted = false;
+            subscription.unsubscribe()
+        };
     }, []);
 
     return (

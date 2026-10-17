@@ -7,7 +7,7 @@ export const RequireAuth = () => {
     const {user, isLoading} = useAuth();
 
     if (isLoading) return null;
-    if (!user) return <Navigate to='auth' replace/>;
+    if (!user) return <Navigate to='/auth' replace/>;
 
     return <Outlet />;
 };
@@ -23,29 +23,35 @@ export const AuthGuard = () => {
 
     useEffect(() => {
         const checkAccess = async () => {
-            const {data: {session}} = await supabase.auth.getSession();
+            try {
+                const {data: {session}} = await supabase.auth.getSession();
 
-            if (!session) {
-                return setStatus("unauthenticated");
+                if (!session) {
+                    return setStatus("unauthenticated");
+                }
+
+                const {data: profile, error} = await supabase.from("profiles")
+                                                        .select("is_onboarded")
+                                                        .eq("id", session.user.id)
+                                                        .single();
+                
+                if (error || !profile?.is_onboarded) {
+                    setStatus("needs_onboarding");
+                } else {
+                    setStatus("authenticated");
+                }
+            } catch (error) {
+                console.error("AuthGuard checkAccess failed:", error);
+                setStatus("unauthenticated");
             }
-
-            const {data: profile, error} = await supabase.from("profiles")
-                                                    .select("is_onboarded")
-                                                    .eq("id", session.user.id)
-                                                    .single();
             
-            if (error || !profile?.is_onboarded) {
-                setStatus("needs_onboarding");
-            } else {
-                setStatus("authenticated");
-            }
         }
 
         checkAccess();
     }, [location.pathname]);
 
     if (isLoading || status === "loading") return <div className="w-dvw h-dvh flex items-center justify-center bg-white text-dark-blue">Loading AR-EYES...</div>;
-    if (!user || status === "unauthenticated") return <Navigate to='auth' replace/>;
+    if (!user || status === "unauthenticated") return <Navigate to='/auth' replace/>;
 
     if (status === "needs_onboarding" && location.pathname !== "/onboarding") {
         return <Navigate to="/onboarding" replace />;
