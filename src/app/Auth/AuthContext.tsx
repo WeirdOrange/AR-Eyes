@@ -95,13 +95,13 @@ export const AuthProvider = ({children}: {children: React.ReactNode}) => {
         setIsLoading(true);
 
         const userId = next.user.id;
-        setTimeout(() => {void loadProfile(userId);}, 0);
-    }, [loadProfile]);
+        setTimeout(() => {void fetchProfile(userId);}, 0);
+    }, [fetchProfile]);
 
     const refreshProfile = useCallback(async () => {
         const id = profileFor.current;
-        if (id) await loadProfile(id);
-    }, [loadProfile]);
+        if (id) await fetchProfile(id);
+    }, [fetchProfile]);
 
     useEffect(() => {
         let isMounted = true;
