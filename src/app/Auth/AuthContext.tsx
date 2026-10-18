@@ -1,13 +1,16 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "../../api/Supabase";
 
 type UserTier = 'free' | 'pro';
 
-interface UserProfile {
+export interface UserProfile {
     id: string;
-    username: string;
     tier: UserTier;
+    name: string | null;
+    description: string | null;
+    avatar_url?: string | null;
+    is_onboarded: boolean | null;
 }
 
 const bgColors = [
@@ -26,98 +29,112 @@ interface AuthContextType {
     user: User | null;
     profile: UserProfile | null;
     isLoading: boolean;
-    tempColor: string | "";
+    profileError: boolean;
+    refreshProfile: () => Promise<void>;
+    tempColor: string;
 }
 
-const AuthContext = createContext<AuthContextType>({
-    session: null,
-    user: null,
-    profile: null,
-    isLoading: false,
-    tempColor: ""
-})
+const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider = ({children}: {children: React.ReactNode}) => {
     const [session, setSession] = useState<Session | null>(null);
     const [user, setUser] = useState<User | null>(null);
     const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [profileError, setProfileError] = useState<boolean>(false);
     const [isLoading, setIsLoading] = useState<boolean>(true);
-    const [tempColor, setTempColor] = useState<string>("");
+    const [tempColor] = useState<string>(() => bgColors[Math.floor(Math.random() * bgColors.length)]);
 
-    const fetchProfile = async (userId: string) => {
+    const profileFor = useRef<string | null>(null);
+    const sessionApplied = useRef<boolean>(null);
+
+    const fetchProfile = useCallback(async (userId: string) => {
         try {
             const {data, error} = await supabase.from('profiles')
                 .select("*")
                 .eq('id', userId)
-                .single();
+                .maybeSingle();
 
-            if (error) throw error;
-            if (data) setProfile(data as UserProfile);
+            if (profileFor.current !== userId) return; // Sign Out
+
+            if (error) {
+                console.error("Failed to fetch profile: ", error);
+                setProfile(null);
+                setProfileError(true);
+            } else {
+                setProfile((data as UserProfile | null) ?? null);
+                setProfileError(false);
+            }
 
         }catch (error) {
+            if (profileFor.current !== userId) return;
             console.error("Failed to fetch profile:", error);
+            setProfile(null);
+            setProfileError(true);
+
         } finally {
-            setIsLoading(false);
+            if (profileFor.current === userId) setIsLoading(false);
         }
-    }
+    }, []);
+
+    const applySession = useCallback((next: Session | null) => {
+        sessionApplied.current = true;
+        setSession(next);
+        setUser(next?.user ?? null);
+
+        if (!next?.user) {
+            profileFor.current = null;
+            setProfile(null);
+            setProfileError(false);
+            setIsLoading(false);
+            return;
+        }
+
+        if (profileFor.current === next.user.id) return;
+
+        profileFor.current = next.user.id;
+        setIsLoading(true);
+
+        const userId = next.user.id;
+        setTimeout(() => {void loadProfile(userId);}, 0);
+    }, [loadProfile]);
+
+    const refreshProfile = useCallback(async () => {
+        const id = profileFor.current;
+        if (id) await loadProfile(id);
+    }, [loadProfile]);
 
     useEffect(() => {
         let isMounted = true;
 
-        console.log("isLoading: ", isLoading);
-        const initiializeAuth = async () => {
-            try {
-                const {data: {session}, error} = await supabase.auth.getSession();
+        const {data: {subscription}} = supabase.auth.onAuthStateChange((_event, newSession) => {
+            if (isMounted) applySession(newSession)
+        });
 
-                if (error) throw error;
-
-                if (isMounted) {
-                    setSession(session);
-                    setUser(session?.user ?? null);
-                    if (session?.user) {
-                        fetchProfile(session.user.id);
-                    } else {
-                        setIsLoading(false);
-                    }
-                }
-            } catch (error) {
+        // Fallback
+        supabase.auth.getSession()
+            .then(({ data: { session: current } }) => {
+                if (isMounted && !sessionApplied.current) applySession(current);
+            })
+            .catch((error) => {
                 console.error("Auth Initialization Error:", error);
                 if (isMounted) setIsLoading(false);
-            }
-        }
-
-        initiializeAuth();
-
-        const { data: { subscription } } = supabase.auth.onAuthStateChange(
-            async (_event, newSession) => {
-                if (!isMounted) return;
-                
-                setSession(newSession);
-                setUser(newSession?.user ?? null);
-                
-                if (newSession?.user) {
-                    await fetchProfile(newSession.user.id);
-                } else {
-                    setProfile(null);
-                    setIsLoading(false);
-                }
-            }
-        );
-
-        console.log("isLoading: ", isLoading)
-        setTempColor(bgColors[Math.floor(Math.random() * bgColors.length)]);
+            })
 
         return () => {
             isMounted = false;
             subscription.unsubscribe()
         };
-    }, []);
+    }, [applySession]);
 
     return (
-        <AuthContext.Provider value={{session, user, profile, isLoading, tempColor}}>
+        <AuthContext.Provider value={{session, user, profile, isLoading, profileError, refreshProfile, tempColor}}>
             {children}
         </AuthContext.Provider>
     )
 }
 
-export const useAuth = () => useContext(AuthContext);
+export const useAuth = (): AuthContextType => {
+    const ctx = useContext(AuthContext);
+    if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>. Wrap your app (App.tsx or main.tsx) in it.");
+    return ctx;
+};

@@ -1,54 +1,53 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
+import { useAuth } from "../Auth/AuthContext.tsx";
 
 export default function Onboarding() {
     const navigate = useNavigate();
+    const location = useLocation();
+    const { user, profile, refreshProfile } = useAuth();
+
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        const fetchInitialData = async () => {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session) return;
+       const suggested = profile?.name || user?.user_metadata?.name || "";
+       setName((current) => current || suggested);
+       setDescription((current) => current || profile?.description || "");
 
-            const { data } = await supabase
-                .from('profiles')
-                .select('name')
-                .eq('id', session.user.id)
-                .single();
+    }, [profile, user]);
 
-            if (data?.name) {
-                setName(data.name);
-            }
-        };
-
-        fetchInitialData();
-    }, []);
-
-    const handleCompleteOnboarding = async (e: React.FormEvent) => {
+    const handleCompleteOnboarding = async (e: React.SyntheticEvent) => {
         e.preventDefault();
         setError(null);
         setIsSaving(true);
 
         try {
-            const { data: { session } } = await supabase.auth.getSession();
-            if (!session) throw new Error("No active session found.");
+            if (!user) throw new Error("No active session found.");
 
             // Update the profile and flag as onboarded
-            const { error: updateError } = await supabase
+            const { data, error: updateError } = await supabase
                 .from('profiles')
-                .update({
-                    name: name,
-                    description: description,
+                .upsert({
+                    id: user.id,
+                    name: name.trim(),
+                    description: description.trim(),
                     is_onboarded: true,
-                    updated_at: new Date().toISOString()
+                    modified_at: new Date().toISOString()
+                }, {
+                    onConflict: 'id'
                 })
-                .eq('id', session.user.id);
+                .select('is_onboarded')
+                .maybeSingle();
 
             if (updateError) throw updateError;
+            if (!data?.is_onboarded) {
+                throw new Error("Your profile could not be saved. Please try again.");
+            }
+            await refreshProfile();
 
             // Redirect to the main library page
             navigate("/model-library", { replace: true });
@@ -56,6 +55,7 @@ export default function Onboarding() {
         } catch (err: any) {
             console.error("Onboarding error:", err);
             setError(err.message || "Failed to save profile details.");
+        } finally {
             setIsSaving(false);
         }
     };
@@ -67,14 +67,14 @@ export default function Onboarding() {
                     <h1 className="text-3xl font-bold font-barlow text-dark-black">Welcome to AR-EYES</h1>
                     <p className="text-gray-500 mt-2 text-sm">Let's set up your creator profile before you start building 3D scenes.</p>
                 </div>
-
+ 
                 <form onSubmit={handleCompleteOnboarding} className="space-y-6">
                     {error && (
                         <div className="p-3 rounded-md bg-red-50 text-red-600 text-sm font-medium">
                             {error}
                         </div>
                     )}
-
+ 
                     <div>
                         <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
                             Display Name
@@ -90,7 +90,7 @@ export default function Onboarding() {
                             maxLength={50}
                         />
                     </div>
-
+ 
                     <div>
                         <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
                             Bio (Optional)
@@ -105,7 +105,7 @@ export default function Onboarding() {
                             maxLength={150}
                         />
                     </div>
-
+ 
                     <button
                         type="submit"
                         disabled={isSaving || !name.trim()}

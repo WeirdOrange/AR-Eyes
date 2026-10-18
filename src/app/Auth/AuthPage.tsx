@@ -1,12 +1,20 @@
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase";
 import { ArrowLeftIcon } from "@heroicons/react/24/outline";
+import { useAuth } from "./AuthContext";
+import { pathFromState } from "./AuthRedirect";
 
 export default function AuthenticationPage () {
     const navigate = useNavigate();
     const location = useLocation();
-    const from = location.state?.from?.pathname || "/";
+    const from = pathFromState(location.state, "/");
+    const { user, isLoading: authLoading } = useAuth();
+
+    useEffect(() => {
+        if (!authLoading && user) navigate(from, { replace: true });
+    }, [authLoading, user, from, navigate]);
+
     const [isLogin, setIsLogin] = useState(true);
     const [isForgotPassword, setIsForgotPassword] = useState(false);
     const [isMagicLogin, setIsMagicLogin] = useState(false);
@@ -36,14 +44,15 @@ export default function AuthenticationPage () {
 
                 navigate(from, {replace: true});
             } else {
-                if (password === confirmPassword) return setError("Both password must be the same.")
+                if (password !== confirmPassword) return setError("Both password must be the same.")
                 const {data, error} = await supabase.auth.signUp({
                     email,
                     password,
                     options: {
                         data: {
                             full_name: fullName,
-                        }
+                        },
+                        emailRedirectTo: `${window.location.origin}/onboarding`,
                     }
                 });
                 if (error) throw error;
@@ -72,7 +81,7 @@ export default function AuthenticationPage () {
             const {error} = await supabase.auth.signInWithOtp({
                 email,
                 options: {
-                    emailRedirectTo: `${window.location.origin}/model-library`
+                    emailRedirectTo: `${window.location.origin}/onboarding`
                 },
             });
             if (error) throw error;
@@ -92,7 +101,7 @@ export default function AuthenticationPage () {
             const {error} = await supabase.auth.signInWithOAuth({
                 provider: 'google',
                 options: {
-                    redirectTo: `${window.location.origin}/model-library`,
+                    redirectTo: `${window.location.origin}/onboarding`,
                 },
             });
             if (error) throw error;
@@ -129,6 +138,12 @@ export default function AuthenticationPage () {
         } finally {
             setLoading(false);
         }
+    }
+
+    const handleSubmit = (e: SyntheticEvent) => {
+        if (isForgotPassword) return handleForgotPassword(e);
+        if (isMagicLogin) return handleMagicLinkLogin(e);
+        return handleAuth(e);
     }
     
     return (
@@ -231,7 +246,7 @@ export default function AuthenticationPage () {
                                 <div className="text-left justify-start text-text text-[0.65rem] font-light font-dm">Confirm Password</div>
                                 <input 
                                     type="password" 
-                                    value={password}
+                                    value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     required
                                     minLength={6}

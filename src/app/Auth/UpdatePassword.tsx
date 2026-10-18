@@ -1,5 +1,5 @@
 import { useState, type SyntheticEvent } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase";
 import { useAuth } from "./AuthContext";
 
@@ -11,11 +11,21 @@ export default function UpdatePassword() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // if (isLoading) {
-    //     return <div className="flex justify-center items-center h-screen">Verifying link...</div>;
-    // }
+   if (isLoading) {
+        return <div className="flex justify-center items-center h-screen">Verifying link...</div>;
+    }
     if (!user) {
-        return <Navigate to="/auth" replace />;
+        return (
+            <div className="flex flex-col items-center justify-center min-h-screen bg-gray-100">
+                <div className="bg-white p-8 rounded-xl shadow-lg w-96 text-center">
+                    <h2 className="text-2xl font-semibold mb-2">Link expired</h2>
+                    <p className="text-sm text-gray-600 mb-4">
+                        This password reset link is invalid or has already been used.
+                    </p>
+                    <Link to="/auth" className="text-violet-600 underline text-sm">Back to sign in</Link>
+                </div>
+            </div>
+        );
     }
 
     const handleUpdatePassword = async (e: SyntheticEvent) => {

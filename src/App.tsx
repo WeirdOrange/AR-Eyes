@@ -1,7 +1,7 @@
 'use client'
 
 import "./App.css";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useParams } from "react-router-dom";
 import { AuthGuard } from './app/Auth/AuthGuard.tsx';
 
 import Home from "./app/(frontend)/HomePage.tsx";
@@ -22,11 +22,20 @@ import { AuthenticationPage } from "./app/(frontend)/test.tsx";
 import UpdatePassword from "./app/Auth/UpdatePassword.tsx";
 import AccountSettingsPage from "./app/(frontend)/SettingsPage.tsx";
 import Onboarding from "./app/(frontend)/Onboarding.tsx";
+import { AuthProvider } from "./app/Auth/AuthContext.tsx";
 
+function SceneEditorRoute() {
+  const {sceneId} = useParams();
+  return <SceneBuilderPage key={`edit-${sceneId ?? "new"}`} mode="edit" selectedSceneId={sceneId} />;
+}
+function SceneViewerRoute() {
+  const { sceneId } = useParams();
+  return <SceneBuilderPage key={`view-${sceneId}`} mode="view" selectedSceneId={sceneId} />;
+}
 
 export default function App() {
   return (
-    <>
+    <AuthProvider>
       <Router>
         <Routes>
             {/* Guest */}
@@ -36,6 +45,8 @@ export default function App() {
 
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
             <Route path="/Model-Library" element={<ModelLibraryPage />} />
+
+            <Route path="/s/:sceneId" element={<SceneViewerRoute />} />
 
             {/* Login Users */}
             <Route element={<AuthGuard />}>
@@ -53,6 +64,6 @@ export default function App() {
             <Route path="/Test" element={<AuthenticationPage />} />
         </Routes>
       </Router>
-    </>
+    </AuthProvider>
   )
 }
