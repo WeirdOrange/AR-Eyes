@@ -12,7 +12,7 @@ const options = [
     {icon: FiHome, text: "Remove"},
 ]
 
-interface ModelViewerProps {
+export interface ModelViewerProps {
     modelUrl: string;
     pointCloudUrl?: string;
 }
@@ -27,23 +27,23 @@ export default function ModelViewer () {
 
     // Setup Basic Babylon Scene and Engine
     useEffect(() => {
-    if (!reactCanvas.current) return;
-    console.log("Model URL:", state?.modelUrl);
-    console.log("Point Cloud URL:", state?.pointCloudUrl);
+        if (!reactCanvas.current) return;
+        console.log("Model URL:", state?.modelUrl);
+        console.log("Point Cloud URL:", state?.pointCloudUrl);
 
-    managerRef.current = new ModelSceneManager(reactCanvas.current, state?.modelUrl || "", state?.pointCloudUrl || "");
+        managerRef.current = new ModelSceneManager(reactCanvas.current, state?.modelUrl || "", state?.pointCloudUrl || "");
 
-    managerRef.current.scene.executeWhenReady(() => {
-        setIsSceneReady(true);
-    });
+        managerRef.current.scene.executeWhenReady(() => {
+            setIsSceneReady(true);
+        });
 
-    const handleResize = () => managerRef.current?.engine.resize();
-    window.addEventListener("resize", handleResize)
+        const handleResize = () => managerRef.current?.engine.resize();
+        window.addEventListener("resize", handleResize)
 
-    return () => {
-        window.removeEventListener("resize", handleResize);
-        managerRef.current?.dispose();
-    };
+        return () => {
+            window.removeEventListener("resize", handleResize);
+            managerRef.current?.dispose();
+        };
     }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
 
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -64,9 +64,9 @@ export default function ModelViewer () {
     }
 
     if (!state?.modelUrl || !state?.pointCloudUrl) {
-    console.log("Model URL:", state.modelUrl);
-    console.log("Point Cloud URL:", state.pointCloudUrl);
-    console.log("State Transferred:", state);
+        console.log("Model URL:", state.modelUrl);
+        console.log("Point Cloud URL:", state.pointCloudUrl);
+        console.log("State Transferred:", state);
 
         return (
             <div className="w-screen h-screen flex items-center justify-center bg-indigo-200">

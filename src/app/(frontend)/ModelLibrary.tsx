@@ -8,6 +8,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
 import { generateThumbnail } from "../Components/ModelComponents/generateThumbnail.tsx";
 import { FiTrash2 } from "react-icons/fi";
+import type { ModelViewerProps } from "./ModelViewer.tsx";
 
 const tempData = [
     { name: "Model A", imageSrc: tempImage },
@@ -109,10 +110,14 @@ export default function ModelLibraryPage() {
     
     const handleLoadModelViewer = async (url: any) => {
         try {
-            const modelUrl = encodeURIComponent(url.r2_model_path);
-            const plyUrl = encodeURIComponent(url.r2_ply_path || "");
+            // const modelUrl = encodeURIComponent(url.r2_model_path);
+            // const plyUrl = encodeURIComponent(url.r2_ply_path || "");
+            const dataToPass: ModelViewerProps = {
+                modelUrl: url.r2_model_path,
+                pointCloudUrl: url?.r2_ply_path
+                };
 
-            navigate(`/model-viewer?id=${url.id}&model=${modelUrl}&pc=${plyUrl}`);
+            navigate(`/model-viewer`, {state: dataToPass});
             
         } catch (error) {
             console.error("Error loading model:", error);
