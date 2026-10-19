@@ -1,5 +1,3 @@
-
-Scenemanager · TS
 import { 
     Engine, Scene,
     HemisphericLight, UniversalCamera, 

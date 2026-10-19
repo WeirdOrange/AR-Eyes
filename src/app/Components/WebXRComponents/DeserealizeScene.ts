@@ -3,7 +3,6 @@ import {
     MeshBuilder,
     Quaternion,
     StandardMaterial,
-    Vector3,
     type TransformNode,
 } from "@babylonjs/core";
 import type { SceneManager } from "./SceneManager";
@@ -48,7 +47,7 @@ export const SerializeSceneData = (manager: SceneManager) => {
             continue;
         }
 
-        const q = node.rotationQuartenion ?? Quaternion.FromEulerVector(node.rotation);
+        const q = node.rotationQuaternion ?? Quaternion.FromEulerVector(node.rotation);
         objects.push({
             id: node.id,
             name: meta.name,
