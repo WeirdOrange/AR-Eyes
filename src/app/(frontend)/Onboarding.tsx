@@ -27,12 +27,14 @@ export default function Onboarding() {
 
         try {
             if (!user) throw new Error("No active session found.");
+            console.log("user: ", user);
 
             // Update the profile and flag as onboarded
             const { data, error: updateError } = await supabase
                 .from('profiles')
                 .upsert({
                     id: user.id,
+                    email: user.email,
                     name: name.trim(),
                     description: description.trim(),
                     is_onboarded: true,
