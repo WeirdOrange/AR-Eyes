@@ -27,7 +27,6 @@ export default function Onboarding() {
 
         try {
             if (!user) throw new Error("No active session found.");
-            console.log("user: ", user);
 
             // Update the profile and flag as onboarded
             const { data, error: updateError } = await supabase

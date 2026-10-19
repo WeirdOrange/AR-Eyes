@@ -86,7 +86,7 @@ export class SceneManager {
         // Camera
         const camera = new UniversalCamera("camera", new Vector3(0, 5, -15), this.scene);
         camera.setTarget(new Vector3(0, 0, 0));
-        camera.attachControl(canvas, true);
+        camera.attachControl(true);
         setupCameraControls(camera)  
         this.camera = camera;
         

@@ -83,10 +83,6 @@ export class SceneBuilderInput {
         if (this._onMeshSelected) {
             this._onMeshSelected(mesh);
         }
-
-        // this._selectedMesh.renderOutline = true;
-        // this._selectedMesh.outlineColor = outlineColor;
-        // this._selectedMesh.outlineWidth = outlineWidth;
     }
 
     // private _clearSelection(): void {
@@ -113,8 +109,8 @@ export class SceneBuilderInput {
         }
     }
 
-    // private _handlePointerUp(pointerInfo: PointerInfo): void {
-    //     // Handle Drop Logics
-    // }
+    private _handlePointerUp(pointerInfo: PointerInfo): void {
+        // Handle Drop Logics
+    }
 
 }
