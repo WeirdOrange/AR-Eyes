@@ -15,7 +15,7 @@ import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty/Obj
 import { Sidebar } from "../Components/WebXRComponents/SceneSidebar.tsx";
 import { ToolsTab } from "../Components/WebXRComponents/ToolTab.tsx";
 import { ShareDialog, editorPath } from "../Components/WebXRComponents/ShareDialog.tsx";
-import { ViewerBar } from "../Components/WebXRComponents/ViewerBar.tsx";
+import { ViewerBar } from "../Components/WebXRComponents/Viewbar.tsx";
 import FloorPlanEditor from "../Components/FloorPlanner/FloorPlanCanvas.tsx";
 import { v4 as uuidv4 } from 'uuid';
 import { supabase } from "../../api/Supabase.ts";

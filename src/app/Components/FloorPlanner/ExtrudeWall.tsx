@@ -1,5 +1,4 @@
 import { Vector3, Color3, StandardMaterial, MeshBuilder } from "@babylonjs/core";
-import type { SceneComponentProp } from "../WebXRComponents/ObjectProperty/ObjectProperty";
 import type { Corner, Wall } from "./FloorPlanCanvas";
 import type { SceneManager } from "../WebXRComponents/SceneManager";
 import {v4 as uuidv4} from 'uuid';

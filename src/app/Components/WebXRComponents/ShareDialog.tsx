@@ -1,5 +1,7 @@
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { useSceneMetaStore, type Visibility } from "./SceneStore";
+import { WhitelistPicker } from "./WhitelistPicker";
 
 export const VIEWER_BASE = "/s";
 export const EDITOR_BASE = "/Scene-Builder";

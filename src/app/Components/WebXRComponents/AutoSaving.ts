@@ -44,12 +44,12 @@ export function useAutoSave (
                 const current = useSceneMetaStore.getState();
                 current.setMeta({ saveStatus: "saving" });
 
-                const result = await saveSceneToDatabase(
+                const result: any = await saveSceneToDatabase(
                     sceneId, userId, m,
                     current.title, current.description, current.visibility,
                     tokenRef.current
                 );
-                if (result & result.error) throw result.error;
+                if (result && result.error) throw result.error;
 
                 dirtyRef.current = false;
                 useSceneMetaStore.getState().setMeta({saveStatus: "saved", lastSavedAt: Date.now()});

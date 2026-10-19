@@ -3,7 +3,6 @@ import { TbResize, TbCubePlus } from "react-icons/tb";
 import { RiDeleteBinFill, RiLockFill, RiLockUnlockFill } from "react-icons/ri";
 
 import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
-import { Vector3 } from "@babylonjs/core";
 import { useEffect, useMemo, useState } from "react";
 import { AddMeshObjCommand, LockMeshCommand, RemoveMeshObjCommand } from "./Command";
 import { useEditorStore, UseHistoryStore, useSceneStore } from "./SceneStore";

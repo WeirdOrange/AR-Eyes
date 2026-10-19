@@ -9,7 +9,7 @@ import {
 } from "@babylonjs/core";
 import { SceneManager } from "./SceneManager";
 import { useEditorStore } from "./SceneStore";
-import { applyLockState, getMeta } from "./SceneObject";
+import { applyLockState, getMeta, tagObject } from "./SceneObject";
 
 export interface InputCommand {
     // UNDO AND EXECUTE ACTIONS THROUGH COMMANDS

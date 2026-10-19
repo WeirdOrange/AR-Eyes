@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../../Auth/AuthContext";
 import { supabase } from "../../../api/Supabase";
+import { resolveModelUrl } from "./LoadModeltoScene";
 
 export interface LibraryModel {
     id: string;
@@ -61,7 +62,7 @@ export function ModelPicker({onPick, disabled}: ModelPickerProps) {
 
             } catch (error) {
                 if (cancelled) return;
-                console.error("Could not load Model Library: ", e);
+                console.error("Could not load Model Library: ", error);
                 setError("Couldn't load models.");
 
             } finally {
@@ -131,7 +132,7 @@ export function ModelPicker({onPick, disabled}: ModelPickerProps) {
                                             onClick={() => onPick(m)}
                                             className="w-full overflow-hidden rounded-lg border border-gray-300 bg-white text-left hover:bg-light-blue disabled:opacity-50"
                                         >
-                                            <div className="aspect-[4/3] w-full bg-gray-100">
+                                            <div className="aspect-4/3 w-full bg-gray-100">
                                                 {m.r2_thumbnail_path ? (
                                                     <img
                                                         src={resolveModelUrl(m.r2_thumbnail_path)}

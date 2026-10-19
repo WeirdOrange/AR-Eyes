@@ -38,7 +38,7 @@ export async function importModel(
     modelUrl: string,
     opts: ImportOptions = {}
 ): Promise<TransformNode> {
-    const result = awai ImportMeshAsync(modelUrl, scene, {
+    const result = await ImportMeshAsync(modelUrl, scene, {
         onprogress: (evt) => {
             opts.onProgress?.(evt.lengthComputable ? (evt.loaded / evt.total) * 100 : 0);
         },
@@ -117,7 +117,7 @@ export async function loadModelToScene(
             
         //     console.log("Model loaded:", masterAnchor);
         //     })
-            .catch(console.error);
+            // .catch(console.error);
 
     } catch (error) {
         console.error("Error loading model:", error);

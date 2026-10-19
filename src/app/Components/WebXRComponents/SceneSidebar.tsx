@@ -18,9 +18,9 @@ export const Sidebar = ({ manager, userId }: SceneComponentProp & {userId?: stri
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [isChoosing, setIsChoosing] = useState<boolean>(false);
-  const [models, setModels] = useState([]);
-  const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
+  // const [isChoosing, setIsChoosing] = useState<boolean>(false);
+  // const [models, setModels] = useState([]);
+  // const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
 
   const handleLoadModel = async (model: LibraryModel) => {
     try {
@@ -30,7 +30,7 @@ export const Sidebar = ({ manager, userId }: SceneComponentProp & {userId?: stri
       
       console.log("Manager reference:", manager);
     
-      await loadModelToScene( {manager} , resolveModelUrl(model.r2_modeL_path), (progress) => {
+      await loadModelToScene( {manager} , resolveModelUrl(model.r2_model_path), (progress) => {
           setLoadProgress(progress);
 
       }, {createdBy: userId, modelId: model.id, displayName: model.name});

@@ -8,8 +8,8 @@ import {
 } from "@babylonjs/core";
 import { ensureSceneObject } from "./SceneObject";
 
-const outlineColor = new Color3(223, 225, 225); // Red outline color
-const outlineWidth = 0.05;
+// const outlineColor = new Color3(223, 225, 225); // Red outline color
+// const outlineWidth = 0.05;
 
 export function delay (time: number) {
     return new Promise(resolve => setTimeout(resolve,time));
@@ -21,7 +21,7 @@ interface SceneBuilderInputOptions {
 
 export class SceneBuilderInput {
     private _scene: Scene;
-    private _observer: any;
+    private _observer: Observer<PointerInfo> | null = null;
     private _selectOnPointerDown: boolean;
     private _selectedMesh: TransformNode | null = null;
 
@@ -113,8 +113,8 @@ export class SceneBuilderInput {
         }
     }
 
-    private _handlePointerUp(pointerInfo: PointerInfo): void {
-        // Handle Drop Logics
-    }
+    // private _handlePointerUp(pointerInfo: PointerInfo): void {
+    //     // Handle Drop Logics
+    // }
 
 }

@@ -1,29 +1,29 @@
+
+Scenemanager · TS
 import { 
     Engine, Scene,
     HemisphericLight, UniversalCamera, 
-    Vector3, Color3,
+    Vector3, Color3, Color4,
     MeshBuilder, StandardMaterial,
     WebXRDefaultExperience,
     type IWebXRHitResult,
     WebXRFeatureName,
     WebXRHitTest,
+    WebXRState,
     GizmoManager,
     Quaternion,
-    AbstractMesh,
-    PointerDragBehavior,
-    DynamicTexture,
-    Layer,
     TransformNode,
-    WebXRState,
-    Color4,
+    PointerDragBehavior,
+    type Mesh,
+    // DynamicTexture, Layer  <- import these again if you re-enable the background below
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
-
+ 
 import { MoveMeshCommand, ResizeMeshCommand, RotateMeshCommand } from "../WebXRComponents/Command.ts";
 import { SceneBuilderInput } from "./SceneBehaviors";
 import { useEditorStore, UseHistoryStore } from "./SceneStore";
 import { setupCameraControls } from "./BBLCamera";
-import { canEdit, markSystem, setOutline, type SceneMode } from "./SceneObject.ts";
+import { canEdit, getMeta, markSystem, setOutline, type SceneMode } from "./SceneObject";
 
 type ToolMode = 'rotate' | 'position' | 'scale' | 'none';
 
@@ -42,8 +42,8 @@ export class SceneManager {
     public readonly mode: SceneMode;
     public disposed = false;
 
-    public gizmoManager: GizmoManager;
-    public meshDragBehavior: PointerDragBehavior;
+    public gizmoManager: GizmoManager | null = null;
+    public meshDragBehavior: PointerDragBehavior | null = null;
     private inputManager: SceneBuilderInput;
 
     private groundPlane: Mesh;
@@ -51,9 +51,9 @@ export class SceneManager {
     private outlined: TransformNode | null = null;
     private unsubscribeSelection: (() => void) | null = null;
 
-    public attachPositionHistory: (gizmoAxis:any) => void;
-    public attachRotationHistory: (gizmoAxis:any) => void;
-    public attachRescaleHistory: (gizmoAxis:any) => void;
+    // public attachPositionHistory: (gizmoAxis:any) => void;
+    // public attachRotationHistory: (gizmoAxis:any) => void;
+    // public attachRescaleHistory: (gizmoAxis:any) => void;
 
     constructor(canvas: HTMLCanvasElement, mode: SceneMode = "edit") {
         this.mode = mode;
@@ -80,7 +80,7 @@ export class SceneManager {
         this.inputManager.attachControl();
 
         this.unsubscribeSelection = useEditorStore.subscribe((state, prev) => {
-            if (state.selectedMeshId !== prev.setSelectedMeshId || state.revision !== prev.revision) {
+            if (state.selectedMeshId !== prev.selectedMeshId || state.revision !== prev.revision) {
                 this.applySelection(state.selectedMeshId);
             }
         });
@@ -123,6 +123,8 @@ export class SceneManager {
         markSystem(marker);
 
         if (this.mode === "edit") this.initEditing();
+
+        this.WebXRHelper();
 
         this.engine.runRenderLoop(() => {
             this.scene.render();
