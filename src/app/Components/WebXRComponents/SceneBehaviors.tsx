@@ -1,15 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { 
-    Color3, 
-    Scene,  
+import {
     PointerEventTypes,
-    PointerInfo,
-    AbstractMesh,
-    PointerDragBehavior,
-    Vector3,
- } from "@babylonjs/core";
-import { MoveMeshCommand } from "./Command";
-import { UseHistoryStore } from "./SceneStore";
+    type Observer,
+    type PointerInfo,
+    type Scene,
+    type TransformNode,
+} from "@babylonjs/core";
+import { ensureSceneObject } from "./SceneObject";
 
 const outlineColor = new Color3(223, 225, 225); // Red outline color
 const outlineWidth = 0.05;
@@ -18,14 +15,21 @@ export function delay (time: number) {
     return new Promise(resolve => setTimeout(resolve,time));
 }
 
+interface SceneBuilderInputOptions {
+    selectOnPointerDown?: boolean;
+}
+
 export class SceneBuilderInput {
     private _scene: Scene;
     private _observer: any;
-    private _selectedMesh: AbstractMesh | null = null;
-    public _onMeshSelected?: (mesh:AbstractMesh | null) => void;
+    private _selectOnPointerDown: boolean;
+    private _selectedMesh: TransformNode | null = null;
+
+    public _onMeshSelected?: (mesh: TransformNode | null) => void;
     
-    constructor (scene: Scene) {
+    constructor (scene: Scene, options: SceneBuilderInputOptions ={}) {
         this._scene = scene;
+        this._selectOnPointerDown = options.selectOnPointerDown ?? true;
     }
 
     public attachControl(): void {
@@ -63,49 +67,49 @@ export class SceneBuilderInput {
         }
     }
 
-    private _selectMesh(mesh: AbstractMesh) {
-        this._clearSelection();
+    public get selectedObject(): TransformNode | null {
+        return this._selectedMesh;
+    }
+
+    public syncSelected(object: TransformNode | null): void {
+        this._selectedMesh = object;
+    }
+
+    private _selectMesh(mesh: TransformNode | null) {
+        if (mesh === this._selectedMesh) return;
+        
         this._selectedMesh = mesh;
-
-        this._selectedMesh.renderOutline = true;
-        this._selectedMesh.outlineColor = outlineColor;
-        this._selectedMesh.outlineWidth = outlineWidth;
-
+        
         if (this._onMeshSelected) {
             this._onMeshSelected(mesh);
         }
+
+        // this._selectedMesh.renderOutline = true;
+        // this._selectedMesh.outlineColor = outlineColor;
+        // this._selectedMesh.outlineWidth = outlineWidth;
     }
 
-    private _clearSelection(): void {
-        if (this._selectedMesh) {
-            this._selectedMesh.renderOutline = false;
-            this._selectedMesh = null;
+    // private _clearSelection(): void {
+    //     if (this._selectedMesh) {
+    //         this._selectedMesh.renderOutline = false;
+    //         this._selectedMesh = null;
 
-            if (this._onMeshSelected) {
-                this._onMeshSelected(null)
-            }
-        }
-    }
-
-    public get selectedMesh(): AbstractMesh | null {
-        return this._selectedMesh;
-    }
+    //         if (this._onMeshSelected) {
+    //             this._onMeshSelected(null)
+    //         }
+    //     }
+    // }
 
     private _handlePointerSelect(pointerInfo: PointerInfo): void {
         const event = pointerInfo.event as PointerEvent;
         if (event.button !== 0) return; // Reject everything that are not Left-Clicks
 
-        const pickInfo = pointerInfo.pickInfo; // Fetch 3D data of where cursor is pointing
+        const pickInfo = pointerInfo.pickInfo; 
         
         if (pickInfo && pickInfo.hit && pickInfo.pickedMesh) { // Check if internal raycast hits a mesh
-            const mesh = pickInfo.pickedMesh;
-            if (mesh.name === "plane") {
-                this._clearSelection();
-                return;
-            }            
-            this._selectMesh(mesh);
+            this._selectMesh(ensureSceneObject(pickInfo.pickedMesh));
         } else {
-            this._clearSelection()
+            this._selectMesh(null);
         }
     }
 

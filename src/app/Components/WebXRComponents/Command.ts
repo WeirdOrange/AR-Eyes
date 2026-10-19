@@ -1,11 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { 
+    Mesh,
     MeshBuilder, 
     Quaternion,
+    Scene,
+    TransformNode,
     Vector3 
 } from "@babylonjs/core";
 import { SceneManager } from "./SceneManager";
 import { useEditorStore } from "./SceneStore";
+import { applyLockState, getMeta } from "./SceneObject";
 
 export interface InputCommand {
     // UNDO AND EXECUTE ACTIONS THROUGH COMMANDS
@@ -13,6 +17,17 @@ export interface InputCommand {
     undo(manager:SceneManager): void;
 }
 
+function findObject(manager: SceneManager, id: string): TransformNode | null {
+    const node = manager.scene.getNodeById(id);
+    return node instanceof TransformNode ? node : null;
+}
+
+function deselectIfSelected(id: string): boolean {
+    const editor = useEditorStore.getState();
+    if (editor.selectedMeshId !== id) return false;
+    editor.setSelectedMeshId(null);
+    return true;
+}
 
 // Command for Removing existing Mesh Object
 export class RemoveMeshObjCommand implements InputCommand {
@@ -53,86 +68,68 @@ export class RemoveMeshObjCommand implements InputCommand {
     }
 }
 
+const FACTORIES: Record<string, (name: string, options: any, scene: Scene) => Mesh> = {
+    "box": (n, o, s) => MeshBuilder.CreateBox(n, o, s),
+    "sphere": (n, o, s) => MeshBuilder.CreateSphere(n, o, s),
+    "capsule": (n, o, s) => MeshBuilder.CreateCapsule(n, o, s),
+    "cylinder": (n, o, s) => MeshBuilder.CreateCylinder(n, o, s),
+    "disc": (n, o, s) => MeshBuilder.CreateDisc(n, o, s),
+    "dashed lines": (n, o, s) => MeshBuilder.CreateDashedLines(n, o, s),
+}
+
+export function createPrimitive(scene: Scene, name: string, type: string, options: any): Mesh | null {
+    const factory = FACTORIES[type];
+    if (!factory) {
+        console.warn("createPrimitive: unknown mesh type", type);
+        return null;
+    }
+    return factory(name, options, scene);
+}
+
 // Command for Adding new Mesh Object
-export class AddMeshObjCommand extends RemoveMeshObjCommand implements InputCommand {
+export class AddMeshObjCommand implements InputCommand {
+    private meshId: string;
     private type: string;
     private spawnPosition: Vector3;
     private options: any;
-    // public name: string;
+    private createdBy: string | undefined;
+    private displayName: string | undefined;
 
-    constructor ( meshId:string, type: string, spawnPosition: Vector3, options: any){
-        super(meshId);
+    constructor(meshId: string, type: string, spawnPosition: Vector3, options: any, createdBy?: string | null, displayName?: string) {
+        this.meshId = meshId;
         this.type = type;
-        this.spawnPosition = spawnPosition;
+        this.spawnPosition = spawnPosition.clone();
         this.options = options;
-        // this.name = `Added ${this.meshId}`;
+        this.createdBy = createdBy ?? undefined;
+        this.displayName = displayName;
     }
 
     execute(manager: SceneManager): void {
-        const mesh = manager.scene.getMeshById(this.meshId);
-        if (mesh) {
-            super.undo(manager);
-        } else {
-            switch (this.type){
-                case "box": {
-                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
-                    const box = MeshBuilder.CreateBox(this.meshId, this.options, manager.scene);
-                    box.position = this.spawnPosition;
-                    box.computeWorldMatrix(true);
-
-                    console.log("Added Box Mesh ", this.meshId);
-                    break;
-                }
-                case "capsule": {
-                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
-                    const box = MeshBuilder.CreateCapsule(this.meshId, this.options, manager.scene);
-                    box.position = this.spawnPosition;
-                    box.computeWorldMatrix(true);
-
-                    console.log("Added Capsule Mesh ", this.meshId);
-                    break;
-                }
-                case "cylinder": {
-                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
-                    const box = MeshBuilder.CreateCylinder(this.meshId, this.options, manager.scene);
-                    box.position = this.spawnPosition;
-                    box.computeWorldMatrix(true);
-
-                    console.log("Added Cylinder Mesh ", this.meshId);
-                    break;
-                }
-                case "dashed lines": {
-                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
-                    const box = MeshBuilder.CreateDashedLines(this.meshId, this.options, manager.scene);
-                    box.position = this.spawnPosition;
-                    box.computeWorldMatrix(true);
-
-                    console.log("Added Dashed Lines Mesh ", this.meshId);
-                    break;
-                }
-                // case "decal": {
-                //     const box = MeshBuilder.CreateDecal(this.meshId, this.options, manager.scene);
-                //     box.position = this.spawnPosition;
-                //    box.computeWorldMatrix(true);
-                
-                //     console.log("Added Decal Mesh ", this.meshId);
-                //     break;
-                // }
-                case "disc": {
-                    // const box = MeshBuilder.CreateBox(`box_${Date.now()}`, {size: 2}, this.scene);
-                    const box = MeshBuilder.CreateDisc(this.meshId, this.options, manager.scene);
-                    box.position = this.spawnPosition;
-                    box.computeWorldMatrix(true);
-                    
-                    console.log("Added Disc Mesh ", this.meshId);
-                    break;
-                }
-            }
+        const existing = findObject(manager, this.meshId);if (existing) {
+            existing.setEnabled(true);
+            return;
         }
+ 
+        const mesh = createPrimitive(manager.scene, this.meshId, this.type, this.options);
+        if (!mesh) return;
+        mesh.position.copyFrom(this.spawnPosition);
+        mesh.computeWorldMatrix(true);
+ 
+        tagObject(mesh, {
+            kind: "primitive",
+            name: this.displayName ?? this.type,
+            shape: this.type,
+            shapeOptions: { ...this.options },
+            createdBy: this.createdBy,
+        });
     }
-    
+ 
     undo(manager: SceneManager): void {
-        super.execute(manager);
+        const node = findObject(manager, this.meshId);
+        if (!node) return;
+ 
+        node.setEnabled(false);
+        deselectIfSelected(this.meshId);
     }
 }
 
@@ -175,19 +172,17 @@ export class RotateMeshCommand implements InputCommand {
         this.newAngle = newAngle.clone();
     }
 
-    execute(manager: SceneManager): void {
-        const mesh = manager.scene.getMeshById(this.meshId);
-        if (mesh && mesh.rotationQuaternion) {
-            mesh.rotationQuaternion.copyFrom(this.newAngle);
+    private apply(manager: SceneManager, angle: Quaternion): void {
+        const node = findObject(manager, this.meshId);
+        if (!node) return;
+        if (!node.rotationQuaternion) {
+            node.rotationQuaternion = Quaternion.FromEulerVector(node.rotation);
         }
+        node.rotationQuaternion.copyFrom(angle);
     }
-
-    undo(manager: SceneManager): void {
-        const mesh = manager.scene.getMeshById(this.meshId);
-        if (mesh && mesh.rotationQuaternion) {
-            mesh.rotationQuaternion.copyFrom(this.prevAngle);
-        }
-    }
+ 
+    execute(manager: SceneManager): void { this.apply(manager, this.newAngle); }
+    undo(manager: SceneManager): void { this.apply(manager, this.prevAngle); }
 }
 
 export class ResizeMeshCommand implements InputCommand {
@@ -195,27 +190,64 @@ export class ResizeMeshCommand implements InputCommand {
     private prevScale: Vector3;
     private newScale: Vector3;
     
-    constructor (meshId:string, prevScale:Vector3, newScale:Vector3)  {
+    constructor(meshId: string, prevScale: Vector3, newScale: Vector3) {
         this.meshId = meshId;
-        this.prevScale = prevScale;
-        this.newScale = newScale;
+        this.prevScale = prevScale.clone();
+        this.newScale = newScale.clone();
+    }
+ 
+    private apply(manager: SceneManager, scale: Vector3): void {
+        const node = findObject(manager, this.meshId);
+        if (!node) return;
+        node.scaling.copyFrom(scale);
+        node.computeWorldMatrix(true);
+    }
+ 
+    execute(manager: SceneManager): void { this.apply(manager, this.newScale); }
+    undo(manager: SceneManager): void { this.apply(manager, this.prevScale); }
+}
+
+export class LockMeshCommand implements InputCommand {
+    private meshId: string;
+    private locked: boolean;
+    private previous: boolean | null = null;
+
+    constructor(meshId: string, locked: boolean) {
+        this.meshId = meshId;
+        this.locked = locked;
     }
 
     execute(manager: SceneManager): void {
-        const mesh = manager.scene.getMeshById(this.meshId);
-        if (mesh) {
-            console.log("Executing Size Change: ", this.newScale);
-            mesh.scaling = this.newScale;
-            mesh.computeWorldMatrix(true);
-        }
+        const node = findObject(manager, this.meshId);
+        if (!node) return;
+        this.previous = getMeta(node)?.locked ?? false;
+        applyLockState(node, this.locked);
     }
 
     undo(manager: SceneManager): void {
-        const mesh = manager.scene.getMeshById(this.meshId);
-        if (mesh) {
-            console.log("Undo Size Change: ", this.prevScale);
-            mesh.scaling = this.prevScale;
-            mesh.computeWorldMatrix(true);
+        const node = findObject(manager, this.meshId);
+        if (!node) return;
+        applyLockState(node, this.previous ?? !this.locked);
+    }
+}
+
+export class AddExistingObjectCommand implements InputCommand {
+    private ids: string[];
+   
+    constructor(ids: string | string[]) {
+        this.ids = Array.isArray(ids) ? [...ids] : [ids];
+    }
+
+    execute(manager: SceneManager): void {
+        for (const id of this.ids) findObject(manager, id)?.setEnabled(true);
+    }
+
+    undo(manager: SceneManager): void {
+        for (const id of this.ids) {
+            const node = findObject(manager, id);
+            if (!node) continue;
+            node.setEnabled(false);
+            deselectIfSelected(id);
         }
     }
 }

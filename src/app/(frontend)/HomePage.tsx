@@ -120,7 +120,7 @@ export default function Home() {
                         <img src={greekImage} alt="Greek Image" className="object-cover w-full h-full" />
                     </motion.div>
                     
-                    <div className="relative z-20 px-6 w-full max-w-4xl mx-auto -mt-60 md:mt-0">
+                    <div className="relative z-20 px-6 w-full max-w-4xl mx-auto -mt-60">
                         <h1 className="text-5xl md:text-7xl lg:text-8xl font-serif font-bold italic text-white mb-4 md:mb-6 drop-shadow-lg">
                             AR EYES
                         </h1>
@@ -132,7 +132,7 @@ export default function Home() {
 
                 <div className="w-full bg-transparent flex flex-col justify-center items-center text-center">
                     <section className="relative w-full pb-12 md:pb-20 -mt-24 md:-mt-48 lg:-mt-72 xl:-mt-96 bg-linear-to-b from-transparent from-10% md:from-25% to-soft-purple to-65%">
-                        <div className="absolute -top-105 md:top-0 -left-115 w-600 md:left-0 md:w-700 overflow-hidden leading-0 pointer-events-none">
+                        <div className="absolute -top-105 md:-top-20 -left-115 w-600 md:left-0 md:w-700 overflow-hidden leading-0 pointer-events-none">
                             <svg
                                 className={`w-full block h-[70vh]`}
                                 viewBox="0 0 1440 320"

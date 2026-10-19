@@ -4,29 +4,36 @@ import { FiChevronsRight, FiHome } from "react-icons/fi";
 import logo from "../../assets/AREYESLOGO2.svg"
 
 import "@babylonjs/loaders/glTF";
-import { loadModelToScene } from "./LoadModeltoScene";
+import { loadModelToScene, resolveModelUrl } from "./LoadModeltoScene";
+import { ModelPicker, type LibraryModel } from "./ModelPicker";
 import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
+import { useSceneMetaStore } from "./SceneStore";
 
-export const Sidebar = ({ manager }: SceneComponentProp) => {
+export const Sidebar = ({ manager, userId }: SceneComponentProp & {userId?: string | null}) => {
+  const sceneTitle = useSceneMetaStore((state) => state.title);
   const [open, setOpen] = useState<boolean>(false);
   const [selected, setSelected] = useState<string>("");
   
   const [loadProgress, setLoadProgress] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const [isChoosing, setIsChoosing] = useState<boolean>(false);
   const [models, setModels] = useState([]);
   const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
 
-  const handleLoadModel = async (url: string) => {
+  const handleLoadModel = async (model: LibraryModel) => {
     try {
       setIsLoading(true);
       setLoadProgress(0);
+      setLoadError(null);
       
       console.log("Manager reference:", manager);
     
-      await loadModelToScene( {manager} , url, (progress) => {
+      await loadModelToScene( {manager} , resolveModelUrl(model.r2_modeL_path), (progress) => {
           setLoadProgress(progress);
-      });
+
+      }, {createdBy: userId, modelId: model.id, displayName: model.name});
       console.log("Model loaded successfully.");
 
       setIsLoading(false);
@@ -36,38 +43,40 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
     }
   }
 
-  const fetchModels = async () => {
-    try {
-        const response = await fetch("/api/fetchModel");
-        const data = await response.json();
+  const toggleOpen = () => setOpen((value) => !value);
 
-        if (data.success) {
-            const modelFiles = data.files.filter((f) => f.key.endsWith('.gltf') || f.key.endsWith('.glb') || f.key.endsWith('.obj'));
-            setModels(modelFiles);
-        }
-    } catch (error) {
-        console.error("Error fetching models:", error);
-    }
-  }
+  // const fetchModels = async () => {
+  //   try {
+  //       const response = await fetch("/api/fetchModel");
+  //       const data = await response.json();
 
-  const handleChooseModel = () => {
-    setIsChoosing(true);
-    fetchModels();
-  }
+  //       if (data.success) {
+  //           const modelFiles = data.files.filter((f) => f.key.endsWith('.gltf') || f.key.endsWith('.glb') || f.key.endsWith('.obj'));
+  //           setModels(modelFiles);
+  //       }
+  //   } catch (error) {
+  //       console.error("Error fetching models:", error);
+  //   }
+  // }
 
-  const toggleOpen = () => {
-    if (open) {
-      setOpen(false);
-    } else {
-      setIsChoosing(true);
-      handleChooseModel();
-      setOpen(true);
-    }
-  }
+  // const handleChooseModel = () => {
+  //   setIsChoosing(true);
+  //   fetchModels();
+  // }
 
-  useEffect(() => {
-    fetchModels();
-  }, []);
+  // const toggleOpen = () => {
+  //   if (open) {
+  //     setOpen(false);
+  //   } else {
+  //     setIsChoosing(true);
+  //     handleChooseModel();
+  //     setOpen(true);
+  //   }
+  // }
+
+  // useEffect(() => {
+  //   fetchModels();
+  // }, []);
 
   return (
     <>
@@ -98,7 +107,7 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
       >
         <div className={`w-full h-fit flex ${open ? "items-center hover:bg-light-blue":"items-center hover:bg-slate-100"}`}
         onClick={() => toggleOpen()}>
-          <p className={`w-full text-xs font-dm text-dark-gray pl-2 ${open ? "truncate" : ""}`}>Title of a Project</p>
+          <p className={`w-full text-xs font-dm text-dark-gray pl-2 ${open ? "truncate" : ""}`}>{sceneTitle}</p>
 
           <div className="w-fit h-full pl-2">
             <ToggleClose open={open} setOpen={setOpen} />
@@ -154,23 +163,11 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
           notifs={0}
         />
         
-        {isChoosing && (
-          <div className="w-full h-full">
-            {models.map((model) => {
-              const fullUrl = `${r2_Bucket_Url}/${model.key}`;
-              const modelName = model.key.split(/_(.+)/);
-              
-              return (
-                <button 
-                  key={model.key}
-                  onClick={() => handleLoadModel(fullUrl)}
-                  className="mb-2 h-12 w-full bg-blue-500 text-white text-xs pl-2 pr-2 border rounded-lg"
-                >
-                  {modelName}
-                </button>
-              );
-          })}
-        </div>
+        {open && (
+          <>
+            {loadError && <p role="alert" className="px-2 pt-2 text-xs text-red-700">{loadError}</p>}
+            <ModelPicker onPick={handleLoadModel} disabled={isLoading} />
+          </>
         )}
       </div>
     </div>

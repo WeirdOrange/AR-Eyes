@@ -1,54 +1,72 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { SceneComponentProp } from "./ObjectProperty";
-import { useEditorStore } from "../SceneStore";
+import { useEditorStore, UseHistoryStore } from "../SceneStore";
+import { MoveMeshCommand } from "../Command";
+import { canEdit } from "../SceneObject";
+
+type Axis = "x" | "y" | "z";
+const AXES: Axis[] = ["x", "y", "z"];
 
 export const Mesh1LayoutProperty = ({ manager }: SceneComponentProp) => {
     const selectedMeshId = useEditorStore((state) => state.selectedMeshId);
-    
+    const revision = useEditorStore((state) => state.revision);
+    const executeCommand = UseHistoryStore((state) => state.executeCommand);
+
     const xRef = useRef<HTMLInputElement>(null);
     const yRef = useRef<HTMLInputElement>(null);
     const zRef = useRef<HTMLInputElement>(null);
-    
-    const handlePositionChange = (axis: "x" | "y" | "z", value: string) => {
-        if (!manager || !selectedMeshId) return;
 
-        const selectedMesh = manager.scene.getMeshById(selectedMeshId)
-        const parsedValue = parseFloat(value);
-        if (!isNaN(parsedValue) && selectedMesh) {
-            selectedMesh.position[axis] = parsedValue;
-        }
-    };
-    
+    // Objects (including imported-model roots), not just meshes.
+    // `revision` re-reads the lock flag after lock/unlock commands.
+    const node = useMemo(
+        () => (manager && selectedMeshId ? manager.getObject(selectedMeshId) : null),
+        [manager, selectedMeshId, revision]
+    );
+    const editable = canEdit(manager?.mode ?? "view", node);
+
+    // Keep the inputs in step with the object (gizmo drags, undo/redo, ...)
+    // without a requestAnimationFrame loop running forever.
     useEffect(() => {
-        if (!manager) return;
-        if (!selectedMeshId) return manager.showGizmoMode(selectedMeshId, 'none');
-        const selectedMesh = manager.scene.getMeshById(selectedMeshId);
-        if (!selectedMesh) return;
+        if (!node) return;
+        const inputs: Record<Axis, HTMLInputElement | null> = { x: xRef.current, y: yRef.current, z: zRef.current };
 
-        let animationFrameId: number;
-        const updateUI = () => {
-            if (xRef.current && yRef.current && zRef.current) {
-            if (document.activeElement !== xRef.current && xRef.current.value !== selectedMesh.position.x.toFixed(2)) {
-                xRef.current.value = selectedMesh.position.x.toFixed(2);
+        const sync = () => {
+            for (const axis of AXES) {
+                const el = inputs[axis];
+                if (el && document.activeElement !== el) el.value = node.position[axis].toFixed(2);
             }
-            if (document.activeElement !== yRef.current && yRef.current.value !== selectedMesh.position.y.toFixed(2)) {
-                yRef.current.value = selectedMesh.position.y.toFixed(2);
-            }
-            if (document.activeElement !== zRef.current && zRef.current.value !== selectedMesh.position.z.toFixed(2)) {
-                zRef.current.value = selectedMesh.position.z.toFixed(2);
-            }
-        }
+        };
 
-            // Request next frame
-            animationFrameId = requestAnimationFrame(updateUI);
-        }
-
-        updateUI();
-
+        sync();
+        const observer = node.onAfterWorldMatrixUpdateObservable.add(sync);
         return () => {
-            cancelAnimationFrame(animationFrameId);
+            node.onAfterWorldMatrixUpdateObservable.remove(observer);
+        };
+    }, [node, revision]);
+
+    // One undoable command per committed edit (blur / Enter), not one per keystroke.
+    const commit = (axis: Axis, el: HTMLInputElement) => {
+        if (!manager || !node || !editable) return;
+
+        const value = parseFloat(el.value);
+        if (!Number.isFinite(value)) {
+            el.value = node.position[axis].toFixed(2);
+            return;
         }
-    },[manager, selectedMeshId]);
+        // Compare what the user can SEE: focusing and leaving a field must not
+        // "round" the position and create a history entry.
+        if (value.toFixed(2) === node.position[axis].toFixed(2)) return;
+
+        const next = node.position.clone();
+        next[axis] = value;
+        executeCommand(new MoveMeshCommand(node.id, node.position, next), manager);
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === "Enter") e.currentTarget.blur(); // blur commits
+    };
+
+    const inputClass = "w-full text-purple-gray -mr-2 disabled:opacity-50";
 
     return (
         <>
@@ -58,41 +76,23 @@ export const Mesh1LayoutProperty = ({ manager }: SceneComponentProp) => {
             <div className="grow border-t text-text"></div>
         </div>
 
-        
         <div className="property-content grid grid-cols-3">
-            <div className="x w-full pl-4 pr-4 mt-2 flex gap-2">
-                <label className="w-fit font-afacad text-left text-sm">
-                X: 
-                </label>
-                <input 
-                type="number" 
-                ref={xRef} 
-                onChange={(e) => handlePositionChange("x", e.target.value)} 
-                className="w-full text-purple-gray -mr-2"
-                />
-            </div>
-            <div className="y w-full pl-4 pr-4 mt-2 flex gap-2">
-                <label className="w-fit font-afacad text-left text-sm">
-                Y: 
-                </label>
-                <input 
-                type="number" 
-                ref={yRef}
-                onChange={(e) => handlePositionChange("y", e.target.value)} 
-                className="w-full text-purple-gray -mr-2"
-                />
-            </div>
-            <div className="z w-full pl-4 pr-4 mt-2 flex gap-2">
-                <label className="w-fit font-afacad text-left text-sm">
-                Z: 
-                </label>
-                <input 
-                type="number"
-                ref={zRef}
-                onChange={(e) => handlePositionChange("z", e.target.value)} 
-                className="w-full text-purple-gray -mr-2"
-                />
-            </div>
+            {([["x", xRef], ["y", yRef], ["z", zRef]] as const).map(([axis, ref]) => (
+                <div key={axis} className={`${axis} w-full pl-4 pr-4 mt-2 flex gap-2`}>
+                    <label className="w-fit font-afacad text-left text-sm">
+                        {axis.toUpperCase()}:
+                    </label>
+                    <input
+                        type="number"
+                        step="0.1"
+                        ref={ref}
+                        disabled={!editable}
+                        onBlur={(e) => commit(axis, e.currentTarget)}
+                        onKeyDown={handleKeyDown}
+                        className={inputClass}
+                    />
+                </div>
+            ))}
         </div>
         </>
     )

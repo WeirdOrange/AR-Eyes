@@ -86,7 +86,7 @@ export default function Onboarding() {
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                             placeholder="How should we call you?"
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all"
+                            className="w-full px-4 py-3 bg-gray-50 text-dark-blue border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all"
                             maxLength={50}
                         />
                     </div>
@@ -101,7 +101,7 @@ export default function Onboarding() {
                             onChange={(e) => setDescription(e.target.value)}
                             placeholder="3D Creator, AR Enthusiast..."
                             rows={3}
-                            className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all resize-none"
+                            className="w-full px-4 py-3 bg-gray-50 text-dark-blue border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition-all resize-none"
                             maxLength={150}
                         />
                     </div>

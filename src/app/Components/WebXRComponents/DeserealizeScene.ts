@@ -1,61 +1,181 @@
-import { MeshBuilder, Quaternion, Vector3 } from "@babylonjs/core";
+import {
+    Color3,
+    MeshBuilder,
+    Quaternion,
+    StandardMaterial,
+    Vector3,
+    type TransformNode,
+} from "@babylonjs/core";
 import type { SceneManager } from "./SceneManager";
+import { createPrimitive } from "./Command";
+import { importModel, resolveModelUrl } from "./LoadModeltoScene";
+import { getMeta, listSceneObjects, tagObject, type ObjectKind } from "./SceneObject";
 
-export const deserializeSceneData = (manager: SceneManager, sceneData: any) => {
-    if (!sceneData || !sceneData.meshes) {
-        console.warn("No valid scene data found to deserialize.");
-        return;
+interface Vec3 {x: number, y: number, z: number};
+interface Quat extends Vec3 {w: number};
+
+export interface SerializedObject {
+    id: string;
+    name: string;
+    kind: ObjectKind;
+    shape?: string;
+    shapeOptions?: Record<string, unknown>;
+    libraryKey?: string;
+    modelId?: string;
+    position: Vec3;
+    rotation: Quat;
+    scaling: Vec3;
+    locked: boolean;
+    createdBy?: string;
+    createdAt?: string;
+}
+
+export interface SerializedScene {
+    version: 2;
+    objects: SerializedObject[];
+}
+
+export const SerializeSceneData = (manager: SceneManager) => {
+    const objects: SerializedObject[] = [];
+
+    for (const node of listSceneObjects(manager.scene)) {
+        const meta = getMeta(node);
+        if (!meta) continue;
+
+        const restorable = meta.kind === "library" ? !!meta.libraryKey : !!meta.shape;
+        if (!restorable) {
+            console.warn("Seriralize Scene Data: Skipping object that has no rebuild recipe: ", node.id);
+            continue;
+        }
+
+        const q = node.rotationQuartenion ?? Quaternion.FromEulerVector(node.rotation);
+        objects.push({
+            id: node.id,
+            name: meta.name,
+            kind: meta.kind,
+            shape: meta.shape,
+            shapeOptions: meta.shapeOptions,
+            libraryKey: meta.libraryKey,
+            modelId: meta.modelId,
+            position: { x: node.position.x, y: node.position.y, z: node.position.z },
+            rotation: { x: q.x, y: q.y, z: q.z, w: q.w },
+            scaling: { x: node.scaling.x, y: node.scaling.y, z: node.scaling.z },
+            locked: meta.locked,
+            createdBy: meta.createdBy,
+            createdAt: meta.createdAt,
+        });
+    }
+    
+    return {version: 2, objects};
+}
+
+function applyTransform(node: TransformNode, o: {position: Vec3; rotation: any; scaling: Vec3}): void {
+    node.position.set(o.position.x, o.position.y, o.position.z);
+
+    if (o.rotation?.w !== undefined) {
+        node.rotationQuaternion = new Quaternion(o.rotation.x, o.rotation.y, o.rotation.z, o.rotation.w);
+    } else if (o.rotation) {
+        node.rotation.set(o.rotation.x, o.rotation.y, o.rotation.z);
     }
 
+    node.scaling.set(o.scaling.x, o.scaling.y, o.scaling.z);
+}
+
+async function restoreObject(manager: SceneManager, o: SerializedObject): Promise<void> {
+    const scene = manager.scene;
+    let node: TransformNode | null = null;
+
+    if (o.kind === "library" && o.libraryKey) {
+        try {
+            node = await importModel(scene, resolveModelUrl(o.libraryKey), {
+                id: o.id,
+                displayName: o.name,
+                modelId: o.modelId,
+                createdBy: o.createdBy,
+                placeOnFloor: false,
+            });
+        } catch (error) {
+            console.error("Could not load model ", o.libraryKey, error);
+            const placeholder = MeshBuilder.CreateBox(o.id, {size: 1}, scene);
+            const mat = new StandardMaterial(`${o.id}_missing`, scene);
+            mat.wireframe = true;
+            mat.emissiveColor = new Color3(1, 0.3, 0.3);
+            mat.disableLighting = true;
+
+            placeholder.material = mat;
+            node = placeholder;
+        }
+    } else if (o.shape) {
+        node = createPrimitive(scene, o.id, o.shape, o.shapeOptions ?? {});
+    }
+
+    if (!node) return;
+
+    applyTransform(node, o);
+    tagObject(node, {
+        kind: o.kind,
+        name: o.name,
+        shape: o.shape,
+        shapeOptions: o.shapeOptions,
+        libraryKey: o.libraryKey,
+        modelId: o.modelId,
+        locked: !!o.locked,
+        createdBy: o.createdBy,
+        createdAt: o.createdAt,
+    })
+}
+
+function restoreLegacy(manager: SceneManager, sceneData: any): void {
     sceneData.meshes.forEach((meshData: any) => {
         let newMesh;
+        let shape: string;
+        let shapeOptions: Record<string, unknown>;
 
         const width = meshData.baseSize?.x || 1;
         const height = meshData.baseSize?.y || 1;
         const depth = meshData.baseSize?.z || 1;
+        const lowerName = String(meshData.name ?? "").toLowerCase();
 
-        if (meshData.name.toLowerCase().includes("sphere")) {
-            newMesh = MeshBuilder.CreateSphere(meshData.name, {diameter: width}, manager.scene);
-        } else if (meshData.name.toLowerCase().includes("cylinder")) {
-            newMesh = MeshBuilder.CreateCylinder(meshData.name, {height: height, diameter: width}, manager.scene);
+        if (lowerName.includes("sphere")) {
+            shape = "sphere";
+            shapeOptions = {diameter: width};
+            newMesh = MeshBuilder.CreateSphere(meshData.name, shapeOptions, manager.scene);
+        } else if (lowerName.includes("cylinder")) {
+            shape = "cylinder";
+            shapeOptions = { height, diameter: width };
+            newMesh = MeshBuilder.CreateCylinder(meshData.name, shapeOptions, manager.scene);
         } else {
-            newMesh = MeshBuilder.CreateBox(meshData.name, {
-                width: width,
-                height: height,
-                depth: depth
-            }, manager.scene);
+            shape = "box";
+            shapeOptions = { width, height, depth };
+            newMesh = MeshBuilder.CreateBox(meshData.name, shapeOptions, manager.scene);
         }
-
-        // TODO: Add hidden id to imported mesh
 
         newMesh.id = meshData.id;
         newMesh.name = meshData.name;
+        applyTransform(newMesh, meshData);
+        tagObject(newMesh, {kind: "primitive", name: meshData.name, shape, shapeOptions});
+    })
+}
 
-        newMesh.position = new Vector3(
-            meshData.position.x,
-            meshData.position.y,
-            meshData.position.z
+export const deserializeSceneData = async (manager: SceneManager, sceneData: any): Promise<void> => {
+    if (!sceneData) {
+        console.warn("No valid scene data found to deserialize.");
+        return;
+    }
+
+    if (Array.isArray(sceneData.objects)) {
+        await Promise.all(
+            sceneData.objects.map((o: SerializedObject) => 
+                restoreObject(manager, o)
+                .catch((error) => console.error("Failed to restore object", o?.id, error)))
         );
+        return;
+    }
 
-        if (meshData.rotation.w !== undefined) {
-            newMesh.rotationQuaternion = new Quaternion(
-                meshData.rotation.x,
-                meshData.rotation.y,
-                meshData.rotation.z,
-                meshData.rotation.w
-            );
-        } else {
-            newMesh.rotation = new Vector3(
-                meshData.rotation.x,
-                meshData.rotation.y,
-                meshData.rotation.z
-            );
-        }
+    if (Array.isArray(sceneData.meshes)) {
+        restoreLegacy(manager, sceneData);
+        return;
+    }
 
-        newMesh.scaling = new Vector3(
-            meshData.scaling.x,
-            meshData.scaling.y,
-            meshData.scaling.z
-        )
-    });
+    console.warn("No valid scene data found to deserialize.");
 }
