@@ -1,4 +1,4 @@
-import { Scene, Tools } from "@babylonjs/core";
+import { Tools } from "@babylonjs/core";
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { SceneManager } from "../app/Components/WebXRComponents/SceneManager"
 import { SerializeSceneData } from "../app/Components/WebXRComponents/DeserealizeScene"

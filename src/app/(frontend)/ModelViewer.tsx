@@ -5,7 +5,7 @@ import { ModelSceneManager, DEFAULT_EDIT_STATE, editStatesEqual, normalizeEditSt
 import { ModelSidebar } from "../Components/ModelComponents/ModelSidebar";
 import ModelEditPanel from "../Components/ModelComponents/ModelEditPanel";
 import SharePanel from "../Components/ModelComponents/SharePanel";
-import { fetchModel, getCurrentUserId, updateModel, type ModelRecord, type Visibility } from "../Components/ModelComponents/modelApi";
+import { fetchModel, getCurrentUserId, updateModel, type ModelRecord, type Visibility } from "../Components/ModelComponents/ModelApi";
 
 import { FiChevronsRight, FiHome } from "react-icons/fi";
 const options = [
@@ -86,7 +86,6 @@ export default function ModelViewer () {
     }, [])
 
     useEffect(() => {
-        const canvas = reactCanvas.current;
         if (!reactCanvas.current || !modelUrl) return;
 
         setSceneLoading(true);
@@ -95,7 +94,7 @@ export default function ModelViewer () {
         setIsPointCloudVisible(false);
 
         const manager = new ModelSceneManager(
-            canvas,
+            reactCanvas.current,
             modelUrl,
             pointCloudUrl,
             {

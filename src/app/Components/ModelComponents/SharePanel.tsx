@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FiCheck, FiCopy, FiShare2 } from "react-icons/fi";
 import PanelSheet from "./PanelSheet";
-import type { Visibility } from "./modelApi";
+import type { Visibility } from "./ModelApi";
 
 interface SharePanelProps {
     modelId: string;

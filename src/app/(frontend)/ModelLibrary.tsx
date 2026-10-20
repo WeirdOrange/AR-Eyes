@@ -18,7 +18,6 @@ const tempData = [
     { name: "Model A", imageSrc: tempImage },
     { name: "Model B", imageSrc: tempImage },
 ];
-const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
 
 export default function ModelLibraryPage() {
     const navigate = useNavigate();

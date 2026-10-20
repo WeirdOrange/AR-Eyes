@@ -9,7 +9,7 @@ import performance from '../assets/performance.png';
 import exporting from '../assets/export.png';
 import upload from '../assets/upload.png';
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import DragNDropBox from "../Components/DragNDrop.tsx";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";

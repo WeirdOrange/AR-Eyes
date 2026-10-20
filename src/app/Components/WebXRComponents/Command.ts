@@ -10,6 +10,7 @@ import {
 import { SceneManager } from "./SceneManager";
 import { useEditorStore } from "./SceneStore";
 import { applyLockState, getMeta, tagObject } from "./SceneObject";
+import { populateWall, type WallOptions } from "../FloorPlanner/Wallbuilder";
 
 export interface InputCommand {
     // UNDO AND EXECUTE ACTIONS THROUGH COMMANDS
@@ -250,4 +251,31 @@ export class AddExistingObjectCommand implements InputCommand {
             deselectIfSelected(id);
         }
     }
+}
+
+export class UpdateWallCommand implements InputCommand {
+    private wallId: string;
+    private previous: WallOptions;
+    private next: WallOptions;
+ 
+    constructor(wallId: string, previous: WallOptions, next: WallOptions) {
+        this.wallId = wallId;
+        this.previous = { ...previous, openings: previous.openings.map((o) => ({ ...o })) };
+        this.next = { ...next, openings: next.openings.map((o) => ({ ...o })) };
+    }
+ 
+    private apply(manager: SceneManager, options: WallOptions): void {
+        const root = findObject(manager, this.wallId);
+        if (!root) return;
+ 
+        // dispose() without "dispose materials": wall materials are shared between walls.
+        for (const child of root.getChildren().slice()) child.dispose();
+        populateWall(root, options);
+ 
+        const meta = getMeta(root);
+        if (meta) meta.shapeOptions = { ...options, openings: options.openings.map((o) => ({ ...o })) };
+    }
+ 
+    execute(manager: SceneManager): void { this.apply(manager, this.next); }
+    undo(manager: SceneManager): void { this.apply(manager, this.previous); }
 }
