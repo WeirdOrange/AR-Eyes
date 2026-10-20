@@ -1,11 +1,13 @@
 
 interface LibraryContainersProps {
     name: string,
+    last_modified: string,
+    avatar: string;
     imageSrc: string,
     ref: string | null,
 }
 
-export default function LibraryContainers({ name, imageSrc, ref }: LibraryContainersProps) {
+export default function LibraryContainers({ name, last_modified, avatar, imageSrc, ref }: LibraryContainersProps) {
     function handleClick() {
         try {
             if (ref) {
@@ -25,10 +27,12 @@ export default function LibraryContainers({ name, imageSrc, ref }: LibraryContai
             <div className="absolute bottom-0 left-0 w-full h-[30%] bg-container-partial-transparent-bg px-4 flex flex-col justify-center">
                 <h3 className="text-gray-800 text-sm font-semibold">{name}</h3>
                 
-                <p className="text-gray-400 text-[10px] mt-0.5">Created on: {name}</p>
+                <p className="text-gray-400 text-[10px] mt-0.5">Last Modified: {last_modified}</p>
                 
-                <div className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 bg-[#5A639C] rounded-full shadow-inner" />
-                
+                {/* <div className="absolute right-4 top-1/2 -translate-y-1/2 w-6 h-6 bg-[#5A639C] rounded-full shadow-inner" /> */}
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 size-8 shrink-0 rounded-full bg-trendy-blue grid place-content-center text-sm shadow-inner">
+                    {avatar.slice(0, 1).toUpperCase()}
+                </span>
             </div>
         </div>
     )

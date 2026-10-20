@@ -211,7 +211,7 @@ export default function ModelLibraryPage() {
 
         const fetchModels = async () => {
             try {
-                let query = supabase.from('models').select('*').order('created_at', {ascending: false});
+                let query = supabase.from('models').select('*, profiles (name)').order('modified_at', {ascending: false});
 
                 if (viewMode === 'personal' && userId) {
                     query = query.eq('user_id', userId);
@@ -330,6 +330,8 @@ export default function ModelLibraryPage() {
                             <div key={model.id} onClick={() => handleLoadModelViewer(model)}>
                                 <LibraryContainers 
                                     name={model.name} 
+                                    last_modified={model.modified_at}
+                                    avatar={model.profile.name}
                                     // Use stored thumbnail or fallback to temp image
                                     imageSrc={model.r2_thumbnail_path || tempImage} 
                                     ref={null} 

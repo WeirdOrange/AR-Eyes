@@ -111,7 +111,7 @@ export default function SceneLibraryPage() {
 
             try {
                 let query = supabase.from('scenes')
-                    .select('id, name, r2_thumbnail_path, modified_at')
+                    .select('id, profiles (name), name, r2_thumbnail_path, modified_at')
                     .order('modified_at', {ascending: false});
 
                 if (viewMode === 'personal' && userId) {
@@ -233,6 +233,8 @@ export default function SceneLibraryPage() {
                             >
                                 <LibraryContainers 
                                     name={scene.name || "Untitled Scene"} 
+                                    last_modified={scene.modified_at}
+                                    avatar={scene.profile.name}
                                     imageSrc={scene.r2_thumbnail_path || tempImage} 
                                     ref={null} 
                                 />
