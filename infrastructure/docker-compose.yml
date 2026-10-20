@@ -29,8 +29,11 @@ services:
       dockerfile: Dockerfile
     ports:
       - "4001:4000"
+    env_file:
+      - .env
     environment:
-      - NODEODM_URL=http://nodeodm:3000/?token=${NODEODM_TOKEN}
+      - NODEODM_URL=http://nodeodm:3000/
+      - NODEODM_TOKEN=${NODEODM_TOKEN}
     networks:
       - supabase-bridge
     depends_on:

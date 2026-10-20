@@ -147,16 +147,18 @@ export default function InputGallery() {
 
     const previewRef = useRef<HTMLDivElement | null>(null);
     const [submittedImageCount, setSubmittedImageCount] = useState<number>(0);
+    
+    const [modelName, setModelName] = useState<string>("");
+    const [modelDescription, setModelDescription] = useState<string>("");
     const [visibility, setVisibility] = useState<"private" | "public">("private");
 
     const handleUpload = async () => {
-        console.log("Uploading to NodeODM")
-
         if (!datasetImages || datasetImages.length === 0) {
             console.error("No images found to upload!");
             setStatus('Error: No images selected');
             return;
         };
+        console.log("Uploading to NodeODM")
 
         abortControllerRef.current = new AbortController();
         const signal = abortControllerRef.current.signal;
@@ -166,6 +168,7 @@ export default function InputGallery() {
         
         try {
             const formData = new FormData();
+            console.log("Starting FormData", formData)
 
             // Cloud Point Generation Options
             const odmOptions = [
@@ -199,9 +202,10 @@ export default function InputGallery() {
             });
 
             if (!response.ok) throw new Error(`Upload failed: ${response.statusText}`);
+            console.log("Upload Complete 1", response)
             
             const data = await response.json();
-            // console.log("data: ", data);
+            console.log("data: ", data);
             const taskuuid = data.uuid;
             setTaskId(taskuuid);
             // console.log("TaskID: ", taskuuid)
@@ -362,27 +366,27 @@ export default function InputGallery() {
     const togglePropDrawer = () => {
         setIsPropOpen(!isPropOpen);
     };
-    const [isGallerySelected, setIsGallerySelected] = useState(false);
-    const handleTabChange = (tabId:number) => {
-        if (tabId === 0) {
-            setIsGallerySelected(false);
-        } else if (tabId === 1) {
-            setIsGallerySelected(true);
-        }
-    };
+    // const [isGallerySelected, setIsGallerySelected] = useState(false);
+    // const handleTabChange = (tabId:number) => {
+    //     if (tabId === 0) {
+    //         setIsGallerySelected(false);
+    //     } else if (tabId === 1) {
+    //         setIsGallerySelected(true);
+    //     }
+    // };
     
     const [isEditOpen, setIsEditOpen] = useState(true);
     const toggleEditDrawer = () => {
         setIsEditOpen(!isEditOpen);
     };
 
-    const [activeDropdown, setActiveDropdown] = useState<string>("");
-    const toggleDropdown = (data:string) => {
-        setActiveDropdown((prev) => (prev === data ? "" : data));
-    };
-    const closeDropdown = () => {
-        setActiveDropdown("");
-    };
+    // const [activeDropdown, setActiveDropdown] = useState<string>("");
+    // const toggleDropdown = (data:string) => {
+    //     setActiveDropdown((prev) => (prev === data ? "" : data));
+    // };
+    // const closeDropdown = () => {
+    //     setActiveDropdown("");
+    // };
 
     const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
 
@@ -431,9 +435,6 @@ export default function InputGallery() {
         imageRndrRef.current?.updateSize({width: "100vw", height: "40vh"})
     };
 
-    const [modelName, setModelName] = useState<string>("");
-    const [modelDescription, setModelDescription] = useState<string>("");
-
     const handleToModelViewer = async () => {
         if (!completeModelUrl || !compressedModelUrl) {
             console.error("Model URLs are not available for navigation.");
@@ -464,7 +465,7 @@ export default function InputGallery() {
                 },
                 body: JSON.stringify({
                     taskId: taskId,
-                    name: modelName || 'Untitled Model',
+                    name: modelName,
                     description: modelDescription,
                     // (was: activeDropdown === "visibility" ? ..., i.e. "is the dropdown currently OPEN", not what was chosen)
                     visibility,
@@ -492,11 +493,13 @@ export default function InputGallery() {
     };
 
     const handleStartReconstruction = () =>{
+        if (!modelName) return;
         setIsSubmitted(true);
         setIsEditOpen(false);
         setIsPropOpen(false);
         imageRndrRef.current?.updateSize({width: "50vw", height: "40vh"})
         
+        console.log("Ready to handle upload")
         handleUpload();
     };
 
@@ -572,17 +575,19 @@ export default function InputGallery() {
                     </button>
 
                     <div className="w-full h-full flex flex-col space-y-4">
-                        <div className="p-2 text-light-white text-xs text-center font-bold">
-                            <TabSelect items={tabs} selectedItem={handleTabChange} bg_primary="bg-trendy-blue" bg_selected="bg-blue-lavender" bg_hover="bg-blue-lavender-hover" text_color="text-purple-gray" selected_text_color="text-light-white"/>
+                        <div className="p-2 text-light-white font-dm text-xs text-center font-bold">
+                            {/* <TabSelect items={tabs} selectedItem={handleTabChange} bg_primary="bg-trendy-blue" bg_selected="bg-blue-lavender" bg_hover="bg-blue-lavender-hover" text_color="text-purple-gray" selected_text_color="text-light-white"/> */}
+                            Properties
                         </div>
                         
-                        {isGallerySelected ? (
+                        {/* {isGallerySelected ? (
                             <div className="w-full h-full">
                                 <p>Add Camera Points In Babylonjs</p>
                             </div>
                             
                         ):(
-                            <>
+                            <> */}
+                            <form>
                             <div className="w-full h-full pl-6 pr-6 text-white overflow-y-auto overflow-x-hidden flex flex-col text-left gap-4 scrollbar-minimal">
                                 <div>
                                     <label className="block text-xs mb-1 font-mono">Name:</label>
@@ -633,13 +638,16 @@ export default function InputGallery() {
                             </div>
 
                             <div className="mt-auto h-[20%]">
-                                <button className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors"
-                                onClick={() => handleStartReconstruction()}>
+                                <button 
+                                type="submit"
+                                onSubmit={() => handleStartReconstruction()}
+                                className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors">
                                     Create Model Now
                                 </button>
                             </div>
-                            </>
-                        )}
+                            </form>
+                            {/* </>
+                        )} */}
                     </div>
                 </div>
             </div>
