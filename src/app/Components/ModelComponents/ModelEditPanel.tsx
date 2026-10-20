@@ -57,7 +57,7 @@ export default function ModelEditPanel({
             title="Edit model"
             onClose={onClose}
             footer={
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 z-100">
                     {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
                     <div className="flex gap-2">
                         <button

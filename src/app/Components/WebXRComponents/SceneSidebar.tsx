@@ -8,6 +8,8 @@ import { loadModelToScene, resolveModelUrl } from "./LoadModeltoScene";
 import { ModelPicker, type LibraryModel } from "./ModelPicker";
 import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
 import { useSceneMetaStore } from "./SceneStore";
+import { LayersPanel } from "./LayersPanel";
+import { ModelUpload } from "./ModelUpload";
 
 export const Sidebar = ({ manager, userId }: SceneComponentProp & {userId?: string | null}) => {
   const sceneTitle = useSceneMetaStore((state) => state.title);
@@ -17,6 +19,9 @@ export const Sidebar = ({ manager, userId }: SceneComponentProp & {userId?: stri
   const [loadProgress, setLoadProgress] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  const [tab, setTab] = useState<"layers" | "models">("layers");
+  const [libraryKey, setLibraryKey] = useState(0);
 
   // const [isChoosing, setIsChoosing] = useState<boolean>(false);
   // const [models, setModels] = useState([]);
@@ -116,60 +121,58 @@ export const Sidebar = ({ manager, userId }: SceneComponentProp & {userId?: stri
       </div>
     </motion.nav>
     
-    <div className={`absolute flex top-0 left-0 h-screen w-56 z-19 bg-light-white ${open ? "" : "hidden"}`}>
-      <div className="w-12 pt-16 h-full border-r border-gray-400">
-        <Option
-          Icon={FiHome}
-          title=""
-          selected={selected}
-          setSelected={setSelected}
-          open={open}
-          notifs={0}
-        />
-        <Option
-          Icon={FiHome}
-          title=""
-          selected={selected}
-          setSelected={setSelected}
-          open={open}
-          notifs={0}
-        />
-        <Option
-          Icon={FiHome}
-          title=""
-          selected={selected}
-          setSelected={setSelected}
-          open={open}
-          notifs={0}
-        />
+    <div className={`absolute top-0 left-0 z-19 flex h-screen w-56 flex-col bg-light-white pt-16 ${open ? "" : "hidden"}`}>
+      <div role="tablist" className="flex border-y border-gray-400">
+        {(["layers", "models"] as const).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={`flex-1 py-2 text-xs font-medium capitalize ${tab === t ? "bg-indigo-100 text-indigo-800" : "text-slate-500 hover:bg-light-blue"}`}
+          >
+            {t}
+          </button>
+        ))}
       </div>
 
-
-      <div className="w-44 mt-16 border-t border-gray-400 overflow-y-auto overflow-x-hidden">
-        <Option
-          Icon={FiHome}
-          title="Views"
-          selected={selected}
-          setSelected={setSelected}
-          open={open}
-          notifs={0}
-        />
-        <Option
-          Icon={FiHome}
-          title="Layers"
-          selected={selected}
-          setSelected={setSelected}
-          open={open}
-          notifs={0}
-        />
-        
-        {open && (
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        {loadError && <p role="alert" className="px-2 pt-2 text-xs text-red-700">{loadError}</p>}
+        {tab === "layers" ? (
+          <LayersPanel manager={manager} ready={ready} />
+        ) : (
           <>
-            {loadError && <p role="alert" className="px-2 pt-2 text-xs text-red-700">{loadError}</p>}
-            <ModelPicker onPick={handleLoadModel} disabled={isLoading} />
+            <ModelUpload onUploaded={() => setLibraryKey((k) => k + 1)} />
+            <ModelPicker key={libraryKey} onPick={handleLoadModel} disabled={isLoading} />
           </>
         )}
       </div>
+    </div>
+
+    <div className="w-44 mt-16 border-t border-gray-400 overflow-y-auto overflow-x-hidden">
+      <Option
+        Icon={FiHome}
+        title="Views"
+        selected={selected}
+        setSelected={setSelected}
+        open={open}
+        notifs={0}
+      />
+      <Option
+        Icon={FiHome}
+        title="Layers"
+        selected={selected}
+        setSelected={setSelected}
+        open={open}
+        notifs={0}
+      />
+        
+      {open && (
+        <>
+          {loadError && <p role="alert" className="px-2 pt-2 text-xs text-red-700">{loadError}</p>}
+          <ModelPicker onPick={handleLoadModel} disabled={isLoading} />
+        </>
+      )}
     </div>
     </>
   );

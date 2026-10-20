@@ -21,7 +21,8 @@ import { MoveMeshCommand, ResizeMeshCommand, RotateMeshCommand } from "../WebXRC
 import { SceneBuilderInput } from "./SceneBehaviors";
 import { useEditorStore, UseHistoryStore } from "./SceneStore";
 import { setupCameraControls } from "./BBLCamera";
-import { canEdit, getMeta, markSystem, setOutline, type SceneMode } from "./SceneObject";
+import { canEdit, getMeta, markSystem, resolveSceneObject, setOutline, type SceneMode } from "./SceneObject";
+import { useSettingsStore, type CameraSettings } from "./SettingsStore.ts";
 
 type ToolMode = 'rotate' | 'position' | 'scale' | 'none';
 
@@ -89,6 +90,16 @@ export class SceneManager {
         camera.attachControl(true);
         setupCameraControls(camera)  
         this.camera = camera;
+
+        const base = { look: camera.angularSensibility, speed: camera.speed };
+        const applyCamera = (s: CameraSettings) => {
+            camera.angularSensibility = base.look / s.lookSensitivity; // higher sensibility = slower turning, so divide
+            camera.speed = base.speed * s.moveSpeed;
+        };
+        applyCamera(useSettingsStore.getState().camera);
+        this.unsubscribeSettings = useSettingsStore.subscribe((state, prev) => {
+            if (state.camera !== prev.camera) applyCamera(state.camera);
+        });
         
         // Lighting
         const light = new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
@@ -393,16 +404,20 @@ export class SceneManager {
     }
 
     // Spawn in front of camera
-    public getSpawnPoint(distance = 4): Vector3 {
+    public getSpawnPoint(maxDistance = 30, fallbackDistance = 4): Vector3 {
+        const ray = this.camera.getForwardRay(maxDistance);
+        const hit = this.scene.pickWithRay(ray, (m) =>
+            m.isEnabled() && m.isVisible && (m === this.groundPlane || !!resolveSceneObject(m))
+        );
+        if (hit?.hit && hit.pickedPoint) return hit.pickedPoint.clone();
+
+        // Nothing in range (looking at the sky or the horizon): in front of the camera on the floor
         const cam = this.camera;
         const forward = cam.getForwardRay(1).direction;
         const flat = new Vector3(forward.x, 0, forward.z);
-        
-        if (flat.lengthSquared() < 1e-6) {
-            return new Vector3(cam.position.x, 0, cam.position.z) // Looking Down
-        }
+        if (flat.lengthSquared() < 1e-6) return new Vector3(cam.position.x, 0, cam.position.z);
         flat.normalize();
-        return new Vector3(cam.position.x + flat.x * distance, 0, cam.position.z + flat.z * distance);
+        return new Vector3(cam.position.x + flat.x * fallbackDistance, 0, cam.position.z + flat.z * fallbackDistance);
     }
 
     public getObject(id: string): TransformNode | null {

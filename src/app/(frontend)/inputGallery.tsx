@@ -256,7 +256,7 @@ export default function InputGallery() {
                     {mobileTab === "photos" && (
                         <div className="flex h-full flex-col">
                             {preview}
-                            <div className="mt-2 min-h-0 flex-1 border-t border-neutral-300">
+                            <div className="mt-2 min-h-0 flex-1 bg-light-white border-t border-neutral-300">
                                 <ImportedGallery
                                     datasetImages={datasetImages}
                                     onDataSubmit={handleAddFiles}
@@ -264,6 +264,7 @@ export default function InputGallery() {
                                     setSelectedIds={setSelectedIds}
                                     isAddImageValid={!rec.isSubmitted}
                                     onDeleteImages={handleDeleteImages}
+                                    isDesktop={isDesktop}
                                     onOpenCamera={() => navigate("/camera")}
                                 />
                             </div>
@@ -312,7 +313,7 @@ export default function InputGallery() {
                 </nav>
 
                 {rec.isSubmitted && (
-                    <div className="fixed inset-0 z-50 flex flex-col bg-dark-gray pt-[env(safe-area-inset-top)] text-light-white">
+                    <div className="fixed inset-0 z-50 flex flex-col bg-dark-gray pt-[env(safe-area-inset-top)] justify-end text-light-white">
                         {rec.statusCode !== null && rec.statusCode < 50 && (
                             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                                 {processingCard("w-full")}
@@ -340,7 +341,7 @@ export default function InputGallery() {
     }
 
     /* ================================================================== */
-    /* Desktop (same arrangement as before)                                */
+    /* Desktop                                                            */
     /* ================================================================== */
 
     return (

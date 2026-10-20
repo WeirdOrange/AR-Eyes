@@ -79,6 +79,7 @@ export async function loadModelToScene(
     if (!manager || manager.mode !== "edit") return;
 
     try {
+        const spawn = manager.getSpawnPoint();
         const anchor = await importModel(manager.scene, modelUrl, {
             createdBy: opts.createdBy,
             modelId: opts.modelId,
@@ -86,8 +87,8 @@ export async function loadModelToScene(
             onProgress,
         })
 
-        const spawn = manager.getSpawnPoint();
         anchor.position.x = spawn.x;
+        anchor.position.y += spawn.y;
         anchor.position.z = spawn.z;
 
         UseHistoryStore.getState().executeCommand(new AddExistingObjectCommand(anchor.id), manager);

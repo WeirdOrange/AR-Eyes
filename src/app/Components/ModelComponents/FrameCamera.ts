@@ -52,7 +52,7 @@ export function frameNode(camera: ArcRotateCamera, root: TransformNode, padding 
     camera.upperRadiusLimit = radius * 20;
     camera.minZ = Math.max(radius / 100, 1e-3);
     camera.maxZ = radius * 50;
-    camera.wheelPrecision = 50 / radius;
+    camera.wheelPrecision = 1000 / radius;
     camera.panningSensibility = 1000 / radius;
     return true;
 }

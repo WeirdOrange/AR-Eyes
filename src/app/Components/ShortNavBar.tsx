@@ -13,7 +13,7 @@ export default function ShortNavBar() {
 
     return (
         <>
-        <div className={`navigation absolute z-100 flex bg-moody-blue text-black items-center justify-between justify-self-center rounded-bl-2xl rounded-br-2xl ${isNavHover ? "h-[6vh]": "opacity-50 h-[4vh]"}`} onMouseEnter={toggleHover} onMouseLeave={toggleHover}>
+        <div className={`navigation absolute place-self-center z-100 flex bg-moody-blue text-black items-center justify-between justify-self-center rounded-bl-2xl rounded-br-2xl ${isNavHover ? "h-[6vh]": "opacity-50 h-[4vh]"}`} onMouseEnter={toggleHover} onMouseLeave={toggleHover}>
             <div className="pr-2">
                 <h4 className="text-sm md:text-base text-light-white font-barlow font-bold italic tracking-wider pl-4">
                     AR-EYES

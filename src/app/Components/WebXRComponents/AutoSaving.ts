@@ -43,6 +43,8 @@ export function useAutoSave (
                 queuedRef.current = false;
                 const current = useSceneMetaStore.getState();
                 current.setMeta({ saveStatus: "saving" });
+                if (!current.description) current.description = "";
+                console.log("Current Data: ", current)
 
                 const result: any = await saveSceneToDatabase(
                     sceneId, userId, m,

@@ -11,14 +11,14 @@ interface GalleryProps {
     setSelectedIds: Dispatch<SetStateAction<Set<string>>>;
     isAddImageValid: boolean;
     onDeleteImages: (ids: string[]) => void;
-    /** Optional: shows a "Take photos" button that opens your camera screen. */
+    isDesktop: boolean;
     onOpenCamera?: () => void;
 }
 
 const formatSize = (bytes: number) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${(bytes / 1024).toFixed(0)} KB`);
 
 export default function ImportedGallery({
-    datasetImages, onDataSubmit, selectedIds, setSelectedIds, isAddImageValid, onDeleteImages, onOpenCamera,
+    datasetImages, onDataSubmit, selectedIds, setSelectedIds, isAddImageValid, onDeleteImages, isDesktop, onOpenCamera,
 }: GalleryProps) {
     const total = datasetImages.length;
     const allSelected = total > 0 && selectedIds.size === total;
@@ -97,6 +97,7 @@ export default function ImportedGallery({
                             <DragNDropBox
                                 onFilesSelected={onDataSubmit}
                                 maxSizeMB={5}
+                                isDesktop={isDesktop}
                                 allowedTypes={["image/jpeg", "image/png", "image/jpg"]}
                             />
                         </div>

@@ -107,12 +107,17 @@ export default function LoadingTerminal ({ progress, imageCount, statusCode }: T
 
     return (
     <>
-    <div className="flex gap-4 bg-light-white border-b h-[16%] p-2 pt-[1%] cursor-grab active:cursor-grabbing text-dark-black text-xs font-mono text-left items-center">
+    <div className="flex gap-4 bg-light-white border-b h-[16%] p-2 pt-[1%] justify-between cursor-grab active:cursor-grabbing text-dark-black text-xs font-mono text-left items-center">
         <div className="flex items-center space-x-2">
             <div className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></div>
             <h2 className="text-xs font-semibold tracking-widest text-gray-600 uppercase">Worker Log</h2>
             <span className="text-xs text-gray-600 font-mono">{visibleLogs.length}/{masterLogs.length}</span>
         </div>
+        {startTime &&
+                <div>
+                    <p>{startTime.toDateString()}</p>
+                </div>
+            }
     </div>
 
     <div className="flex w-full h-[84%] text-left">        

@@ -70,7 +70,7 @@ export default function SharePanel({ modelId, modelName, visibility, isOwner, on
 
     return (
         <PanelSheet title="Share model" onClose={onClose}>
-            <div className="flex flex-col gap-5 pt-2 text-left">
+            <div className="flex flex-col gap-5 pt-2 z-100 text-left">
                 {isOwner && (
                     <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
                         <legend className="mb-1 font-dm text-xs font-bold">Who can view</legend>

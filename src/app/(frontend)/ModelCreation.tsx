@@ -207,7 +207,7 @@ export default function ModelLibraryPage() {
                             </div>
                             <p className="text-xs font-dm font-light text-light-gray justify-self-end text-right pt-4">{step.description}</p>
 
-                            <div className="absolute left-16 transform -translate-x-1/2 opacity-60 bottom-0 w-36 h-36 md:w-40 md:h-40">
+                            <div className="absolute left-20 -bottom-4 md:left-16 md:bottom-0 transform -translate-x-1/2 opacity-60 w-48 h-48 md:w-40 md:h-40">
                                 <MaskedPng src={step.icon} color="bg-light-blue"/>
                             </div>
                         </div>

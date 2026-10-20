@@ -7,14 +7,6 @@ import ModelEditPanel from "../Components/ModelComponents/ModelEditPanel";
 import SharePanel from "../Components/ModelComponents/SharePanel";
 import { fetchModel, getCurrentUserId, updateModel, type ModelRecord, type Visibility } from "../Components/ModelComponents/ModelApi";
 
-import { FiChevronsRight, FiHome } from "react-icons/fi";
-const options = [
-    {icon: FiChevronsRight, text: "Edit"},
-    {icon: FiHome, text: "Duplicate"},
-    {icon: FiChevronsRight, text: "Share"},
-    {icon: FiHome, text: "Remove"},
-]
-
 export interface ModelViewerProps {
     id?: string;
     modelUrl: string;
@@ -77,7 +69,7 @@ export default function ModelViewer () {
             })
             .catch((e: Error) => !cancelled && setRecordError(e.message));
         
-            return () => { cancelled = true; };
+        return () => { cancelled = true; };
     }, [id])
 
     useEffect(() => {
@@ -278,7 +270,7 @@ function ToolButton({ icon: Icon, label, onClick, active }: ToolButtonProps) {
             type="button"
             onClick={onClick}
             aria-pressed={active}
-            className={`flex h-11 items-center gap-2 rounded-md border-[0.4px] border-indigo-300 px-4 text-xs font-dm text-dark-gray shadow-sm transition-colors
+            className={`flex h-11 items-center gap-2 rounded-md border-[0.4px] border-indigo-300 px-4 text-xs font-dm text-dark-gray shadow-sm transition-colors z-100
                         ${active ? "bg-blue-periwinkle" : "bg-light-purple hover:bg-blue-periwinkle"}`}
         >
             <Icon className="shrink-0" />

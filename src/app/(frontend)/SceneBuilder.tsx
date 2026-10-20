@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/refs */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
  
 import { SceneManager } from "../Components/WebXRComponents/SceneManager.ts";
@@ -22,6 +22,9 @@ import { supabase } from "../../api/Supabase.ts";
 import { useAutoSave } from "../Components/WebXRComponents/AutoSaving.ts";
 import type { Session } from "@supabase/supabase-js";
 import { deserializeSceneData } from "../Components/WebXRComponents/DeserealizeScene.ts";
+import { useSceneShortcuts } from "../Components/WebXRComponents/UseSceneShortcuts.ts";
+import { SettingsDialog } from "../Components/WebXRComponents/SettingsDialog.tsx";
+import { FiSettings } from "react-icons/fi";
 
 export type objectProps = {
   itemID: string;
@@ -195,6 +198,18 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
     saveStatus === "saved" ? "Saved" :
     saveStatus === "error" ? "Not saved" : "";
 
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const closeSettings = useCallback(() => setSettingsOpen(false), []);
+
+    useSceneShortcuts({
+      manager,
+      userId: isEditor ? userId : null,
+      enabled: !shareOpen && !settingsOpen,            // typing in a dialog must not trigger scene actions
+      sceneActionsEnabled: isSceneReady && !isDrawing, // the floor plan editor owns the keyboard while open
+      onToggleFloorPlan: () => { if (isEditor) setisDrawing((p) => !p); },
+      onOpenSettings: () => setSettingsOpen(true),
+    });
+
   return (
     <>
     {isEditor && <Sidebar manager={manager} userId={userId} />}
@@ -233,6 +248,16 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
           sceneId={activeSceneId}
           saveNow={saveNow}
         />
+        <button
+          onClick={() => setSettingsOpen(true)}
+          aria-label="Settings"
+          title="Settings (Ctrl+,)"
+          className={`absolute top-2 z-101 rounded-md bg-dark-gray p-1.5 text-light-white ${isEditor ? "right-40" : "right-4"}`}
+        >
+          <FiSettings />
+        </button>
+
+        <SettingsDialog open={settingsOpen} onClose={closeSettings} showShortcuts={isEditor} />
       </>
     )}
  
