@@ -40,16 +40,23 @@ export default function ImageSlider( { imageUrl, edits }: ImageSliderProps ) {
     setPosition(Math.min(100, Math.max(0, ((clientX - left) / width) * 100)));
   }, []);
 
-  const onPointerMove = (e: KeyboardEvent<HTMLDivElement>) => {
+  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    moveTo(e.clientX);
+  };
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) moveTo(e.clientX);
+  };
+ 
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.shiftKey ? 10 : 2;
-
     if (e.key === "ArrowLeft") setPosition((p) => Math.max(0, p - step));
     else if (e.key === "ArrowRight") setPosition((p) => Math.min(100, p + step));
     else if (e.key === "Home") setPosition(0);
     else if (e.key === "End") setPosition(100);
     else return;
     e.preventDefault();
-  }
+  };
 
   const filter = previewFilter(edits);
 

@@ -6,7 +6,7 @@ import {
     type IWebXRHitResult, type WebXRDefaultExperience,
     type WebXRHitTest,
 } from "@babylonjs/core";
-import { frameNode, getNodeBounds } from "./frameCamera"; 
+import { frameNode, getNodeBounds } from "./FrameCamera"; 
 
 export interface ModelSceneCallbacks {
     onModelLoaded?: () => void;

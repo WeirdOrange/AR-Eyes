@@ -5,7 +5,7 @@ import {
     DirectionalLight,
     TransformNode
 } from "@babylonjs/core";
-import { frameNode } from "./frameCamera"; 
+import { frameNode } from "./FrameCamera"; 
 
 export interface ThumbnailOptions {
     size?: number;

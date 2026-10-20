@@ -1,4 +1,4 @@
-import { AbstractMesh, type TransformNode, Vector3 } from "@babylonjs/core";
+import { AbstractMesh, ArcRotateCamera, type TransformNode, Vector3 } from "@babylonjs/core";
 
 export interface NodeBounds {
     min: Vector3;
