@@ -3,6 +3,7 @@ services:
   nodeodm:
     image: opendronemap/nodeodm:gpu
     user: "root"
+    command: ["--token", "${NODEODM_TOKEN}"]
     environment:
       - ODM_CONCURRENCY=2
     volumes:
@@ -29,7 +30,7 @@ services:
     ports:
       - "4001:4000"
     environment:
-      - NODEODM_URL=http://nodeodm:3000
+      - NODEODM_URL=http://nodeodm:3000/?token=${NODEODM_TOKEN}
     networks:
       - supabase-bridge
     depends_on:

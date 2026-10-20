@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+// import { useEffect } from "react";
 import Slider from "../Slider";
 
 interface EditorSliderProps {
@@ -8,9 +8,9 @@ interface EditorSliderProps {
 }
 
 export default function EditorSlider ({title, value = 0, setValue}: EditorSliderProps) {
-    useEffect(() => {
-        console.log(title, " value: ", value);
-    }, [value])
+    // useEffect(() => {
+    //     console.log(title, " value: ", value);
+    // }, [value])
 
     return (
         <div className="text-left">

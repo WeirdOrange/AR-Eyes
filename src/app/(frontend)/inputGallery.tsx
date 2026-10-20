@@ -10,7 +10,7 @@ import {
 
 import { supabase } from '../../api/Supabase.ts';
 import { useEffect, useRef, useState } from "react";
-import ImageEditing, { type DatasetImage, type ODMEdits } from "../Components/ModelComponents/ImageEditing.tsx";
+import ImageEditing, { DEFAULT_EDITS, type DatasetImage } from "../Components/ModelComponents/ImageEditing.tsx";
 import ImportedGallery from "../Components/ModelComponents/ImportedGallery.tsx";
 import TabSelect from "../Components/SelectorTabs.tsx";
 import StaggeredDropDown from "../Components/Dropdown.tsx";
@@ -61,20 +61,14 @@ const options = [
     {icon: FiTrash, text: "Remove"},
 ]
 
-const DEFAULT_EDITS: ODMEdits = {
-    clahe: false,
-    normalize: false,
-    whiteBalance: 0, temperature: 0, tint: 0,
-    exposure: 0, contrast: 0, highlights: 0,
-    shadows: 0, whites: 0, blacks: 0, noise: 0,
-    sharpenAmount: 0, clarity: 0, vibrance: 0, saturation: 0
-};
+const MAX_IMAGES = 200;
 
 
 export default function InputGallery() {
     // Centralize Image State Management
     const imageFiles = useImageStore((state) => state.imageFiles);
     const setImageFiles = useImageStore((state) => state.setImages);
+    const addImageFiles = useImageStore((state) => state.addImages);
 
     const [datasetImages, setDatasetImages] = useState<DatasetImage[]>(
         imageFiles.map((file) => ({
@@ -90,7 +84,7 @@ export default function InputGallery() {
     useEffect(() => {
         if (imageFiles && imageFiles.length > 0) {
             setDatasetImages(prev => {
-                const existingIds = new Set(datasetImages.map(img => img.id));
+                const existingIds = new Set(prev.map(img => img.id));
                 const newImages = imageFiles
                 .filter((file) => !existingIds.has(`${file.name}-${file.lastModified}`))
                 .map((file) => ({
@@ -120,16 +114,12 @@ export default function InputGallery() {
 
     // ImportedGallery Functions
     const handleDeleteImages = (idsToRemove: string[]) => {
-        setDatasetImages(prev => {
-            const remainingImages = prev.filter(img => !idsToRemove.includes(img.id));
-            const deletedImages = prev.filter(img => idsToRemove.includes(img.id));
+        const remainingImages = datasetImages.filter(img => !idsToRemove.includes(img.id));
+        datasetImages.filter(img => idsToRemove.includes(img.id)).forEach(img => URL.revokeObjectURL(img.url));
 
-            deletedImages.forEach(img => URL.revokeObjectURL(img.url));
-            const remainingFiles = remainingImages.map(img => img.file);
-            setImageFiles(remainingFiles);
-
-            return remainingFiles;
-        });
+        // Bug fix: this used to return the File[] as the new state, which broke the gallery after any delete.
+        setDatasetImages(remainingImages);
+        setImageFiles(remainingImages.map(img => img.file));
 
         setSelectedIds(prev => {
             const newSelected = new Set(prev);
@@ -139,7 +129,7 @@ export default function InputGallery() {
     }
 
     const handleSaveUploadedImages = (files:File[]) => {
-        setImageFiles(files)
+        addImageFiles(files)
     }
 
     const [fileData, setFileData] = useState<number>(0);
@@ -160,6 +150,11 @@ export default function InputGallery() {
     const [completeModelUrl, setCompleteModelUrl] = useState<string | null>(null);
 
     const abortControllerRef = useRef<AbortController | null>(null);
+    const compressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const runIdRef = useRef(0);                       // bumped on Stop so in-flight work knows it was cancelled
+    const previewRef = useRef<HTMLDivElement | null>(null);
+    const [submittedImageCount, setSubmittedImageCount] = useState<number>(0);
+    const [visibility, setVisibility] = useState<"private" | "public">("private");
 
     const handleUpload = async () => {
         console.log("Uploading to NodeODM")
@@ -172,6 +167,7 @@ export default function InputGallery() {
 
         abortControllerRef.current = new AbortController();
         const signal = abortControllerRef.current.signal;
+        setSubmittedImageCount(datasetImages.length);
         setStatus('Uploading images to NodeODM...');
         setStatusCode(0);
         
@@ -254,9 +250,8 @@ export default function InputGallery() {
             setStatusCode(10);
         } catch (error: any) {
             if (error.name === 'AbortError') {
+                // The Stop handler already reset the UI; setting state here would resurrect the error screen.
                 console.log("Upload process aborted by user.");
-                setStatus('Process Aborted.');
-                setStatusCode(30);
             } else {
                 console.error("Upload process error:", error);
                 setStatus(`Error: ${error.message}`);
@@ -270,7 +265,7 @@ export default function InputGallery() {
         try {
             const removeData = new FormData();
             removeData.append('uuid', taskId); 
-            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/remove`, {
+            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/remove`, {
                 method: 'POST',
                 body: removeData
             });
@@ -290,6 +285,7 @@ export default function InputGallery() {
 
         if (statusCode === 40 && taskId && imageFiles) {
             setStatusCode(45);
+            const runId = runIdRef.current;
 
             const triggerCompression = async () => {
                 try {
@@ -300,7 +296,7 @@ export default function InputGallery() {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             taskId: taskId,
-                            imageCount: imageFiles.length
+                            imageCount: submittedImageCount
                         })
                     });
 
@@ -308,6 +304,8 @@ export default function InputGallery() {
                         const errData = await response.json();
                         throw new Error(errData.error || 'Compression failed');
                     }
+
+                    if (runId !== runIdRef.current) return; // Stop was pressed while compressing
 
                     const data = await response.json();
                     const plyUrl = `${import.meta.env.VITE_CLOUDCOMPARE_URL}${data.relativeDownloadUrl}`;
@@ -323,6 +321,7 @@ export default function InputGallery() {
                     imageRndrRef.current?.updatePosition({x: 0, y: window.innerHeight * 0.8})
                     setRndHeight(window.innerHeight * 0.2);
                 } catch (error: any) {
+                    if (runId !== runIdRef.current) return;
                     console.error("Compression error: ", error);
                     setStatus(`Compression Error: ${error.message}`);
                     setStatusCode(30);
@@ -330,12 +329,12 @@ export default function InputGallery() {
             }
 
             // Hold until NodeODM releases RAM
-            setTimeout(() => {
+            compressTimerRef.current = setTimeout(() => {
                 triggerCompression();
             }, 2000);
         }
 
-        if (statusCode === null || statusCode < 40) {
+        if (statusCode === null || (statusCode < 40 && statusCode !== 30)) {
             const intervalId = setInterval(async () => {
                 try {
                     if (statusCode === null || statusCode >= 40) return;
@@ -344,6 +343,13 @@ export default function InputGallery() {
 
                     const data = await response.json();
                     setProgress(data.progress || 0);
+
+                    // NodeODM codes: 10 queued, 20 running, 30 failed, 40 completed, 50 CANCELED.
+                    if (data.status.code === 50) {
+                        setStatus('Task was cancelled.');
+                        setStatusCode(30);
+                        return;
+                    }
                     setStatusCode(data.status.code);
 
                     if (data.status.code === 20) {
@@ -358,7 +364,7 @@ export default function InputGallery() {
 
             return () => clearInterval(intervalId);
         }
-    }, [taskId, statusCode, imageFiles]);
+    }, [taskId, statusCode, submittedImageCount]);
     
     const [isPropOpen, setIsPropOpen] = useState(true);
     const togglePropDrawer = () => {
@@ -395,12 +401,14 @@ export default function InputGallery() {
 
     const handleStopReconstruction = async () => {
         console.log("Aborting ongoing upload or processing...", abortControllerRef);
+        runIdRef.current += 1;
+        if (compressTimerRef.current) clearTimeout(compressTimerRef.current);
         if (abortControllerRef.current) {
             abortControllerRef.current.abort();
             abortControllerRef.current = null;
         }
 
-        if (taskId && statusCode && statusCode >= 10) {
+        if (taskId) {
             try {
                 const cancelData = new FormData();
                 cancelData.append('uuid', taskId); 
@@ -424,6 +432,9 @@ export default function InputGallery() {
         setStatusCode(null);
         setProgress(0);
         setStatus('Idle');
+        setCompressedModelUrl(null);
+        setCompleteModelUrl(null);
+        setShowCLP(true);
 
         imageRndrRef.current?.updateSize({width: "100vw", height: "40vh"})
     };
@@ -446,7 +457,11 @@ export default function InputGallery() {
             }
             console.log("Sending access token for user:", session.user);
 
-            const canvas = document.querySelector('canvas');
+            // Only look inside the preview panel: document.querySelector('canvas') could grab any canvas on the page.
+            // NOTE: a WebGL canvas read outside its render frame often comes out blank unless its engine was created
+            // with preserveDrawingBuffer: true. If thumbnails are black, capture through the viewer's engine instead
+            // (ModelSceneManager.captureThumbnail) rather than canvas.toDataURL.
+            const canvas = previewRef.current?.querySelector('canvas') ?? null;
             const screenshotBase64 = canvas ? canvas.toDataURL('image/jpeg', 0.8) : null;
 
             const response = await fetch(`${import.meta.env.VITE_CLOUDCOMPARE_URL}/save-model`, {
@@ -459,7 +474,8 @@ export default function InputGallery() {
                     taskId: taskId,
                     name: modelName || 'Untitled Model',
                     description: modelDescription,
-                    visibility: activeDropdown === "visibility" ? "public" : "private",
+                    // (was: activeDropdown === "visibility" ? ..., i.e. "is the dropdown currently OPEN", not what was chosen)
+                    visibility,
                     screenshotBase64: screenshotBase64
                 })
             });
@@ -478,7 +494,7 @@ export default function InputGallery() {
                 }});
         } catch (error) {
             console.error("Save error: ", error);
-            setStatus(`Save Error: ${error}`);
+            setStatus(`Save Error: ${error instanceof Error ? error.message : error}`);
         }
 
     };
@@ -608,7 +624,7 @@ export default function InputGallery() {
                                 
                                 <div className="w-full flex justify-between items-center">
                                     <label className="block text-xs mb-1 font-mono">Number of Images:</label>
-                                    <p className="text-sm font-mono">90/200</p>
+                                    <p className="text-sm font-mono">{datasetImages.length}/{MAX_IMAGES}</p>
                                 </div>
                                 
                                 <div className="w-full flex justify-between items-center">
@@ -618,7 +634,7 @@ export default function InputGallery() {
 
                                 <div className="w-full flex justify-between items-center">
                                     <label className="block text-xs mb-1 font-mono">Visibility:</label>
-                                    <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "visibility"} onToggle={() => toggleDropdown("visibility")} onClose={closeDropdown} />
+                                    <TabSelect items={[{id:"private", name:"Private"}, {id:"public", name:"Public"}]} selectedItem={(i: number) => setVisibility(Number(i) === 1 ? "public" : "private")} text_color="text-light-white" selected_text_color="text-light-white"/>
                                 </div>
 
                             </div>
@@ -660,7 +676,7 @@ export default function InputGallery() {
                     )}
                     
                     {statusCode === 50 && (
-                        <div className="w-full h-full z-100 content-center place-items-center">
+                        <div ref={previewRef} className="w-full h-full z-100 content-center place-items-center">
 
                             {showCLP ? (
                                 <div className="w-[80%] h-[90%] bg-dark-gray">
@@ -728,7 +744,7 @@ export default function InputGallery() {
                 <div className="absolute bottom-0 right-0 w-[50vw] h-[40vh] bg-light-white z-6" style={{height:rndHeight}}> 
                     <LoadingTerminal 
                     progress={progress}
-                    imageCount={imageFiles?.length || 0}
+                    imageCount={submittedImageCount}
                     statusCode={statusCode}/>
                 </div>
                 </>

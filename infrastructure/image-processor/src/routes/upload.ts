@@ -35,7 +35,7 @@ router.post('/upload/:taskId', upload.array('images'), async (req: Request, res:
             })
 
             const nodeODMUrl = process.env.NODEODM_URL || 'http://infrastructure-nodeodm-1:3000'
-            const nodeODMResponse = await fetch(`${nodeODMUrl}/task/new/upload/${taskId}`, {
+            const nodeODMResponse = await fetch(`${nodeODMUrl}/task/new/upload/${taskId}?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`, {
                 method: 'POST',
                 body: nodeODMFormData,
                 headers: nodeODMFormData.getHeaders()

@@ -1,14 +1,16 @@
 import { useState } from "react";
 
-export function useCameraCapabilities() {
-    const [capabilities, setCapabilities] = useState(null);
+export type CameraCapabilities = MediaCapabilities & Record<string, any>;
 
-    const inspectTrack = (stream: MedisStream | null) => {
+export function useCameraCapabilities() {
+    const [capabilities, setCapabilities] = useState<CameraCapabilities | null>(null);
+
+    const inspectTrack = (stream: MediaStream | null) => {
         if (!stream) return;
         
         const track = stream.getVideoTracks()[0];
         if (track && typeof track.getCapabilities === "function") {
-            const caps = track.getCapabilities();
+            const caps = track.getCapabilities() as CameraCapabilities;
             setCapabilities(caps);
             console.log("Hardware Capabilities: ", caps);
         }

@@ -1,63 +1,60 @@
-import { Engine, Scene, Color4, HemisphericLight, Vector3, ArcRotateCamera, SceneLoader, Tools } from "@babylonjs/core";
+import { 
+    Engine, Scene, Color4, 
+    HemisphericLight, Vector3, ArcRotateCamera, 
+    Tools, ImportMeshAsync, 
+    DirectionalLight,
+    TransformNode
+} from "@babylonjs/core";
+import { frameNode } from "./frameCamera"; 
 
-export async function generateThumbnail (file: File): Promise<Blob> {
-    return new Promise((resolve, reject) => {
-        const canvas = document.createElement("canvas");
-        canvas.width = 512;
-        canvas.height = 512;
-        canvas.style.display = "none";
-        document.body.appendChild(canvas);
+export interface ThumbnailOptions {
+    size?: number;
+    timeoutMs?: number;
+}
 
-        const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
-        const scene = new Scene(engine);
-        scene.clearColor = new Color4(0, 0, 0, 0);
+export async function generateThumbnail (file: File, { size = 512, timeoutMs = 20000 }: ThumbnailOptions = {}): Promise<Blob> {
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+ 
+    const engine = new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true });
+    const scene = new Scene(engine);
+    scene.clearColor = new Color4(0, 0, 0, 0);
+ 
+    new HemisphericLight("fill", new Vector3(0, 1, 0), scene).intensity = 0.8;
+    new DirectionalLight("key", new Vector3(-1, -2, -1), scene).intensity = 0.7;
+ 
+    const camera = new ArcRotateCamera("camera", Math.PI / 4, Math.PI / 3, 10, Vector3.Zero(), scene);
+ 
+    const objectUrl = URL.createObjectURL(file);
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-        const light = new HemisphericLight("light", new Vector3(0, 1, 0), scene);
-        light.intensity = 1.0;
+    try {
+        const load = (async () => {
+            const result = await ImportMeshAsync(objectUrl, scene, {pluginExtension: ".glb"});
+            
+            const root = new TransformNode("thumbnailRoot", scene);
+            for (const mesh of result.meshes) if (!mesh.parent) mesh.parent = root;
+            for (const node of result.transformNodes) if (!node.parent) node.parent = root;
+ 
+            await scene.whenReadyAsync();
 
-        const camera = new ArcRotateCamera("camera", Math.PI / 4, Math.PI / 3, 10, Vector3.Zero(), scene);
+            if (!frameNode(camera, root)) throw new Error("The model has no visible geometry.");
+        })();
 
-        const objectUrl = URL.createObjectURL(file);
+        const timeout = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error("Generating the preview took too long.")), timeoutMs);
+        });
 
-        SceneLoader.ImportMeshAsync("", objectUrl, "", scene, undefined, ".glb")
-            .then((result) => {
-                const meshes = result.meshes;
-                camera.setTarget(meshes[0]);
+        await Promise.race([load, timeout]);
+ 
+        const dataUrl = await Tools.CreateScreenshotAsync(engine, camera, { width: size, height: size });
+        return await (await fetch(dataUrl)).blob();
 
-                camera.useFramingBehavior = true;
-                const framingBehavior = camera.getBehaviorByName("Framing");
-
-                let frameCount = 0;
-                const observer = scene.onBeforeRenderObservable.add(() => {
-                    frameCount++;
-                    if (frameCount === 5) {
-                        scene.onBeforeRenderObservable.remove(observer);
-                        
-                        Tools.CreateScreenshotAsync(engine, camera, { width: 512, height: 512 })
-                            .then((base64Image) => {
-                                // Clean up everything
-                                URL.revokeObjectURL(objectUrl);
-                                scene.dispose();
-                                engine.dispose();
-                                document.body.removeChild(canvas);
-                                fetch(base64Image)
-                                    .then(res => res.blob())
-                                    .then(blob => resolve(blob));
-                            })
-                            .catch(reject);
-                    }
-                });
-
-                engine.runRenderLoop(() => {
-                    scene.render();
-                });
-            })
-            .catch((err) => {
-                URL.revokeObjectURL(objectUrl);
-                scene.dispose();
-                engine.dispose();
-                document.body.removeChild(canvas);
-                reject(err);
-            })
-    })
+    } finally {
+        if (timer) clearTimeout(timer);
+        URL.revokeObjectURL(objectUrl);
+        scene.dispose();
+        engine.dispose();
+    }
 }

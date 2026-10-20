@@ -39,7 +39,7 @@ export default function PointCloudUploader() {
             ];
             formData.append('options', JSON.stringify(odmOptions));
 
-            const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/init`, {
+            const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/init?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`, {
                 method: 'POST',
                 body: formData,
             });
@@ -67,7 +67,7 @@ export default function PointCloudUploader() {
                     uploadFormData.append('images', file);
                 })
 
-                const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskuuid}`, {
+                const uploadRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/upload/${taskuuid}?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`, {
                     method: 'POST',
                     body: uploadFormData,
                 });
@@ -78,7 +78,7 @@ export default function PointCloudUploader() {
             console.log("State TaskID: ", taskId)
 
             setStatus('Committing task to engine...');
-            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}`, {
+            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`, {
                 method: 'POST'
             });
             console.log("Upload response: ", commitRes.json())
@@ -194,7 +194,7 @@ export default function PointCloudUploader() {
             {statusCode === 50 && (
                 <>
                 <a 
-                    href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                    href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`}
                     download
                     className="mt-4 inline-block px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition"
                 >

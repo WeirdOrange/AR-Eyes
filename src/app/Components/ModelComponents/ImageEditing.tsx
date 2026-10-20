@@ -1,8 +1,6 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { CiEdit } from "react-icons/ci";
-import Slider from "../Slider";
 import EditorSlider from "./ImageEditingSlider";
-import StaggeredDropDown from "../Dropdown";
 import TabSelect from "../SelectorTabs";
 
 export interface ODMEdits {
@@ -31,7 +29,7 @@ interface imageEditingProps {
     setDatasetImages: Dispatch<SetStateAction<DatasetImage[]>>
 }
 
-const DEFAULT_EDITS: ODMEdits = {
+export const DEFAULT_EDITS: ODMEdits = {
     clahe: false,
     normalize: false,
     saturation: 0, 
@@ -68,7 +66,7 @@ export default function ImageEditing({elementHeight, isEditOpen, activeImage, to
         
         return activeImage?.edits || DEFAULT_EDITS;
 
-    }, [datasetImages, selectedIds]);
+    }, [selectedIds, activeImage]);
 
     const applyBatchEdit = <K extends keyof ODMEdits>(key:K, value:ODMEdits[K]) => {
         if (selectedIds.size === 0) return;
@@ -79,9 +77,11 @@ export default function ImageEditing({elementHeight, isEditOpen, activeImage, to
         ));
     };
 
-    const toggleBooleanEdit = (key: keyof ODMEdits) => {
-        applyBatchEdit(key, !activeEdits[key]);
-    }
+    // const toggleBooleanEdit = (key: keyof ODMEdits) => {
+    //     applyBatchEdit(key, !activeEdits[key]);
+    // }
+    const handleClaheChange = (tabId:number) => applyBatchEdit('clahe', tabId === 1);
+    const handleExposureChange = (tabId:number) => applyBatchEdit('normalize', tabId === 1);
 
     const resetToDefault = () => {
         setDatasetImages(prev => prev.map(img => selectedIds.has(img.id) ?
@@ -90,27 +90,21 @@ export default function ImageEditing({elementHeight, isEditOpen, activeImage, to
         ));
     }
 
-    // Slider stuffs (total 13 values)
-    const [value, setElementValue] = useState(0);
-    const setValue = (newValue:number) => {
-        setElementValue(newValue);
-    }
-
     // Handle Top 2 Buttons
-    const handleClaheChange = (tabId:number) => {
-        if (tabId === 0) {
-            toggleBooleanEdit('clahe');
-        } else if (tabId === 1) {
-            toggleBooleanEdit('clahe');
-        }
-    };
-    const handleExposureChange = (tabId:number) => {
-        if (tabId === 0) {
-            toggleBooleanEdit('normalize');
-        } else if (tabId === 1) {
-            toggleBooleanEdit('normalize');
-        }
-    };
+    // const handleClaheChange = (tabId:number) => {
+    //     if (tabId === 0) {
+    //         toggleBooleanEdit('clahe');
+    //     } else if (tabId === 1) {
+    //         toggleBooleanEdit('clahe');
+    //     }
+    // };
+    // const handleExposureChange = (tabId:number) => {
+    //     if (tabId === 0) {
+    //         toggleBooleanEdit('normalize');
+    //     } else if (tabId === 1) {
+    //         toggleBooleanEdit('normalize');
+    //     }
+    // };
 
     return (
         <>
