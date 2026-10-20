@@ -188,7 +188,7 @@ export default function AuthenticationPage () {
                     </div>
                 )}
 
-                <div className="w-[70%] md:w-[60%] md:self-end md:mr-16">
+                <div className="w-[70%] md:w-[60%] self-center md:self-end md:mr-16">
                     <form onSubmit={handleAuth}>
                         {!isLogin && !isForgotPassword && !isMagicLogin && (
                             <>

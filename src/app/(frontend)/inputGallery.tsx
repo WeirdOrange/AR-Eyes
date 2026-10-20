@@ -41,16 +41,8 @@ const fileTypes = [
     name: "OBJ",
   },
   {
-    id: "PLY",
-    name: "PLY",
-  },
-  {
     id: "GLB",
     name: "GLB",
-  },
-  {
-    id: "GLTF",
-    name: "GLTF",
   },
 ];
 
@@ -151,7 +143,8 @@ export default function InputGallery() {
 
     const abortControllerRef = useRef<AbortController | null>(null);
     const compressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const runIdRef = useRef(0);                       // bumped on Stop so in-flight work knows it was cancelled
+    const runIdRef = useRef(0);
+
     const previewRef = useRef<HTMLDivElement | null>(null);
     const [submittedImageCount, setSubmittedImageCount] = useState<number>(0);
     const [visibility, setVisibility] = useState<"private" | "public">("private");
@@ -199,7 +192,7 @@ export default function InputGallery() {
             ];
             formData.append('options', JSON.stringify(odmOptions));
 
-            const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/init`, {
+            const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/init?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`, {
                 method: 'POST',
                 body: formData,
                 signal: signal
@@ -234,7 +227,7 @@ export default function InputGallery() {
             }
 
             setStatus('Committing task to engine...');
-            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}`, {
+            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/new/commit/${taskuuid}?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`, {
                 method: 'POST',
                 signal: abortControllerRef.current?.signal
             });
@@ -250,7 +243,6 @@ export default function InputGallery() {
             setStatusCode(10);
         } catch (error: any) {
             if (error.name === 'AbortError') {
-                // The Stop handler already reset the UI; setting state here would resurrect the error screen.
                 console.log("Upload process aborted by user.");
             } else {
                 console.error("Upload process error:", error);
@@ -265,7 +257,7 @@ export default function InputGallery() {
         try {
             const removeData = new FormData();
             removeData.append('uuid', taskId); 
-            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/remove`, {
+            const commitRes = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/remove?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`, {
                 method: 'POST',
                 body: removeData
             });
@@ -338,7 +330,7 @@ export default function InputGallery() {
             const intervalId = setInterval(async () => {
                 try {
                     if (statusCode === null || statusCode >= 40) return;
-                    const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/info`);
+                    const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/info?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`);
                     if (!response.ok) throw new Error('Failed to fetch status');
 
                     const data = await response.json();
@@ -412,7 +404,7 @@ export default function InputGallery() {
             try {
                 const cancelData = new FormData();
                 cancelData.append('uuid', taskId); 
-                await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/cancel`, {
+                await fetch(`${import.meta.env.VITE_NODEODM_URL}/task/cancel?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`, {
                     method: 'POST',
                     body: cancelData
                 });
@@ -596,6 +588,7 @@ export default function InputGallery() {
                                     <label className="block text-xs mb-1 font-mono">Name:</label>
                                     <input type="text" 
                                         value={modelName}
+                                        required
                                         onChange={(e) => setModelName(e.target.value)}
                                         className="w-full p-2 bg-[#e6e6e6] text-black text-xs outline-none" 
                                     />
@@ -612,7 +605,7 @@ export default function InputGallery() {
                                     <TabSelect items={fileTypes} selectedItem={handleFromFile} text_color="text-light-white" selected_text_color="text-light-white"/>
                                 </div>
                                 
-                                <div className="w-full flex justify-between items-center">
+                                {/* <div className="w-full flex justify-between items-center">
                                     <label className="block text-xs mb-1 font-mono">Object Quality:</label>
                                     <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "quality"} onToggle={() => toggleDropdown("quality")} onClose={closeDropdown} />
                                 </div>
@@ -620,17 +613,17 @@ export default function InputGallery() {
                                 <div className="w-full flex justify-between items-center">
                                     <label className="block text-xs mb-1 font-mono">Poly Counts:</label>
                                     <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "polyCounts"} onToggle={() => toggleDropdown("polyCounts")} onClose={closeDropdown} />
-                                </div>
+                                </div> */}
                                 
                                 <div className="w-full flex justify-between items-center">
                                     <label className="block text-xs mb-1 font-mono">Number of Images:</label>
                                     <p className="text-sm font-mono">{datasetImages.length}/{MAX_IMAGES}</p>
                                 </div>
                                 
-                                <div className="w-full flex justify-between items-center">
+                                {/* <div className="w-full flex justify-between items-center">
                                     <label className="block text-xs mb-1 font-mono">Texture Resolution:</label>
                                     <StaggeredDropDown options={options} selectedItem={options[0].text} isOpen={activeDropdown === "resolution"} onToggle={() => toggleDropdown("resolution")} onClose={closeDropdown} />
-                                </div>
+                                </div> */}
 
                                 <div className="w-full flex justify-between items-center">
                                     <label className="block text-xs mb-1 font-mono">Visibility:</label>
@@ -698,7 +691,7 @@ export default function InputGallery() {
                                         
                                         <div className="w-full h-full">
                                             <a 
-                                                href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                                                href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`}
                                                 download
                                                 className="inline-block text-sm  text-white rounded bg-trendy-blue px-2 py-1 hover:bg-text transition"
                                             >
@@ -727,7 +720,7 @@ export default function InputGallery() {
                                         
                                         <div className="w-full h-full">
                                             <a 
-                                                href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip`}
+                                                href={`${import.meta.env.VITE_NODEODM_URL}/task/${taskId}/download/all.zip?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`}
                                                 download
                                                 className="inline-block text-sm  text-white rounded bg-trendy-blue px-2 py-1 hover:bg-text transition"
                                             >

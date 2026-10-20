@@ -63,7 +63,7 @@ export default function ModelViewer () {
         }
     }
 
-    if (!state?.modelUrl || !state?.pointCloudUrl) {
+    if (!state?.modelUrl) {
         console.log("Model URL:", state.modelUrl);
         console.log("Point Cloud URL:", state.pointCloudUrl);
         console.log("State Transferred:", state);
