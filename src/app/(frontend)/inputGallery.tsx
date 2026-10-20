@@ -640,7 +640,7 @@ export default function InputGallery() {
                             <div className="mt-auto h-[20%]">
                                 <button 
                                 type="submit"
-                                onSubmit={() => handleStartReconstruction()}
+                                onClick={() => handleStartReconstruction()}
                                 className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors">
                                     Create Model Now
                                 </button>

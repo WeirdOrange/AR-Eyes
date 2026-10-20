@@ -331,7 +331,7 @@ export default function ModelLibraryPage() {
                                 <LibraryContainers 
                                     name={model.name} 
                                     last_modified={model.modified_at}
-                                    avatar={model.profile.name}
+                                    avatar={model.profiles.name}
                                     // Use stored thumbnail or fallback to temp image
                                     imageSrc={model.r2_thumbnail_path || tempImage} 
                                     ref={null} 
