@@ -493,7 +493,7 @@ export default function InputGallery() {
     };
 
     const handleStartReconstruction = () =>{
-        if (!modelName) return;
+        if (!modelName) return alert("A Name is Required.");
         setIsSubmitted(true);
         setIsEditOpen(false);
         setIsPropOpen(false);
@@ -587,7 +587,6 @@ export default function InputGallery() {
                             
                         ):(
                             <> */}
-                            <form>
                             <div className="w-full h-full pl-6 pr-6 text-white overflow-y-auto overflow-x-hidden flex flex-col text-left gap-4 scrollbar-minimal">
                                 <div>
                                     <label className="block text-xs mb-1 font-mono">Name:</label>
@@ -639,13 +638,11 @@ export default function InputGallery() {
 
                             <div className="mt-auto h-[20%]">
                                 <button 
-                                type="submit"
                                 onClick={() => handleStartReconstruction()}
                                 className="w-[90%] py-3 h-[60%] bg-blue-periwinkle text-black font-semibold text-sm tracking-widest hover:bg-light-gray transition-colors">
                                     Create Model Now
                                 </button>
                             </div>
-                            </form>
                             {/* </>
                         )} */}
                     </div>

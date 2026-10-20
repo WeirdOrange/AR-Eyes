@@ -175,6 +175,22 @@ export default function ModelLibraryPage() {
             alert("Failed to delete the model");
         }
     }
+    
+    const formatDateTime = (dateString: string) => {
+        if (!dateString) return '';
+        
+        const date = new Date(dateString);
+        
+        // 'undefined' automatically uses the viewer's browser locale
+        return date.toLocaleString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true
+        });
+    };
 
     useEffect(() => {
         const checkAuth = async () => {
@@ -330,7 +346,7 @@ export default function ModelLibraryPage() {
                             <div key={model.id} onClick={() => handleLoadModelViewer(model)}>
                                 <LibraryContainers 
                                     name={model.name} 
-                                    last_modified={model.modified_at}
+                                    last_modified={formatDateTime(model.modified_at)}
                                     avatar={model.profiles.name}
                                     // Use stored thumbnail or fallback to temp image
                                     imageSrc={model.r2_thumbnail_path || tempImage} 
