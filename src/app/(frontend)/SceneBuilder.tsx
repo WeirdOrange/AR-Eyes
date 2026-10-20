@@ -212,7 +212,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
 
   return (
     <>
-    {isEditor && <Sidebar manager={manager} userId={userId} />}
+    {isEditor && <Sidebar manager={manager} userId={userId} ready={isSceneReady} />}
  
     {!isEditor && (
       <ViewerBar editHref={userId && userId === ownerId ? editorPath(activeSceneId) : undefined} />

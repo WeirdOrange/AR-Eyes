@@ -100,6 +100,17 @@ export function applyLockState(node: TransformNode, locked: boolean): void {
     if (meta) meta.locked = locked;
 }
 
+export function applyHiddenState(node: TransformNode, hidden: boolean): void {
+    const meta = getMeta(node);
+    if (meta) meta.hidden = hidden;
+    for (const m of collectMeshes(node)) m.isVisible = !hidden;
+}
+
+export function applyName(node: TransformNode, name: string): void {
+    const meta = getMeta(node);
+    if (meta) meta.name = name;
+}
+
 export function listSceneObjects(scene: Scene): TransformNode[] {
     return scene.getNodes().filter((n): n is TransformNode => n instanceof TransformNode && !!getMeta(n) && n.isEnabled());
 }

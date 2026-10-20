@@ -9,7 +9,7 @@ import {
 } from "@babylonjs/core";
 import { SceneManager } from "./SceneManager";
 import { useEditorStore } from "./SceneStore";
-import { applyLockState, getMeta, tagObject } from "./SceneObject";
+import { applyHiddenState, applyLockState, applyName, getMeta, tagObject } from "./SceneObject";
 import { populateWall, type WallOptions } from "../FloorPlanner/WallBuilder";
 
 export interface InputCommand {
@@ -42,30 +42,22 @@ export class RemoveMeshObjCommand implements InputCommand {
     }
 
     execute(manager: SceneManager): void {
-        const mesh = manager.scene.getMeshById(this.meshId);
-        if (mesh) {
-            mesh.setEnabled(false); // Hide and Disable Interactions
-
-            const currentSelection = useEditorStore.getState().selectedMeshId;
-            if (currentSelection === this.meshId) {
+        const node = findObject(manager, this.meshId);
+        if (node) {
+            node.setEnabled(false);
+            if (useEditorStore.getState().selectedMeshId === this.meshId) {
                 this.wasSelected = true;
                 useEditorStore.getState().setSelectedMeshId(null);
             }
         }
-        console.log("Deleted Mesh ", this.meshId);
     }
     
     undo(manager: SceneManager): void {
-        const mesh = manager.scene.getMeshById(this.meshId);
-        // this.name = `Undo Delete ${this.meshId}`;
-        if (mesh) {
-            mesh.setEnabled(true);
-            
-            if (this.wasSelected) { // Reselect after undo if it was previously selected
-                useEditorStore.getState().setSelectedMeshId(this.meshId);
-            }
+        const node = findObject(manager, this.meshId);
+        if (node) {
+            node.setEnabled(true);
+            if (this.wasSelected) useEditorStore.getState().setSelectedMeshId(this.meshId);
         }
-        console.log("Undo Deleted Mesh");
     }
 }
 
@@ -250,6 +242,45 @@ export class AddExistingObjectCommand implements InputCommand {
             node.setEnabled(false);
             deselectIfSelected(id);
         }
+    }
+}
+
+export class RenameObjectCommand implements InputCommand {
+    private meshId: string;
+    private name: string;
+    private previous: string | null = null;
+
+    constructor(meshId: string, name: string) {
+        this.meshId = meshId;
+        this.name = name;
+    }
+    execute(manager: SceneManager): void {
+        const node = findObject(manager, this.meshId);
+        if (!node) return;
+        this.previous = getMeta(node)?.name ?? null;
+        applyName(node, this.name);
+    }
+    undo(manager: SceneManager): void {
+        const node = findObject(manager, this.meshId);
+        if (node && this.previous !== null) applyName(node, this.previous);
+    }
+}
+
+export class HideObjectCommand implements InputCommand {
+    private meshId: string;
+    private hidden: boolean;
+
+    constructor(meshId: string, hidden: boolean) {
+        this.meshId = meshId;
+        this.hidden = hidden;
+    }
+    execute(manager: SceneManager): void {
+        const node = findObject(manager, this.meshId);
+        if (node) applyHiddenState(node, this.hidden);
+    }
+    undo(manager: SceneManager): void {
+        const node = findObject(manager, this.meshId);
+        if (node) applyHiddenState(node, !this.hidden);
     }
 }
 

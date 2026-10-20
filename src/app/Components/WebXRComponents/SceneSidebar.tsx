@@ -11,7 +11,7 @@ import { useSceneMetaStore } from "./SceneStore";
 import { LayersPanel } from "./LayersPanel";
 import { ModelUpload } from "./ModelUpload";
 
-export const Sidebar = ({ manager, userId }: SceneComponentProp & {userId?: string | null}) => {
+export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp & {userId?: string | null; ready?: boolean }) => {
   const sceneTitle = useSceneMetaStore((state) => state.title);
   const [open, setOpen] = useState<boolean>(false);
   const [selected, setSelected] = useState<string>("");
@@ -170,7 +170,9 @@ export const Sidebar = ({ manager, userId }: SceneComponentProp & {userId?: stri
       {open && (
         <>
           {loadError && <p role="alert" className="px-2 pt-2 text-xs text-red-700">{loadError}</p>}
-          <ModelPicker onPick={handleLoadModel} disabled={isLoading} />
+          {selected === "Layers"
+            ? <LayersPanel manager={manager} ready={ready} />
+            : <ModelPicker onPick={handleLoadModel} disabled={isLoading} />}
         </>
       )}
     </div>
