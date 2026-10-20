@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import DropDownButton from "../Components/ModelComponents/DropDownButton";
-import { ModelSceneManager } from "../Components/ModelComponents/ModelSceneManager";
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { FiBox, FiEdit2, FiGrid, FiShare2 } from "react-icons/fi";
+import { ModelSceneManager, DEFAULT_EDIT_STATE, editStatesEqual, normalizeEditState, type ModelEditState } from "../Components/ModelComponents/ModelSceneManager";
 import { ModelSidebar } from "../Components/ModelComponents/ModelSidebar";
-import { FiChevronsRight, FiHome } from "react-icons/fi";
-import { useLocation } from "react-router-dom";
+import ModelEditPanel from "../Components/ModelComponents/ModelEditPanel";
+import SharePanel from "../Components/ModelComponents/SharePanel";
+import { fetchModel, getCurrentUserId, updateModel, type ModelRecord, type Visibility } from "../Components/ModelComponents/modelApi";
 
+import { FiChevronsRight, FiHome } from "react-icons/fi";
 const options = [
     {icon: FiChevronsRight, text: "Edit"},
     {icon: FiHome, text: "Duplicate"},
@@ -13,127 +16,274 @@ const options = [
 ]
 
 export interface ModelViewerProps {
+    id?: string;
     modelUrl: string;
     pointCloudUrl?: string;
 }
 
+type Panel = "edit" | "share" | null;
+
 export default function ModelViewer () {
     const reactCanvas = useRef(null);
     const managerRef = useRef<ModelSceneManager|null>(null);
-    const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
+    // const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
 
-    const location = useLocation();
-    const state = location.state as ModelViewerProps | null;
+    const { modelId } = useParams<{ modelId: string }>();
+    const state = useLocation().state as ModelViewerProps | null;
+    const id = modelId ?? state?.id;
+
+    const [record, setRecord] = useState<ModelRecord | null>(null);
+    const [recordError, setRecordError] = useState<string | null>(null);
+    const [userId, setUserId] = useState<string | null>(null);
+ 
+    const [name, setName] = useState("");
+    const [edit, setEdit] = useState<ModelEditState>(DEFAULT_EDIT_STATE);
+    const [savedEdit, setSavedEdit] = useState<ModelEditState>(DEFAULT_EDIT_STATE);
+    const editRef = useRef(edit);
+    editRef.current = edit;
+
+    const [baseSize, setBaseSize] = useState<{ x: number; y: number; z: number } | null>(null);
+    const [sceneLoading, setSceneLoading] = useState(false);
+    const [sceneError, setSceneError] = useState<string | null>(null);
+    const [isPointCloudVisible, setIsPointCloudVisible] = useState(false);
+ 
+    const [panel, setPanel] = useState<Panel>(null);
+    const [saving, setSaving] = useState(false);
+    const [saveError, setSaveError] = useState<string | null>(null);
+
+    const modelUrl = id ? record?.r2_model_path ?? "" : state?.modelUrl ?? "";
+    const pointCloudUrl = (id ? record?.r2_ply_path : state?.pointCloudUrl) || undefined;
+ 
+    const isOwner = Boolean(record && userId && record.user_id === userId);
+    const savedName = record?.name ?? "";
+    const dirty = !editStatesEqual(edit, savedEdit) || name.trim() !== savedName;
 
     // Setup Basic Babylon Scene and Engine
     useEffect(() => {
-        if (!reactCanvas.current) return;
-        console.log("Model URL:", state?.modelUrl);
-        console.log("Point Cloud URL:", state?.pointCloudUrl);
+        if (!reactCanvas.current || !id) return;
 
-        managerRef.current = new ModelSceneManager(reactCanvas.current, state?.modelUrl || "", state?.pointCloudUrl || "");
+        let cancelled = false;
+        setRecord(null);
+        setRecordError(null);
 
-        managerRef.current.scene.executeWhenReady(() => {
-            setIsSceneReady(true);
-        });
+        fetchModel(id)
+            .then((r) => {
+                if (cancelled) return;
+                const saved = normalizeEditState(r.edit_state);
+                setRecord(r);
+                setName(r.name);
+                setEdit(saved);
+                setSavedEdit(saved);
+            })
+            .catch((e: Error) => !cancelled && setRecordError(e.message));
+        
+            return () => { cancelled = true; };
+    }, [id])
 
-        const handleResize = () => managerRef.current?.engine.resize();
-        window.addEventListener("resize", handleResize)
+    useEffect(() => {
+        console.log("State: ", state)
+        getCurrentUserId().then(setUserId).catch(() => setUserId(null));
+    }, [])
 
+    useEffect(() => {
+        const canvas = reactCanvas.current;
+        if (!reactCanvas.current || !modelUrl) return;
+
+        setSceneLoading(true);
+        setSceneError(null);
+        setBaseSize(null);
+        setIsPointCloudVisible(false);
+
+        const manager = new ModelSceneManager(
+            canvas,
+            modelUrl,
+            pointCloudUrl,
+            {
+                onModelLoaded: () => {
+                    setSceneLoading(false);
+                    setBaseSize(manager.getBaseSize());
+                },
+                onError: (message) => {
+                    setSceneLoading(false);
+                    setSceneError(message);
+                },
+            },
+            editRef.current,
+        );
+        managerRef.current = manager;
+ 
         return () => {
-            window.removeEventListener("resize", handleResize);
-            managerRef.current?.dispose();
+            manager.dispose();
+            if (managerRef.current === manager) managerRef.current = null;
         };
-    }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
+    }, [modelUrl, pointCloudUrl]);
 
-    const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+    useEffect(() => {
+        if (!panel) return;
+        const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPanel(null);
+        document.addEventListener("keydown", onKey);
+        return () => document.removeEventListener("keydown", onKey);
+    }, [panel]);
 
-    const handleDropdownToggle = (dropdownName: string) => {
-        setOpenDropdown(openDropdown === dropdownName ? null : dropdownName);
+    const handleEditChange = (next: ModelEditState) => {
+        setEdit(next);
+        managerRef.current?.applyEditState(next);
     };
 
-    const [isPointCloudVisible, setIsPointCloudVisible] = useState<boolean>(false);
-    const handleModelToPointCloud = () => {
-        if (!isPointCloudVisible) {
-            managerRef.current?.updateModelToPointCloud();
-            setIsPointCloudVisible(true);
-        } else {
-            managerRef.current?.updatePointCloudToModel();
-            setIsPointCloudVisible(false);
+    const handleSave = async () => {
+        if (!id || !isOwner) return;
+        setSaving(true);
+        setSaveError(null);
+        try {
+            const updated = await updateModel(id, { name: name.trim(), edit_state: edit });
+            setRecord(updated);
+            setName(updated.name);
+            setSavedEdit(edit);
+        } catch (e) {
+            setSaveError(e instanceof Error ? e.message : "Couldn't save your changes.");
+        } finally {
+            setSaving(false);
         }
-    }
+    };
 
-    if (!state?.modelUrl) {
-        console.log("Model URL:", state.modelUrl);
-        console.log("Point Cloud URL:", state.pointCloudUrl);
-        console.log("State Transferred:", state);
+    const handleVisibilityChange = async (visibility: Visibility) => {
+        if (!id) return;
+        const updated = await updateModel(id, { visibility });
+        setRecord(updated);
+    };
+ 
+    const togglePointCloud = () => {
+        if (isPointCloudVisible) managerRef.current?.updatePointCloudToModel();
+        else managerRef.current?.updateModelToPointCloud();
+        setIsPointCloudVisible(!isPointCloudVisible);
+    };
 
+    if (!id && !state?.modelUrl) {
         return (
-            <div className="w-screen h-screen flex items-center justify-center bg-indigo-200">
-                <p>Loading 3D Viewer...</p>
-            </div>
+            <Message>
+                <p>No model selected.</p>
+                <Link to="/Model-Library" className="underline">Back to the library</Link>
+            </Message>
         );
     }
+    if (id && recordError) {
+        return (
+            <Message>
+                <p>{recordError}</p>
+                <Link to="/Model-Library" className="underline">Back to the library</Link>
+            </Message>
+        );
+    }
+    if (id && !record) {
+        return <Message><p>Loading 3D viewer…</p></Message>;
+    }
+ 
+    const displayName = (isOwner ? name : record?.name) || "Untitled model";
 
     return (
-        <div className="w-screen h-screen relative bg-linear-to-b from-white to-indigo-200 overflow-hidden">
+        <div className="w-screen h-dvh relative bg-linear-to-b from-white to-indigo-200 overflow-hidden">
             <ModelSidebar />
-
-            <div className="absolute flex flex-col top-4 right-4 z-100 justify-items-end gap-4 grow">
-                <DropDownButton 
-                    options={[{text:'Inti Classroom ver 1'}]} 
-                    isOpen={openDropdown === "modelName"} 
-                    onToggle={() => handleDropdownToggle("modelName")} 
-                    onClose={() => setOpenDropdown(null)}
-                    divStyle="flex flex-col w-full h-fit items-end"
-                    buttonStyle="w-80 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 text-dark-gray text-xs rounded-sm"
-                    />
-
-                <DropDownButton 
-                    options={[{text:'Share'}]} 
-                    isOpen={openDropdown === "share"} 
-                    onToggle={() => handleDropdownToggle("share")} 
-                    onClose={() => setOpenDropdown(null)}
-                    divStyle="flex flex-col w-full h-fit items-end"
-                    buttonStyle="w-30 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 text-dark-gray text-xs rounded-sm"
-                    />
-                
-                <DropDownButton 
-                    options={[{text:'Edit'}]} 
-                    isOpen={openDropdown === "edit"} 
-                    onToggle={() => handleDropdownToggle("edit")} 
-                    onClose={() => setOpenDropdown(null)}
-                    divStyle="flex flex-col w-full h-fit items-end"
-                    buttonStyle="w-30 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 text-dark-gray text-xs rounded-sm"
-                    />
-
-                <DropDownButton 
-                    options={[{text:'Shading'}]} 
-                    isOpen={openDropdown === "shading"} 
-                    onToggle={() => handleDropdownToggle("shading")} 
-                    onClose={() => setOpenDropdown(null)}
-                    divStyle="flex flex-col w-full h-fit items-end"
-                    buttonStyle="w-30 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 text-dark-gray text-xs rounded-sm"
-                    />
-                    
-                <DropDownButton 
-                    options={[{text:'Measure'}]} 
-                    isOpen={openDropdown === "measure"} 
-                    onToggle={() => handleDropdownToggle("measure")} 
-                    onClose={() => setOpenDropdown(null)}
-                    divStyle="flex flex-col w-full h-fit items-end"
-                    buttonStyle="w-30 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm border-[0.40px] border-indigo-300 text-dark-gray text-xs rounded-sm"
-                    />
-                        
-                <button className="w-30 h-10 bg-light-purple hover:bg-blue-periwinkle rounded-sm text-xs font-dm self-end content-center text-dark-gray"
-                onClick={handleModelToPointCloud}>
-                    Point Clouds
-                </button>
+ 
+            {/* Title */}
+            <div className="absolute top-4 left-36 right-4 z-30 pointer-events-none md:right-auto md:max-w-[40vw]">
+                <p className="inline-block max-w-full truncate rounded-sm border-[0.4px] border-indigo-300 bg-light-purple px-3 py-2 text-xs font-dm text-dark-gray">
+                    {displayName}
+                    {dirty && isOwner && <span className="ml-2 text-purple-gray">· unsaved</span>}
+                </p>
             </div>
-            
-            <div className="absolute top-0 left-0 z-0 w-full h-full">
-                <canvas ref={reactCanvas} className="w-full h-full block outline-none" />
+ 
+            {/* Toolbar: bottom of the screen on phones, top-right on desktop */}
+            <div
+                className={`absolute z-30 gap-2 ${panel ? "hidden md:flex" : "flex"}
+                            bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2
+                            md:bottom-auto md:left-auto md:right-4 md:top-4 md:translate-x-0`}
+            >
+                {isOwner && (
+                    <ToolButton icon={FiEdit2} label="Edit" active={panel === "edit"} onClick={() => setPanel(panel === "edit" ? null : "edit")} />
+                )}
+                {id && (
+                    <ToolButton icon={FiShare2} label="Share" active={panel === "share"} onClick={() => setPanel(panel === "share" ? null : "share")} />
+                )}
+                {pointCloudUrl && (
+                    <ToolButton
+                        icon={isPointCloudVisible ? FiBox : FiGrid}
+                        label={isPointCloudVisible ? "Model" : "Point cloud"}
+                        onClick={togglePointCloud}
+                    />
+                )}
+            </div>
+ 
+            {panel === "edit" && isOwner && (
+                <ModelEditPanel
+                    name={name}
+                    onNameChange={setName}
+                    edit={edit}
+                    onEditChange={handleEditChange}
+                    baseSize={baseSize}
+                    onFitToView={() => managerRef.current?.fitToView()}
+                    onSave={handleSave}
+                    onClose={() => setPanel(null)}
+                    canSave={dirty && name.trim().length > 0}
+                    saving={saving}
+                    error={saveError}
+                />
+            )}
+ 
+            {panel === "share" && id && (
+                <SharePanel
+                    modelId={id}
+                    modelName={displayName}
+                    visibility={record?.visibility ?? "private"}
+                    isOwner={isOwner}
+                    onVisibilityChange={handleVisibilityChange}
+                    onClose={() => setPanel(null)}
+                />
+            )}
+ 
+            {sceneLoading && !sceneError && (
+                <div className="pointer-events-none absolute inset-0 z-10 grid place-content-center">
+                    <p className="rounded-full bg-white/80 px-4 py-2 text-xs font-dm text-dark-gray shadow">Loading 3D model…</p>
+                </div>
+            )}
+            {sceneError && (
+                <div className="absolute inset-0 z-10 grid place-content-center p-6 text-center">
+                    <p role="alert" className="rounded-lg bg-white/90 px-4 py-3 text-sm font-barlow text-red-700 shadow">{sceneError}</p>
+                </div>
+            )}
+ 
+            <div className="absolute inset-0 z-0">
+                <canvas ref={reactCanvas} className="block h-full w-full touch-none outline-none" />
             </div>
         </div>
-    )
+    );
+}
+
+function Message({ children }: { children: ReactNode }) {
+    return (
+        <div className="flex h-dvh w-screen flex-col items-center justify-center gap-2 bg-indigo-200 px-6 text-center font-barlow text-dark-black">
+            {children}
+        </div>
+    );
+}
+ 
+interface ToolButtonProps {
+    icon: ComponentType<{ className?: string }>;
+    label: string;
+    onClick: () => void;
+    active?: boolean;
+}
+ 
+function ToolButton({ icon: Icon, label, onClick, active }: ToolButtonProps) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-pressed={active}
+            className={`flex h-11 items-center gap-2 rounded-md border-[0.4px] border-indigo-300 px-4 text-xs font-dm text-dark-gray shadow-sm transition-colors
+                        ${active ? "bg-blue-periwinkle" : "bg-light-purple hover:bg-blue-periwinkle"}`}
+        >
+            <Icon className="shrink-0" />
+            {label}
+        </button>
+    );
 }

@@ -1,5 +1,5 @@
 import { SceneManager } from "../app/Components/WebXRComponents/SceneManager"
-import { serializeSceneData } from "../app/Components/WebXRComponents/SerializeScene"
+import { SerializeSceneData } from "../app/Components/WebXRComponents/DeserealizeScene"
 import { supabase } from "./Supabase";
 
 export const saveSceneSerializer = async (
@@ -9,7 +9,7 @@ export const saveSceneSerializer = async (
     defaultName: string = "Untitled Scene"
 ) => {
     try {
-        const sceneData = serializeSceneData(manager);
+        const sceneData = SerializeSceneData(manager);
         const payload: any = {
             user_id: userId,
             scene_data: sceneData,

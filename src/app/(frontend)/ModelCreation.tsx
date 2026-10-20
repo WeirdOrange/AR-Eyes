@@ -198,7 +198,7 @@ export default function ModelLibraryPage() {
                 <h2 className="text-xl font-barlow text-blue-periwinkle pl-4 pt-4">Photogrammetry Pipeline</h2>
                 <p className="text-xs font-dm text-light-blue w-[80%] md:w-[60%] text-left mt-2 pl-4">Transform real-world photography into AR-ready 3D models through our fully automated reconstruction pipeline.</p>
                 
-                <div className="w-full h-full grid grid-cols-3 md:grid-cols-6 items-center justify-center p-2 gap-4 mt-4">
+                <div className="w-full h-full grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 items-center justify-center p-2 gap-4 mt-4">
                     {pipelineContent.map((step) => (
                         <div key={step.no} className="relative rounded-xl bg-container-transparent-bg w-full h-88 p-4 overflow-hidden backdrop-blur-xl shadow-2xl">
                             <div className="flex justify-between w-full">

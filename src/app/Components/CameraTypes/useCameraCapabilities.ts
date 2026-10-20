@@ -13,6 +13,8 @@ export function useCameraCapabilities() {
             const caps = track.getCapabilities() as CameraCapabilities;
             setCapabilities(caps);
             console.log("Hardware Capabilities: ", caps);
+        } else {
+            setCapabilities({} as CameraCapabilities);
         }
     };
 

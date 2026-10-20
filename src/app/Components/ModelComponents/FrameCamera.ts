@@ -1,25 +1,38 @@
-import { AbstractMesh, ArcRotateCamera, type TransformNode, Vector3 } from "@babylonjs/core";
+import { AbstractMesh, ArcRotateCamera, Matrix, type TransformNode, Vector3 } from "@babylonjs/core";
 
 export interface NodeBounds {
     min: Vector3;
     max: Vector3;
 }
 
-export function getNodeBounds(root: TransformNode): NodeBounds | null {
+export function getNodeBounds(root: TransformNode, relativeTo?: TransformNode): NodeBounds | null {
     root.computeWorldMatrix(true);
     const meshes = root.getDescendants(false).filter((n) : n is AbstractMesh => n instanceof AbstractMesh);
     if (root instanceof AbstractMesh) meshes.push(root);
+
+    const inverse: Matrix | null = relativeTo ? relativeTo.computeWorldMatrix(true).clone().invert() : null;
 
     const min = new Vector3(Infinity, Infinity, Infinity);
     const max = new Vector3(-Infinity, -Infinity, -Infinity);
     let found = false;
 
     for (const mesh of meshes) {
+        if (mesh.metadata?.ignoreBounds) continue;
         if (mesh.getTotalVertices() === 0) continue; // e.g. the empty "__root__" node of a glTF
+        
         mesh.computeWorldMatrix(true);
         const box = mesh.getBoundingInfo().boundingBox;
-        min.minimizeInPlace(box.minimumWorld);
-        max.maximizeInPlace(box.maximumWorld);
+
+        if (inverse) {
+            for (const corner of box.vectorsWorld) {
+                const p = Vector3.TransformCoordinates(corner, inverse);
+                min.minimizeInPlace(p);
+                max.maximizeInPlace(p);
+            }
+        } else {
+            min.minimizeInPlace(box.minimumWorld);
+            max.maximizeInPlace(box.maximumWorld);
+        }
         found = true;
     }
     return found ? { min, max } : null;
