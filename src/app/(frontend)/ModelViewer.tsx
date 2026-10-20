@@ -74,6 +74,8 @@ export default function ModelViewer () {
 
     useEffect(() => {
         console.log("State: ", state)
+        console.log("Record: ", record)
+        console.log("UserId: ", userId)
         getCurrentUserId().then(setUserId).catch(() => setUserId(null));
     }, [])
 
