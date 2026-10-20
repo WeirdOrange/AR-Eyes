@@ -10,7 +10,7 @@ import {
 import { SceneManager } from "./SceneManager";
 import { useEditorStore } from "./SceneStore";
 import { applyLockState, getMeta, tagObject } from "./SceneObject";
-import { populateWall, type WallOptions } from "../FloorPlanner/Wallbuilder";
+import { populateWall, type WallOptions } from "../FloorPlanner/WallBuilder";
 
 export interface InputCommand {
     // UNDO AND EXECUTE ACTIONS THROUGH COMMANDS
