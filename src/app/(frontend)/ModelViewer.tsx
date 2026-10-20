@@ -185,7 +185,7 @@ export default function ModelViewer () {
  
             {/* Toolbar: bottom of the screen on phones, top-right on desktop */}
             <div
-                className={`absolute z-30 gap-2 ${panel ? "hidden md:flex" : "flex"}
+                className={`absolute z-30 gap-2 ${panel ? "md:flex" : "flex"}
                             bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2
                             md:bottom-auto md:left-auto md:right-4 md:top-4 md:translate-x-0`}
             >
