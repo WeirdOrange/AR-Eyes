@@ -84,7 +84,7 @@ export default function ModelLibraryPage() {
 
                     <div className="relative border-2 md:border-4 text-left border-purple bg-light-white/60 rounded-xl w-full h-full p-4">
                         <h2 className="text-comfort-navy font-barlow font-bold text-lg">Upload Photo Batch</h2>
-                        <p className="absolute text-comfort-navy font-dm text-xs w-[80%] pt-2 z-2">JPG · PNG · HEIC · Up to 250 images</p>
+                        <p className="absolute text-comfort-navy font-dm text-xs w-[80%] pt-2 z-2">JPG · PNG · HEIC · Up to 150 images</p>
                         
                         <div className="absolute right-0 bottom-0 w-32 h-32 opacity-60 z-0 md:w-44 md:h-44">
                             <MaskedPng src={upload} color="bg-light-blue"/>

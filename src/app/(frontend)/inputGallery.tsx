@@ -16,7 +16,7 @@ import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 import { useReconstruction, type ReconstructionVisibility } from "../Components/ModelComponents/UseReconstruction.ts";
 import { useMediaQuery } from "../Components/ModelComponents/UseMediaQuery.ts";
 
-const MAX_IMAGES = 200;
+const MAX_IMAGES = 150;
 
 const fileTypes = [
     { id: "OBJ", name: "OBJ" },

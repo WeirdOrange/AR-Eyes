@@ -10,7 +10,7 @@ import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
 import { useSceneMetaStore } from "./SceneStore";
 import { LayersPanel } from "./LayersPanel";
 import { ModelUpload } from "./ModelUpload";
-import { ViewpointsPanel } from "./ViewPointsPanel";
+import { ViewpointsPanel } from "./ViewPointPanel";
 
 
 export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp & {userId?: string | null; ready?: boolean }) => {
