@@ -129,7 +129,7 @@ export default function InputGallery() {
         setStartY(screenHeight * 0.6);
         if (!imageRndrRef.current) return;
         setEleHeight(screenHeight * 1.01 - rndHeight);
-    }, [rndHeight, imageFiles]);
+    }, [imageFiles]);
 
     // When the model is ready, shrink the gallery to a strip, as before
     useEffect(() => {
@@ -462,6 +462,7 @@ export default function InputGallery() {
                         setSelectedIds={setSelectedIds}
                         isAddImageValid={!rec.isSubmitted}
                         onDeleteImages={handleDeleteImages}
+                        isDesktop={isDesktop}
                         onOpenCamera={() => navigate("/camera")}
                     />
                 </Rnd>

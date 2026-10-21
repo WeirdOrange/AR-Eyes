@@ -1,9 +1,10 @@
 import "@babylonjs/loaders/glTF";
 import {
     ArcRotateCamera, Color3, Engine,
-    HemisphericLight, ImportMeshAsync, LinesMesh, MeshBuilder,
+    HemisphericLight, ImportMeshAsync, LinesMesh, Mesh, MeshBuilder,
     Observer,
     Plane,
+    Quaternion,
     Scene, StandardMaterial, Tools, TransformNode,
     Vector3, WebXRFeatureName, WebXRState,
     type IWebXRHitResult, type WebXRDefaultExperience,
@@ -38,7 +39,6 @@ const clamp = (v: unknown, lo: number, hi: number, fallback: number) => {
     return Math.min(hi, Math.max(lo, n));
 };
 
-
 export function normalizeEditState(raw: unknown): ModelEditState {
     const r = (raw ?? {}) as Partial<ModelEditState>;
     const c = (r.crop ?? {}) as Partial<CropBox>;
@@ -66,10 +66,13 @@ export function normalizeEditState(raw: unknown): ModelEditState {
 export const editStatesEqual = (a: ModelEditState, b: ModelEditState) => JSON.stringify(a) === JSON.stringify(b);
  
 const isDefaultCrop = (c: CropBox) => c.minX <= 0 && c.minY <= 0 && c.minZ <= 0 && c.maxX >= 1 && c.maxY >= 1 && c.maxZ >= 1;
- 
+
+export type ARPhase = "searching" | "following" | "placed";
+
 export interface ModelSceneCallbacks {
     onModelLoaded?: () => void;
     onError?: (message: string) => void;
+    onARPhaseChange?: (phase: ARPhase | null) => void;
 }
 
 export class ModelSceneManager {
@@ -94,6 +97,12 @@ export class ModelSceneManager {
     private beforeRenderObserver: Observer<Scene> | null = null;
     private xrHelper: WebXRDefaultExperience | null = null;
 
+    private static readonly AR_TARGET_METERS = 1;
+    private arFit = 1;
+    private arPhase: ARPhase | null = null;
+    private hit: { position: Vector3; rotation: Quaternion | null } | null = null;
+    private reticle: Mesh | null = null;
+
     private handleResize = () => this.engine.resize();
 
     constructor(
@@ -115,7 +124,8 @@ export class ModelSceneManager {
         // Camera
         this.camera = new ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 10, Vector3.Zero(), this.scene);
         this.camera.attachControl(canvas, true);
-        this.camera.wheelPrecision = 0.2
+        this.camera.wheelPrecision = 200
+        this.camera.speed = 200
         
         // Lighting
         const light = new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
@@ -125,7 +135,10 @@ export class ModelSceneManager {
         this.contentRoot = new TransformNode("contentRoot", this.scene);
         this.contentRoot.parent = this.editRoot;
 
-        this.beforeRenderObserver = this.scene.onBeforeRenderObservable.add(() => this.syncClipPlanes());
+        this.beforeRenderObserver = this.scene.onBeforeRenderObservable.add(() => {
+            this.updateARFollow();
+            this.syncClipPlanes();
+        });
         
         if (this.assetUrl != "") {
             this.load(this.assetUrl, "modelAnchor")
@@ -344,6 +357,89 @@ export class ModelSceneManager {
     }
 
     // WebXR Settings
+    private setARPhase(phase: ARPhase | null) {
+        if (this.arPhase === phase) return;
+        this.arPhase = phase;
+        this.callbacks.onARPhaseChange?.(phase);
+    }
+
+    private visibleWorldBounds(): NodeBounds | null {
+        const c = this.cropCorners();
+        if (!c) return null;
+ 
+        this.contentRoot.computeWorldMatrix(true);
+        const world = this.contentRoot.getWorldMatrix();
+        const min = new Vector3(Infinity, Infinity, Infinity);
+        const max = new Vector3(-Infinity, -Infinity, -Infinity);
+ 
+        for (const x of [c.x0, c.x1]) for (const y of [c.y0, c.y1]) for (const z of [c.z0, c.z1]) {
+            const p = Vector3.TransformCoordinates(new Vector3(x, y, z), world);
+            min.minimizeInPlace(p);
+            max.maximizeInPlace(p);
+        }
+        return { min, max };
+    }
+
+    private enterAR() {
+        const size = this.getBaseSize();
+        this.arFit = 1;
+        if (size) {
+            const longest = Math.max(size.x, size.y, size.z) * this.editState.scale;
+            const sizeWasSetByUser = Math.abs(this.editState.scale - 1) > 1e-3;
+            if (!sizeWasSetByUser && longest > 0 && (longest < 0.1 || longest > 10)) {
+                this.arFit = ModelSceneManager.AR_TARGET_METERS / longest;
+            }
+        }
+        this.applyEditState(this.editState);
+ 
+        this.hit = null;
+        this.editRoot.position.setAll(0);
+        this.editRoot.setEnabled(false);
+        this.setARPhase("searching");
+    }
+ 
+    private exitAR() {
+        this.arFit = 1;
+        this.hit = null;
+        if (this.reticle) this.reticle.isVisible = false;
+        this.editRoot.position.setAll(0);
+        this.editRoot.setEnabled(true);
+        this.applyEditState(this.editState);
+        this.setARPhase(null);
+    }
+
+    private updateARFollow() {
+        if (this.arPhase === null || this.arPhase === "placed" || !this.hit) return;
+ 
+        const b = this.visibleWorldBounds();
+        if (!b) return;
+ 
+        const firstHit = this.arPhase === "searching";
+        if (firstHit) {
+            this.editRoot.setEnabled(true);
+            this.setARPhase("following");
+        }
+ 
+        const delta = new Vector3(
+            this.hit.position.x - (b.min.x + b.max.x) / 2,
+            this.hit.position.y - b.min.y,
+            this.hit.position.z - (b.min.z + b.max.z) / 2,
+        );
+        // Snap on the first hit, then ease (~80 ms) so hit-test jitter doesn't shake the model.
+        const t = firstHit ? 1 : 1 - Math.exp(-this.engine.getDeltaTime() / 80);
+        this.editRoot.position.addInPlace(delta.scaleInPlace(t));
+        this.editRoot.computeWorldMatrix(true);
+    }
+
+    private onXRSelect = () => {
+        if (this.arPhase === "following" && this.hit) {
+            this.setARPhase("placed");
+            if (this.reticle) this.reticle.isVisible = false;
+        } else if (this.arPhase === "placed") {
+            this.setARPhase("following");
+        }
+    };
+
     private async WebXRHelper(): Promise<void> {
         console.log("Initializing WebXR AR...");
         try {
@@ -372,100 +468,38 @@ export class ModelSceneManager {
             reticle.metadata = { ignoreBounds: true };
             reticle.isVisible = false;
     
-            const hitTest = xrHelper.baseExperience.featuresManager.enableFeature(
+            const hitTest = featuresManager.enableFeature(
                 WebXRFeatureName.HIT_TEST,
                 "latest",
                 { entityTypes: ["plane"] },
             ) as WebXRHitTest;
  
-            let lastHit: IWebXRHitResult | null = null;
             hitTest.onHitTestResultObservable.add((results) => {
-                if (results.length > 0) {
-                    lastHit = results[0];
-                    reticle.isVisible = true;
-                    reticle.position.copyFrom(lastHit.position);
-                } else {
-                    lastHit = null;
+                if (results.length === 0) {
+                    this.hit = null;
                     reticle.isVisible = false;
+                    return;
+                }
+                const r = results[0];
+                this.hit = { position: r.position.clone(), rotation: r.rotationQuaternion?.clone() ?? null };
+ 
+                if (this.arPhase !== null) {
+                    reticle.isVisible = this.arPhase !== "placed";
+                    reticle.position.copyFrom(r.position);
+                    if (r.rotationQuaternion) reticle.rotationQuaternion = r.rotationQuaternion.clone();
                 }
             });
-    
-            this.scene.onPointerDown = () => {
-                if (xrHelper.baseExperience.state !== WebXRState.IN_XR || !lastHit) return;
- 
-                const active = this.model?.isEnabled() ? this.model : (this.pointCloud ?? this.model);
-                const bounds = active ? getNodeBounds(active) : null;
-                if (!bounds) return;
- 
-                const cx = (bounds.min.x + bounds.max.x) / 2;
-                const cz = (bounds.min.z + bounds.max.z) / 2;
-                this.editRoot.position.x += lastHit.position.x - cx;
-                this.editRoot.position.y += lastHit.position.y - bounds.min.y;
-                this.editRoot.position.z += lastHit.position.z - cz;
-            };
 
-            // // Ring Marker for hit-test placement
-            // const marker = MeshBuilder.CreateDisc("marker", {radius: 0.001, tessellation:12}, this.scene);
-            // const markerMaterial = new StandardMaterial("markerMat", this.scene);
-            // markerMaterial.diffuseColor = new Color3(0,1,0);
-            // marker.material = markerMaterial;
-            // marker.isVisible = false;
-            
-            // const hitTestFeature = featuresManager.enableFeature(
-            //     WebXRFeatureName.HIT_TEST,
-            //     'latest',
-            //     { entityTypes: ["plane"]}
-            // ) as WebXRHitTest;
-
-            // let lastHitResult: IWebXRHitResult | null = null;
-            // hitTestFeature.onHitTestResultObservable.add((results) => {
-            //     if (results.length > 0) {
-            //         // surface detected
-            //         marker.isVisible = true;
-            //         lastHitResult = results[0];
-
-            //         marker.position.copyFrom(lastHitResult.position);
-            //         if (lastHitResult.rotationQuaternion) {
-            //             marker.rotationQuaternion = lastHitResult.rotationQuaternion;
-            //         }
-            //     } else {
-            //         marker.isVisible = false;
-            //         lastHitResult = null;
-            //     }
-            // });
-
-            // // Drop Mesh on Mobile Screen Tap
-            // xrHelper.baseExperience.sessionManager.onXRFrameObservable.add(() => {
-
-            // });
+            xrHelper.baseExperience.sessionManager.onXRSessionInit.add((session) => {
+                session.addEventListener("select", this.onXRSelect);
+            });
 
             // On State Change Observable
             xrHelper.baseExperience.onStateChangedObservable.add((state) => {
-                console.log("WebXR State Changed: ", state);
-                if (state === 2) {
-                    console.log("WebXR AR Session Started.");
-                } else if (state === 1) {
-                    console.log("WebXR AR Session Ended.");
-                }
+                if (state === WebXRState.IN_XR) this.enterAR();
+                else if (state === WebXRState.NOT_IN_XR) this.exitAR();
             });
-
-            // this.scene.onPointerDown = (evt, pickInfo) => {
-            //     if (xrHelper?.baseExperience.state === 2 && lastHitResult && marker.isVisible) {
-            //         const box = MeshBuilder.CreateBox("droppedBox", {size:0.1}, this.scene);
-            //         box.position.copyFrom(lastHitResult.position);
-
-            //         const boxMat = new StandardMaterial("boxMat", this.scene);
-            //         boxMat.diffuseColor = Color3.Random();
-            //         box.material = boxMat;
-            //     }
-            // }
-            // this.scene.onPointerDown = () => {
-            //     if (xrHelper.baseExperience.state !== WebXRState.IN_XR || !lastHit || !this.model) return;
-    
-            //     const bounds = getNodeBounds(this.model);
-            //     const liftToFloor = bounds ? this.model.position.y - bounds.min.y : 0; // origin -> bottom of the model
-            //     this.model.position.set(lastHit.position.x, lastHit.position.y + liftToFloor, lastHit.position.z);
-            // };
+            
         } catch (error) {
             console.log("WebXR AR not supported or initialization failed: ", error)
         }

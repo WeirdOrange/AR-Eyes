@@ -13,6 +13,7 @@ import {
     TransformNode,
     PointerDragBehavior,
     type Mesh,
+    Observer,
     // DynamicTexture, Layer  <- import these again if you re-enable the background below
     } from "@babylonjs/core";
 import { GridMaterial } from "@babylonjs/materials/grid";
@@ -45,6 +46,7 @@ export class SceneManager {
     public meshDragBehavior: PointerDragBehavior | null = null;
     private inputManager: SceneBuilderInput;
 
+    private cameraFlight: Observer<Scene> | null = null;
     private groundPlane: Mesh;
     private hookedGizmos = new WeakSet<object>();
     private outlined: TransformNode | null = null;
@@ -59,17 +61,6 @@ export class SceneManager {
         this.engine = new Engine(canvas, true);
         this.scene = new Scene(this.engine);
         this.scene.fogMode = 3;
-
-        // Background
-        // const backgroundTexture = new DynamicTexture("background", 256, this.scene, true);
-        // const backgroundLayer = new Layer("background", null, this.scene, true);
-        // backgroundLayer.texture = backgroundTexture;
-
-        // const context = backgroundTexture.getContext();
-        // const gradient = context.createLinearGradient(0,0,0, 256);
-        // gradient.addColorStop(0, '#FFFFFF');
-        // gradient.addColorStop(1, '#ADD8E6');
-        // backgroundTexture.update();
 
         // Scene Input Controls
         this.inputManager = new SceneBuilderInput(this.scene);
@@ -139,159 +130,6 @@ export class SceneManager {
             this.scene.render();
         })
 
-        // Babylonjs Built in GizmoManager
-        // this.gizmoManager = new GizmoManager(this.scene);
-        // this.gizmoManager.positionGizmoEnabled = false;
-
-        // this.gizmoManager.rotationGizmoEnabled = false;
-        // this.gizmoManager.enableAutoPicking = false;
-        
-        // // Gizmo Move
-        // let startMove: Vector3 | null = null;
-        // this.attachPositionHistory = (gizmoAxis:any) => {
-        //     gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
-        //         const mesh = this.gizmoManager.attachedMesh;
-        //         if (mesh && mesh.id == "plane") {
-        //             return
-        //         }else if (mesh) {
-        //             startMove = mesh.getAbsolutePosition().clone(); // Record Starting Position
-        //             console.log("Initial Start Move: ", startMove);
-        //         }
-        //     })
-            
-        //     gizmoAxis.dragBehavior.onDragEndObservable.add(() => {
-        //         const mesh = this.gizmoManager.attachedMesh;
-        //         if (mesh && startMove) {
-        //             const endMove = mesh.getAbsolutePosition().clone();
-        //             console.log("Initial End Move: ", endMove);
-
-        //             if (startMove != endMove){
-        //                 const command = new MoveMeshCommand(
-        //                     mesh.id, startMove, endMove
-        //                 )
-        //                 UseHistoryStore.getState().executeCommand(command, this);
-        //             }
-        //             startMove = null; // Reset Temp Move History
-        //         }
-        //     })
-        // };
-
-        // this.meshDragBehavior = new PointerDragBehavior({
-        //     dragPlaneNormal: new Vector3(0,1,0)
-        // })
-
-        // let dragStartPos: Vector3 | null = null;
-        // this.meshDragBehavior.onDragStartObservable.add(() => {
-        //     const mesh = this.meshDragBehavior.attachedNode as AbstractMesh;
-        //     if (mesh) dragStartPos = mesh.position.clone();
-        // });
-
-        // this.meshDragBehavior.onDragEndObservable.add(() => {
-        //     const mesh = this.meshDragBehavior.attachedNode as AbstractMesh;
-        //     if (!mesh || !dragStartPos) return;
-
-        //     mesh.computeWorldMatrix(true);
-        //     // let highestY = 0;
-        //     // let isIntersecting = false;
-
-        //     // Intersection Checker
-        //     // for (const otherMesh of this.scene.meshes) {
-        //     //     if (otherMesh === mesh || otherMesh.name === "plane" || otherMesh.name.includes("gizmo")) continue;
-
-        //     //     if (mesh.intersectsMesh(otherMesh, false)) {
-        //     //         otherMesh.computeWorldMatrix(true);
-        //     //         const topY = otherMesh.getBoundingInfo().boundingBox.maximumWorld.y;
-        //     //         console.log("HighestY: ", topY)
-
-        //     //         if (topY != highestY) {
-        //     //             highestY = topY;
-        //     //             isIntersecting = true;
-        //     //         }
-        //     //     }
-        //     //     // TODO: Close Auto Clipping / Ignore Gravity
-        //     // }
-
-        //     // Clip mesh to the top
-        //     // if (isIntersecting) {
-        //     //     const bottomOffset = mesh.position.y - mesh.getBoundingInfo().boundingBox.minimumWorld.y;
-        //     //     mesh.position.y = highestY + bottomOffset;
-        //     // }
-
-        //     const dragEndPos = mesh.position.clone();
-        //     if (!dragStartPos.equals(dragEndPos)) {
-        //         const command = new MoveMeshCommand(mesh.id, dragStartPos, dragEndPos);
-        //         UseHistoryStore.getState().executeCommand(command, this);
-        //     }
-
-        //     dragStartPos = null;
-        // })
-
-        // // Gizmo Rotation
-        // let startRotation: Quaternion | null = null;
-        // this.attachRotationHistory = (gizmoAxis: any) => {
-        //     gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
-        //         const mesh = this.gizmoManager.attachedMesh;
-        //         if (mesh && mesh.id == "plane") {
-        //             return
-        //         }else if (mesh) {
-        //             if (!mesh.rotationQuaternion) {
-        //                 mesh.rotationQuaternion = Quaternion.FromEulerVector(mesh.rotation);
-        //             }
-        //             startRotation = mesh.rotationQuaternion.clone(); // Record Starting Angle
-        //         }
-        //     });
-
-        //     gizmoAxis.dragBehavior.onDragEndObservable.add(() => {
-        //         const mesh = this.gizmoManager.attachedMesh;
-        //         if (mesh && startRotation && mesh.rotationQuaternion) {
-        //             const endRotation = mesh.rotationQuaternion.clone();
-
-        //             // Save if user moved it
-        //             if (!startRotation.equals(endRotation)) {
-        //                 const command = new RotateMeshCommand(
-        //                     mesh.id, startRotation, endRotation
-        //                 )
-        //                 UseHistoryStore.getState().executeCommand(command, this);
-        //             }
-
-        //             startRotation = null; // Reset Temp Rotation History
-        //         }
-        //     })
-        // };
-
-        // // Gizmo Rescale
-        // let startScale: Vector3 | null = null;
-        // this.attachRescaleHistory = (gizmoAxis: any) => {
-        //     gizmoAxis.dragBehavior.onDragStartObservable.add(() => {
-        //         const mesh = this.gizmoManager.attachedMesh;
-        //         if (mesh && mesh.id == "plane") {
-        //             return
-        //         }else if (mesh) {
-        //             startScale = mesh.scaling.clone(); // Record Starting Position
-        //         }
-        //     })
-            
-        //     gizmoAxis.dragBehavior.onDragEndObservable.add(() => {
-        //         const mesh = this.gizmoManager.attachedMesh;
-        //         if (mesh && startScale) {
-        //             const endScale = mesh.scaling.clone();
-                    
-        //             if (startScale != endScale){
-        //                 const command = new ResizeMeshCommand(
-        //                     mesh.id, startScale, endScale
-        //                 )
-        //                 UseHistoryStore.getState().executeCommand(command, this);
-        //             }
-        //             startScale = null; // Reset Temp Scale History
-        //         }
-        //     })
-        // };
-
-        // this.WebXRHelper();
-
-        // this.engine.runRenderLoop(() => {
-        //     this.scene.render();
-        // });
     }
 
     private initEditing(): void {
@@ -377,6 +215,53 @@ export class SceneManager {
             startPos = null;
             startRot = null;
             startScale = null;
+        });
+    }
+
+    public captureViewpoint(): Pick<Viewpoint, "position" | "rotation"> {
+        const r = (n: number) => Math.round(n * 1000) / 1000;
+        const p = this.camera.position;
+        const q = this.camera.rotation;
+        return {
+            position: { x: r(p.x), y: r(p.y), z: r(p.z) },
+            rotation: { x: r(q.x), y: r(q.y), z: r(q.z) },
+        };
+    }
+
+    public applyViewpoint(vp: Viewpoint, animate = true): void {
+        const cam = this.camera;
+        if (this.cameraFlight) {
+            this.scene.onBeforeRenderObservable.remove(this.cameraFlight);
+            this.cameraFlight = null;
+        }
+        // stop any leftover movement or turning inertia
+        cam.cameraDirection.set(0, 0, 0);
+        cam.cameraRotation.set(0, 0);
+
+        const toPos = new Vector3(vp.position.x, vp.position.y, vp.position.z);
+        const toRot = new Vector3(vp.rotation.x, vp.rotation.y, 0);
+
+        if (!animate) {
+            cam.position.copyFrom(toPos);
+            cam.rotation.copyFrom(toRot);
+            return;
+        }
+
+        const fromPos = cam.position.clone();
+        const fromRot = cam.rotation.clone();
+        const dy = Math.atan2(Math.sin(toRot.y - fromRot.y), Math.cos(toRot.y - fromRot.y)); // shortest turn
+        const start = performance.now();
+        const duration = 700;
+
+        this.cameraFlight = this.scene.onBeforeRenderObservable.add(() => {
+            const t = Math.min(1, (performance.now() - start) / duration);
+            const e = t * t * (3 - 2 * t); // smoothstep
+            cam.position.copyFrom(Vector3.Lerp(fromPos, toPos, e));
+            cam.rotation.set(fromRot.x + (toRot.x - fromRot.x) * e, fromRot.y + dy * e, 0);
+            if (t >= 1 && this.cameraFlight) {
+                this.scene.onBeforeRenderObservable.remove(this.cameraFlight);
+                this.cameraFlight = null;
+            }
         });
     }
     

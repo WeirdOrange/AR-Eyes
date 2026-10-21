@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import {
     Color3,
     MeshBuilder,
@@ -9,6 +10,7 @@ import type { SceneManager } from "./SceneManager";
 import { createPrimitive } from "./Command";
 import { importModel, resolveModelUrl } from "./LoadModeltoScene";
 import { getMeta, listSceneObjects, tagObject, type ObjectKind } from "./SceneObject";
+import { useViewPointStore, type Viewpoint } from "./SceneStore";
 
 interface Vec3 {x: number, y: number, z: number};
 interface Quat extends Vec3 {w: number};
@@ -32,6 +34,8 @@ export interface SerializedObject {
 export interface SerializedScene {
     version: 2;
     objects: SerializedObject[];
+    viewpoints?: Viewpoint[];
+    startViewpointId?: string | null;
 }
 
 export const SerializeSceneData = (manager: SceneManager) => {
@@ -64,8 +68,20 @@ export const SerializeSceneData = (manager: SceneManager) => {
             createdAt: meta.createdAt,
         });
     }
-    
-    return {version: 2, objects};
+
+    const { viewpoints, startId } = useViewPointStore.getState();
+    return { version: 2, objects, viewpoints, startViewpointId: startId };
+}
+
+const isNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+const isVec = (v: any) => !!v && isNum(v.x) && isNum(v.y) && isNum(v.z);
+const isViewpoint = (v: any): v is Viewpoint =>
+    typeof v?.id === "string" && typeof v?.name === "string" && isVec(v.position) && isVec(v.rotation);
+
+function loadViewpoints(sceneData: any): void {
+    const list: Viewpoint[] = Array.isArray(sceneData.viewpoints) ? sceneData.viewpoints.filter(isViewpoint) : [];
+    const start = list.some((v) => v.id === sceneData.startViewpointId) ? sceneData.startViewpointId : null;
+    useViewPointStore.getState().setAll(list, start);
 }
 
 function applyTransform(node: TransformNode, o: {position: Vec3; rotation: any; scaling: Vec3}): void {
@@ -161,6 +177,8 @@ export const deserializeSceneData = async (manager: SceneManager, sceneData: any
         console.warn("No valid scene data found to deserialize.");
         return;
     }
+
+    loadViewpoints(sceneData);
 
     if (Array.isArray(sceneData.objects)) {
         await Promise.all(

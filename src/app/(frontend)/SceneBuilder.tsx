@@ -8,6 +8,7 @@ import {
   useEditorStore,
   UseHistoryStore,
   useSceneMetaStore,
+  useViewPointStore,
   type Visibility,
 } from "../Components/WebXRComponents/SceneStore.ts";
  
@@ -25,6 +26,7 @@ import { deserializeSceneData } from "../Components/WebXRComponents/DeserealizeS
 import { useSceneShortcuts } from "../Components/WebXRComponents/UseSceneShortcuts.ts";
 import { SettingsDialog } from "../Components/WebXRComponents/SettingsDialog.tsx";
 import { FiSettings } from "react-icons/fi";
+import { ViewpointBar } from "../Components/WebXRComponents/ViewPointPanel.tsx";
 
 export type objectProps = {
   itemID: string;
@@ -118,8 +120,14 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
           })
 
           if (data?.scene_data) {
-            console.log("Loading existing meshes into scene...");
-            deserializeSceneData(sceneManager, data.scene_data);
+            await deserializeSceneData(sceneManager, data.scene_data);
+            if (!isMounted) return;
+
+            if (!isEditor) {
+              const { viewpoints, startId } = useViewPointStore.getState();
+              const start = viewpoints.find((v) => v.id === startId);
+              if (start) sceneManager.applyViewpoint(start, false);
+            }
           }
         } catch (error) {
           loadedOk = false;
@@ -184,6 +192,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
       UseHistoryStore.getState().clearHistory();
       useEditorStore.getState().setSelectedMeshId(null);
       useSceneMetaStore.getState().reset();
+      useViewPointStore.getState().reset();
     };
   }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
 
@@ -217,6 +226,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
     {!isEditor && (
       <ViewerBar editHref={userId && userId === ownerId ? editorPath(activeSceneId) : undefined} />
     )}
+    {!isEditor && <ViewpointBar manager={manager} />}
  
     {/* Editor: properties panel. Viewer: read-only info sheet. */}
     <ShowObjectProperty manager={manager} />

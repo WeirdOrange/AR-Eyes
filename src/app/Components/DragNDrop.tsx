@@ -128,12 +128,13 @@ export default function DragNDropBox ({onFilesSelected, maxSizeMB = 5, allowedTy
                 </>
             ) : (
                 <>
+                <p>{isDesktop}</p>
                 <div
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     onClick={triggerFileInput}
-                    className={`"flex h-11 items-center justify-center gap-2 rounded-md bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue" ${
+                    className={`"flex h-11 items-center justify-center gap-2 rounded-md bg-blue-lavender text-xs font-dm font-bold text-text hover:bg-mooder-blue" ${
                     isDragging
                         ? "border-blue-500 bg-blue-5/40"
                         : "border-gray-300 bg-gray-50 hover:bg-gray-100"

@@ -10,6 +10,8 @@ import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
 import { useSceneMetaStore } from "./SceneStore";
 import { LayersPanel } from "./LayersPanel";
 import { ModelUpload } from "./ModelUpload";
+import { ViewpointsPanel } from "./ViewPointsPanel";
+
 
 export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp & {userId?: string | null; ready?: boolean }) => {
   const sceneTitle = useSceneMetaStore((state) => state.title);
@@ -20,7 +22,7 @@ export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp &
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [tab, setTab] = useState<"layers" | "models">("layers");
+  const [tab, setTab] = useState<"layers" | "models" | "views">("layers");
   const [libraryKey, setLibraryKey] = useState(0);
 
   // const [isChoosing, setIsChoosing] = useState<boolean>(false);
@@ -123,7 +125,7 @@ export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp &
     
     <div className={`absolute top-0 left-0 z-19 flex h-screen w-56 flex-col bg-light-white pt-16 ${open ? "" : "hidden"}`}>
       <div role="tablist" className="flex border-y border-gray-400">
-        {(["layers", "models"] as const).map((t) => (
+        {(["layers", "models", "views"] as const).map((t) => (
           <button
             key={t}
             role="tab"
@@ -139,13 +141,13 @@ export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp &
       {open &&
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         {loadError && <p role="alert" className="px-2 pt-2 text-xs text-red-700">{loadError}</p>}
-        {tab === "layers" ? (
-          <LayersPanel manager={manager} ready={ready} />
-        ) : (
-          <>
-            <ModelUpload onUploaded={() => setLibraryKey((k) => k + 1)} />
-            <ModelPicker key={libraryKey} onPick={handleLoadModel} disabled={isLoading} />
-          </>
+        {tab === "layers" && <LayersPanel manager={manager} ready={ready} />}
+          {tab === "views" && <ViewpointsPanel manager={manager} />}
+          {tab === "models" && (
+            <>
+              <ModelUpload onUploaded={() => setLibraryKey((k) => k + 1)} />
+              <ModelPicker key={libraryKey} onPick={handleLoadModel} disabled={isLoading} />
+            </>
         )}
       </div>
       }

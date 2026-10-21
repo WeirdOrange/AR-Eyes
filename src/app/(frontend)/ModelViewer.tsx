@@ -52,7 +52,7 @@ export default function ModelViewer () {
 
     // Setup Basic Babylon Scene and Engine
     useEffect(() => {
-        if (!reactCanvas.current || !id) return;
+        if (!id) return;
 
         let cancelled = false;
         setRecord(null);
@@ -78,6 +78,10 @@ export default function ModelViewer () {
     useEffect(() => {
         getCurrentUserId().then(setUserId).catch(() => setUserId(null));
     }, [])
+
+    useEffect(() => {
+        if (record) console.debug("[viewer] owner check", { id, modelOwner: record.user_id, signedInUser: userId, isOwner });
+    }, [record, userId, isOwner, id]);
 
     useEffect(() => {
         if (!reactCanvas.current || !modelUrl) return;
@@ -110,6 +114,10 @@ export default function ModelViewer () {
             if (managerRef.current === manager) managerRef.current = null;
         };
     }, [modelUrl, pointCloudUrl]);
+
+    useEffect(() => {
+        managerRef.current?.setCropBoxVisible(panel === "edit");
+    }, [panel]);
 
     useEffect(() => {
         if (!panel) return;
@@ -187,7 +195,7 @@ export default function ModelViewer () {
  
             {/* Toolbar: bottom of the screen on phones, top-right on desktop */}
             <div
-                className={`absolute z-30 gap-2 ${panel ? "md:flex" : "flex"}
+                className={`absolute z-30 gap-2 ${panel ? "hidden md:flex" : "flex"}
                             bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2
                             md:bottom-auto md:left-auto md:right-4 md:top-4 md:translate-x-0`}
             >

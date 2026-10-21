@@ -3,6 +3,54 @@ import type { InputCommand } from "./Command";
 import type { SceneManager } from "./SceneManager";
 
 // Features that will be used
+
+export interface Viewpoint {
+    id: string;
+    name: string;
+    position: { x: number; y: number; z: number };
+    rotation: { x: number; y: number; z: number };
+}
+
+interface ViewpointState {
+    viewpoints: Viewpoint[];
+    startId: string | null;
+    setAll: (viewpoints: Viewpoint[], startId: string | null) => void; // loading: no save
+    add: (vp: Viewpoint) => void;
+    update: (id: string, patch: Partial<Omit<Viewpoint, "id">>) => void;
+    remove: (id: string) => void;
+    setStart: (id: string | null) => void;
+    reset: () => void;
+}
+
+const bump = () => useEditorStore.getState().bumpRevision();
+
+export const useViewPointStore = create<ViewpointState>((set) => ({
+    viewpoints: [],
+    startId: null,
+
+    setAll: (viewpoints, startId) => set({ viewpoints, startId }),
+    add: (vp) => {
+        set((s) => ({ viewpoints: [...s.viewpoints, vp], startId: s.startId ?? vp.id }));
+        bump();
+    },
+    update: (id, patch) => {
+        set((s) => ({ viewpoints: s.viewpoints.map((v) => (v.id === id ? { ...v, ...patch } : v)) }));
+        bump();
+    },
+    remove: (id) => {
+        set((s) => ({
+            viewpoints: s.viewpoints.filter((v) => v.id !== id),
+            startId: s.startId === id ? null : s.startId,
+        }));
+        bump();
+    },
+    setStart: (id) => {
+        set({ startId: id });
+        bump();
+    },
+    reset: () => set({ viewpoints: [], startId: null }),
+}))
+
 interface EditorState {
     selectedMeshId: string | null;
     setSelectedMeshId: (id: string | null) => void;
