@@ -41,9 +41,9 @@ export const saveSceneToDatabase = async (
         id: sceneId,
         user_id: userId,
         scene_data: SerializeSceneData(manager),
-        defaultName,
-        defaultDesc,
-        visibility,
+        name: defaultName,
+        description: defaultDesc,
+        visibility: visibility,
         modified_at: new Date().toISOString(),
     }, { onConflict: "id" });
 

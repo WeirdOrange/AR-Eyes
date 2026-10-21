@@ -69,13 +69,13 @@ export default function ModelViewer () {
             })
             .catch((e: Error) => !cancelled && setRecordError(e.message));
         
+        console.log("State: ", state)
+        console.log("Record: ", record)
+        console.log("UserId: ", userId)
         return () => { cancelled = true; };
     }, [id])
 
     useEffect(() => {
-        console.log("State: ", state)
-        console.log("Record: ", record)
-        console.log("UserId: ", userId)
         getCurrentUserId().then(setUserId).catch(() => setUserId(null));
     }, [])
 

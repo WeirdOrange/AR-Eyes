@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { supabase } from "../../../api/Supabase";
 import { useAuth } from "../../Auth/AuthContext";
+import { generateThumbnail } from "../ModelComponents/generateThumbnail";
 
 const MAX_BYTES = 50 * 1024 * 1024;
 
@@ -35,28 +36,77 @@ export function ModelUpload({ onUploaded }: { onUploaded: () => void }) {
             setProgress(0);
             const { data: { session } } = await supabase.auth.getSession();
 
-            const res = await fetch("/api/getModelUploadUrl", {
+            // const res = await fetch("/api/uploadModel", {
+            //     method: "POST",
+            //     headers: {
+            //         "Content-Type": "application/json",
+            //         Authorization: `Bearer ${session?.access_token ?? ""}`,
+            //     },
+            //     body: JSON.stringify({ filename: file.name, size: file.size }),
+            // });
+            // if (!res.ok) throw new Error("Could not start the upload.");
+            // const { uploadUrl, key } = await res.json();
+
+            // await putWithProgress(uploadUrl, file, setProgress);
+
+            // const { error: dbError } = await supabase.from("models").insert({
+            //     user_id: user.id,
+            //     name: file.name.replace(/\.glb$/i, "").replace(/[-_]+/g, " ").trim() || "Model",
+            //     r2_model_path: key,
+            //     file_size_bytes: file.size,
+            //     visibility: "private",
+            // });
+            // if (dbError) throw dbError;
+
+            const thumbnailBLOB = await generateThumbnail(file);
+            const thumbnailFile = new File([thumbnailBLOB], `${file.name}_thumb.jpg`, {type: 'image/jpeg'});
+
+            console.log("Uploading model and thumbnail to R2...");
+
+            const res = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(file.name)}`, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${session?.access_token ?? ""}`,
-                },
-                body: JSON.stringify({ filename: file.name, size: file.size }),
+                body: file,
+                headers: { 'Content-Type': 'model/gltf' }
             });
-            if (!res.ok) throw new Error("Could not start the upload.");
-            const { uploadUrl, key } = await res.json();
+            const uploadData = await res.json();
+            console.log("Upload response status:", uploadData);
 
-            await putWithProgress(uploadUrl, file, setProgress);
+            const thumbRes = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(thumbnailFile.name)}`, {
+                method: "POST",
+                body: thumbnailFile,
+                headers: { 'Content-Type': 'application/octet-stream' }
+            });
+            const thumbData = await thumbRes.json();
 
-            const { error: dbError } = await supabase.from("models").insert({
+            if (!uploadData.success) {
+                throw new Error(uploadData.error || "MODEL R2 Upload failed");
+            }
+            if (!thumbData.success) {
+                throw new Error(thumbData.error || "THUMBNAIL R2 Upload failed");
+            }
+
+            const modelPayload = {
                 user_id: user.id,
-                name: file.name.replace(/\.glb$/i, "").replace(/[-_]+/g, " ").trim() || "Model",
-                r2_model_path: key,
+                name: file.name.split('.')[0], // Name without extension
+                description: "",
+                r2_model_path: uploadData.url,
+                r2_thumbnail_path: thumbData.url,
                 file_size_bytes: file.size,
-                visibility: "private",
-            });
-            if (dbError) throw dbError;
+                visibility: 'public'
+            }
+            const {data, error} = await supabase.from('models')
+                .insert([modelPayload])
+                .select()
+                .single();
 
+            console.log("Upload response data:", data);
+
+            if (data.success) {
+                console.log("Model uploaded successfully:", data.url);
+            } else {
+                console.error("Error uploading model:", data.error);
+            }
+            
             onUploaded();
         } catch (e) {
             console.error("Model upload failed: ", e);

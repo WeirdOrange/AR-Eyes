@@ -136,6 +136,7 @@ export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp &
         ))}
       </div>
 
+      {open &&
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         {loadError && <p role="alert" className="px-2 pt-2 text-xs text-red-700">{loadError}</p>}
         {tab === "layers" ? (
@@ -147,9 +148,10 @@ export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp &
           </>
         )}
       </div>
+      }
     </div>
 
-    <div className="w-44 mt-16 border-t border-gray-400 overflow-y-auto overflow-x-hidden">
+    {/* <div className="w-44 mt-16 border-t border-gray-400 overflow-y-auto overflow-x-hidden">
       <Option
         Icon={FiHome}
         title="Views"
@@ -175,7 +177,7 @@ export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp &
             : <ModelPicker onPick={handleLoadModel} disabled={isLoading} />}
         </>
       )}
-    </div>
+    </div> */}
     </>
   );
 };
