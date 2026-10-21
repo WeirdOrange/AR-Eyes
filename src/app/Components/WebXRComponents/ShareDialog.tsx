@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useSceneMetaStore, type Visibility } from "./SceneStore";
-import { WhitelistPicker } from "./WhitelistPicker";
 
 export const VIEWER_BASE = "/s";
 export const EDITOR_BASE = "/Scene-Builder";
@@ -11,7 +10,6 @@ export const editorPath = (sceneId: string) => `${EDITOR_BASE}/${sceneId}`;
 
 const OPTIONS: { value: Visibility; label: string; hint: string }[] = [
     { value: "private", label: "Only me", hint: "Nobody else can open this scene." },
-    { value: "whitelist", label: "Specific people", hint: "Only people you add can open it. They sign in with the email you add." },
     { value: "link", label: "Anyone with the link", hint: "Not listed anywhere. Viewers can look around and tap objects, never edit." },
     { value: "public", label: "Public", hint: "Anyone can find and view it. Viewers can never edit." },
 ];
@@ -160,8 +158,6 @@ export function ShareDialog({ open, onClose, sceneId, saveNow }: ShareDialogProp
                 <p role="status" className="mt-3 min-h-5 text-xs">
                     {busy || saveStatus === "saving" ? "Saving…" : error ? <span className="text-red-700">{error}</span> : saveStatus === "saved" ? "Saved ✓" : ""}
                 </p>
- 
-                {visibility === "whitelist" && !busy && <WhitelistPicker sceneId={sceneId} />}
  
                 {shared && !busy && !error && (
                     <div className="mt-2">

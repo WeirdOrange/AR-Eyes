@@ -244,7 +244,7 @@ export default function SceneLibraryPage() {
                         {!loading && scenes.map((scene) => (
                             <div 
                                 key={scene.id} 
-                                onClick={() => navigate(`/Scene-Builder?id=${scene.id}`)}
+                                onClick={() => navigate(`/Scene-Builder/${scene.id}`)}
                                 className="cursor-pointer transition-transform hover:scale-105 relative group"
                             >
                                 <LibraryContainers 

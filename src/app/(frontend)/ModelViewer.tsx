@@ -49,7 +49,7 @@ export default function ModelViewer () {
     const isOwner = Boolean(record && userId && record.user_id === userId);
     const savedName = record?.name ?? "";
     const dirty = !editStatesEqual(edit, savedEdit) || name.trim() !== savedName;
-
+    
     // Setup Basic Babylon Scene and Engine
     useEffect(() => {
         if (!id) return;
@@ -69,9 +69,6 @@ export default function ModelViewer () {
             })
             .catch((e: Error) => !cancelled && setRecordError(e.message));
         
-        console.log("State: ", state)
-        console.log("Record: ", record)
-        console.log("UserId: ", userId)
         return () => { cancelled = true; };
     }, [id])
 
@@ -130,6 +127,12 @@ export default function ModelViewer () {
         setEdit(next);
         managerRef.current?.applyEditState(next);
     };
+
+    useEffect(() => {
+        console.log("State: ", state)
+        console.log("Record: ", record)
+        console.log("UserId: ", userId)
+    }, [state, record, userId]);
 
     const handleSave = async () => {
         if (!id || !isOwner) return;

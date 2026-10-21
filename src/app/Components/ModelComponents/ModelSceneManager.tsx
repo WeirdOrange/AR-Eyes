@@ -83,7 +83,7 @@ export class ModelSceneManager {
     public pointCloudUrl?: string;
     public disposed = false;
 
-     private editRoot: TransformNode;
+    private editRoot: TransformNode;
     private contentRoot: TransformNode;
     private model: TransformNode | null = null;
     private pointCloud: TransformNode | null = null;
@@ -486,6 +486,7 @@ export class ModelSceneManager {
                 if (this.arPhase !== null) {
                     reticle.isVisible = this.arPhase !== "placed";
                     reticle.position.copyFrom(r.position);
+                    this.editRoot.position.copyFrom(r.position);
                     if (r.rotationQuaternion) reticle.rotationQuaternion = r.rotationQuaternion.clone();
                 }
             });

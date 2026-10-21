@@ -53,6 +53,7 @@ export default function App() {
               <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/settings" element={<AccountSettingsPage />} />
               <Route path="/Scene-Builder" element={<SceneBuilderPage />} />
+              <Route path="/Scene-Builder/:sceneId" element={<SceneEditorRoute />} />
               
               <Route path="/Model-Creation" element={<ModelCreationPage />} />
             <Route path="/Camera" element={<ConnectCameraPage />} />
