@@ -9,7 +9,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
 import { generateThumbnail } from "../Components/ModelComponents/generateThumbnail.tsx";
 import { FiTrash2 } from "react-icons/fi";
-import type { ModelViewerProps } from "./ModelViewer.tsx";
+import { useTour } from "../Components/Tours/useTours.tsx";
 
 export default function ModelLibraryPage() {
     const navigate = useNavigate();

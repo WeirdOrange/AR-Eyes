@@ -17,6 +17,7 @@ export default function SceneLibraryPage() {
 
     const [scenes, setScenes] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    useTour("scene-library", !isLoadingAuth && !loading);
 
     const handleDeleteScene = async (e: MouseEvent, scene: any) => {
         e.stopPropagation();
@@ -92,7 +93,6 @@ export default function SceneLibraryPage() {
             }
         });
 
-        useTour("scene-library", !isLoadingAuth && !loading);
         return () => subscription.unsubscribe();
     }, []);
 

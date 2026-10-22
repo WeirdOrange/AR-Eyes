@@ -4,6 +4,7 @@ import {
     HemisphericLight, ImportMeshAsync, LinesMesh, Mesh, MeshBuilder,
     Observer,
     Plane,
+    PointerEventTypes,
     Quaternion,
     Scene, StandardMaterial, Tools, TransformNode,
     Vector3, WebXRFeatureName, WebXRState,
@@ -97,6 +98,11 @@ export class ModelSceneManager {
     private beforeRenderObserver: Observer<Scene> | null = null;
     private xrHelper: WebXRDefaultExperience | null = null;
 
+    private pointerXRObserver: Observer<PointerInfo> | null = null;
+    private xrTouchStartX: number | null = null;
+    private xrTouchLastX: number | null = null;
+    private lastDragTime = 0;
+
     private static readonly AR_TARGET_METERS = 1;
     private arFit = 1;
     private arPhase: ARPhase | null = null;
@@ -134,6 +140,30 @@ export class ModelSceneManager {
         this.editRoot = new TransformNode("editRoot", this.scene);
         this.contentRoot = new TransformNode("contentRoot", this.scene);
         this.contentRoot.parent = this.editRoot;
+
+        this.pointerXRObserver = this.scene.onPointerObservable.add((pi) => {
+            if (this.arPhase !== "placed") return;
+
+            if (pi.type === PointerEventTypes.POINTERDOWN) {
+                this.xrTouchStartX = this.scene.pointerX;
+                this.xrTouchLastX = this.scene.pointerX;
+            } else if (pi.type === PointerEventTypes.POINTERMOVE && this.xrTouchStartX !== null) {
+                const diff = this.scene.pointerX - this.xrTouchStartX;
+                // Drag threshold of 10 pixels to confirm intentional rotation
+                if (Math.abs(diff) > 10) {
+                    this.lastDragTime = Date.now();
+                    if (this.xrTouchLastX !== null) {
+                        const deltaX = this.scene.pointerX - this.xrTouchLastX;
+                        this.editRoot.rotationQuaternion = null; // Clear quaternion to prioritize Euler angles
+                        this.editRoot.rotation.y -= deltaX * 0.01; // Adjust the 0.01 multiplier to change rotation speed
+                    }
+                }
+                this.xrTouchLastX = this.scene.pointerX;
+            } else if (pi.type === PointerEventTypes.POINTERUP || pi.type === PointerEventTypes.POINTEROUT) {
+                this.xrTouchStartX = null;
+                this.xrTouchLastX = null;
+            }
+        });
 
         this.beforeRenderObserver = this.scene.onBeforeRenderObservable.add(() => {
             this.updateARFollow();
@@ -349,6 +379,7 @@ export class ModelSceneManager {
         if (this.disposed) return;
         this.disposed = true;
         window.removeEventListener("resize", this.handleResize);
+        if (this.pointerXRObserver) this.scene.onPointerObservable.remove(this.pointerXRObserver);
         this.scene.onBeforeRenderObservable.remove(this.beforeRenderObserver);
         this.xrHelper?.dispose();
         this.engine.stopRenderLoop();
@@ -428,10 +459,27 @@ export class ModelSceneManager {
         // Snap on the first hit, then ease (~80 ms) so hit-test jitter doesn't shake the model.
         const t = firstHit ? 1 : 1 - Math.exp(-this.engine.getDeltaTime() / 80);
         this.editRoot.position.addInPlace(delta.scaleInPlace(t));
+
+        if (this.xrHelper?.baseExperience.camera) {
+            const camPos = this.xrHelper.baseExperience.camera.position;
+            const direction = camPos.subtract(this.editRoot.position);
+            
+            // Calculate Yaw (Y-axis rotation). 
+            // Note: If your model appears backwards, change `yaw` to `yaw + Math.PI`
+            const yaw = Math.atan2(direction.x, direction.z);
+            
+            this.editRoot.rotationQuaternion = null; 
+            this.editRoot.rotation.y = yaw;
+        }
+
         this.editRoot.computeWorldMatrix(true);
     }
 
     private onXRSelect = () => {
+        if (Date.now() - this.lastDragTime < 200) {
+            return;
+        }
+
         if (this.arPhase === "following" && this.hit) {
             this.setARPhase("placed");
             if (this.reticle) this.reticle.isVisible = false;
@@ -486,7 +534,7 @@ export class ModelSceneManager {
                 if (this.arPhase !== null) {
                     reticle.isVisible = this.arPhase !== "placed";
                     reticle.position.copyFrom(r.position);
-                    this.editRoot.position.copyFrom(r.position);
+                    
                     if (r.rotationQuaternion) reticle.rotationQuaternion = r.rotationQuaternion.clone();
                 }
             });
