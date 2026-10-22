@@ -23,6 +23,8 @@ import UpdatePassword from "./app/Auth/UpdatePassword.tsx";
 import AccountSettingsPage from "./app/(frontend)/SettingsPage.tsx";
 import Onboarding from "./app/(frontend)/Onboarding.tsx";
 import { AuthProvider } from "./app/Auth/AuthContext.tsx";
+import PrivacyPolicy from "./app/(frontend)/PrivacyPolicy.tsx";
+import TermsOfService from "./app/(frontend)/TOC.tsx";
 
 function SceneEditorRoute() {
   const {sceneId} = useParams();
@@ -50,6 +52,8 @@ export default function App() {
             {/* Guest */}
             <Route path="/" element={<Home />} />
             <Route path="/Auth" element={<AuthPage />} />
+            <Route path="/PrivacyPolicy" element={<PrivacyPolicy />} />
+            <Route path="/TOC" element={<TermsOfService />} />
             <Route path="/Update-Password" element={<UpdatePassword />} />
 
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
