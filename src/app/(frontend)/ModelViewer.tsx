@@ -58,6 +58,7 @@ export default function ModelViewer () {
         setRecord(null);
         setRecordError(null);
 
+        console.log("Fetching record");
         fetchModel(id)
             .then((r) => {
                 if (cancelled) return;

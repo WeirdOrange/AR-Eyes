@@ -36,8 +36,6 @@ export interface FloorPlan {
 
 export const EMPTY_PLAN: FloorPlan = { corners: [], walls: [], openings: [] };
 
-// ---- constants --------------------------------------------------------------
-
 export const PX_PER_METER = 50;       // drawing scale
 export const WALL_THICKNESS = 0.2;    // metres
 export const DEFAULT_WALL_HEIGHT = 2.7;
@@ -51,8 +49,6 @@ export const OPENING_DEFAULTS: Record<OpeningKind, { width: number; height: numb
     door: { width: 0.9, height: 2.1, sill: 0 },
     window: { width: 1.2, height: 1.2, sill: 0.9 },
 };
-
-// ---- geometry ---------------------------------------------------------------
 
 export interface WallGeometry {
     a: Corner;
@@ -81,9 +77,6 @@ export function projectOnWall(p: Point, g: WallGeometry): { s: number; dist: num
 }
 
 export const effectiveHeight = (wall: Wall, defaultHeight: number) => wall.height ?? defaultHeight;
-
-// ---- validation ---------------------------------------------------------------
-
 export interface OpeningShape {
     offset: number;
     width: number;
@@ -91,7 +84,6 @@ export interface OpeningShape {
     sill: number;
 }
 
-/** Returns a human-readable problem, or null when the opening fits. `others` = the other openings on the same wall. */
 export function validateOpening(
     o: OpeningShape,
     ctx: { length: number; wallHeight: number; others: Opening[] }
@@ -113,7 +105,6 @@ export function validateOpening(
     return null;
 }
 
-/** First problem found anywhere in the plan (used after changing a wall's length or height), or null. */
 export function firstOpeningProblem(plan: FloorPlan, defaultHeight: number): string | null {
     for (const opening of plan.openings) {
         const wall = plan.walls.find((w) => w.id === opening.wallId);

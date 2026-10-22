@@ -107,13 +107,14 @@ export default function ModelLibraryPage() {
         }
     }
     
-    const handleLoadModelViewer = async (url: any) => {
+    const handleLoadModelViewer = async (model: any) => {
         try {
             // const modelUrl = encodeURIComponent(url.r2_model_path);
             // const plyUrl = encodeURIComponent(url.r2_ply_path || "");
             const dataToPass: ModelViewerProps = {
-                modelUrl: url.r2_model_path,
-                pointCloudUrl: url?.r2_ply_path
+                id: model.id,
+                modelUrl: model.r2_model_path,
+                pointCloudUrl: model?.r2_ply_path
                 };
 
             navigate(`/model-viewer`, {state: dataToPass});
