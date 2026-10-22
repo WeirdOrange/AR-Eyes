@@ -213,9 +213,9 @@ export default function ModelLibraryPage() {
         return () => subscription.unsubscribe();
     }, [])
 
+    useTour("model-library");
     useEffect(() => {
         if (isLoadingAuth) return;
-        useTour("model-library");
         console.log("Library Mode: ", viewMode)
 
         const fetchModels = async () => {

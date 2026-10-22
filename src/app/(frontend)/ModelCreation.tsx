@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 import { useMediaQuery } from "../Components/ModelComponents/UseMediaQuery.ts";
+import { useTour } from "../Components/Tours/useTours.tsx";
 // import { supabaseClient } from '../../supabaseClient.ts';
 
 const pipelineContent = [
@@ -28,6 +29,7 @@ const pipelineContent = [
 
 export default function ModelLibraryPage() {
     const isDesktop = useMediaQuery("(min-width: 768px)");
+    useTour("model-creation");
     
     // Upload Images
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);

@@ -178,7 +178,6 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
 
       sceneManager.scene.executeWhenReady(() => {
         if (isMounted) setIsSceneReady(true);
-        useTour(isEditor ? "scene-editor" : "scene-viewer", isSceneReady);
       });
     }
 
@@ -200,6 +199,8 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
       useViewPointStore.getState().reset();
     };
   }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
+
+  useTour(isEditor ? "scene-editor" : "scene-viewer", isSceneReady);
 
   useEffect(() => {
     if (isEditor && !selectedSceneId && saveStatus === "saved") {
@@ -276,14 +277,14 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
         <div data-tour="toggle-2d" className="absolute right-8 top-2 z-101">
           <button onClick={() => setisDrawing((prev) => !prev)}>{isDrawing ? (<p>3D</p>) : (<p>2D</p>) }</button>
           {isDrawing && isSceneReady && (
-            <FloorPlanEditor manager={manager} isDrawingRef={isDrawing} setisDrawingRef={setisDrawing}/>
+            <FloorPlanEditor manager={manager} isDrawingRef={isDrawing} onClose={() => setisDrawing(false)} setisDrawingRef={setisDrawing}/>
           )}
         </div>
  
       </>
     )}
     
-    <div className="absolute right-16 top-2 z-101 flex items-center">
+    <div className="absolute left-16 bottom-4 z-101 flex items-center">
       <button
         onClick={() => startTour(isEditor ? "scene-editor" : "scene-viewer", { force: true })}
         aria-label="Show tutorial"

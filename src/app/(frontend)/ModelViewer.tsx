@@ -14,6 +14,7 @@ import {
     type Visibility,
 } from "../Components/ModelComponents/ModelApi";
 import { resolveModelUrl } from "../Components/WebXRComponents/LoadModeltoScene";
+import { useTour } from "../Components/Tours/useTours";
 
 export type ModelViewMode = "edit" | "view";
 
@@ -33,6 +34,7 @@ export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
     const reactCanvas = useRef<HTMLCanvasElement>(null);
     const managerRef = useRef<ModelSceneManager | null>(null);
     const location = useLocation();
+    useTour("model-viewer");
 
     const [record, setRecord] = useState<ModelRecord | null>(null);
     const [loadError, setLoadError] = useState<Notice | null>(null);
