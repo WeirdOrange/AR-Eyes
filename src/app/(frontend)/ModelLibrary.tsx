@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import NavigationBar from "../Components/NavigationBar.tsx";
 import LibraryContainers from "../Components/LibraryContainers.tsx";
 import Footer from "../Components/Footer.tsx";
@@ -9,15 +10,6 @@ import { supabase } from "../../api/Supabase.ts";
 import { generateThumbnail } from "../Components/ModelComponents/generateThumbnail.tsx";
 import { FiTrash2 } from "react-icons/fi";
 import type { ModelViewerProps } from "./ModelViewer.tsx";
-
-const tempData = [
-    { name: "Model A", imageSrc: tempImage },
-    { name: "Model B", imageSrc: tempImage },
-    { name: "Model A", imageSrc: tempImage },
-    { name: "Model B", imageSrc: tempImage },
-    { name: "Model A", imageSrc: tempImage },
-    { name: "Model B", imageSrc: tempImage },
-];
 
 export default function ModelLibraryPage() {
     const navigate = useNavigate();
@@ -88,7 +80,7 @@ export default function ModelLibraryPage() {
                 console.log("Model uploaded successfully:", data.url);
                 setModels(prev => [data, ...prev]);
             } else {
-                console.error("Error uploading model:", data.error);
+                console.error("Error uploading model:", error);
             }
         } catch (error) {
             console.error("Error parsing JSON:", error);
@@ -108,21 +100,21 @@ export default function ModelLibraryPage() {
         }
     }
     
-    const handleLoadModelViewer = async (model: any) => {
-        try {
-            // const modelUrl = encodeURIComponent(url.r2_model_path);
-            // const plyUrl = encodeURIComponent(url.r2_ply_path || "");
-            const dataToPass: ModelViewerProps = {
-                id: model.id,
-                mode: "edit"
-            };
+    // const handleLoadModelViewer = async (model: any) => {
+    //     try {
+    //         // const modelUrl = encodeURIComponent(url.r2_model_path);
+    //         // const plyUrl = encodeURIComponent(url.r2_ply_path || "");
+    //         const dataToPass: ModelViewerProps = {
+    //             id: model.id,
+    //             mode: "edit"
+    //         };
 
-            navigate(`/model-viewer`, {state: dataToPass});
+    //         navigate(`/model-viewer`, {state: dataToPass});
             
-        } catch (error) {
-            console.error("Error loading model:", error);
-        }
-    }
+    //     } catch (error) {
+    //         console.error("Error loading model:", error);
+    //     }
+    // }
 
     const handleDeleteModel = async (e: MouseEvent, model: any) => {
         e.stopPropagation();
@@ -223,6 +215,7 @@ export default function ModelLibraryPage() {
 
     useEffect(() => {
         if (isLoadingAuth) return;
+        useTour("model-library");
         console.log("Library Mode: ", viewMode)
 
         const fetchModels = async () => {
@@ -265,7 +258,7 @@ export default function ModelLibraryPage() {
         <div className="bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
             <div className="pt-4 pl-8 pr-8 pb-32 w-full h-full text-center">
                 <div className="w-full h-full text-left">
-                    <div className="flex items-center w-full gap-2 mb-4">
+                    <div data-tour="model-tabs" className="flex items-center w-full gap-2 mb-4">
                         {userId ? (
                             <button 
                                 onClick={() => setViewMode('personal')}
@@ -313,7 +306,7 @@ export default function ModelLibraryPage() {
                     <div className="pt-8 max-w-7xl grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                         {viewMode === 'personal' && (
                             <>
-                                <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" 
+                                <div data-tour="model-create" className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" 
                                     onClick={() => {
                                         if (!userId) return <Navigate to="/auth" replace />
                                         navigate("/model-creation")
@@ -323,7 +316,7 @@ export default function ModelLibraryPage() {
                                     </div>
                                 </div>
                                 
-                                <div className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" >
+                                <div data-tour="upload-card" className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" >
                                     <button type="button" 
                                         className="text-center text-dark-purple w-full aspect-4/3 font-bold text-xl leading-tight"
                                         onClick={() => fileInputRef.current?.click()}
@@ -343,7 +336,7 @@ export default function ModelLibraryPage() {
                         {isLoadingData && <div className="col-span-full text-center py-10">Loading models...</div>}
 
                         {!isLoadingData && models.map((model) => (
-                            <div key={model.id} onClick={() => navigate(`/Model-Viewer/${model.id}`)}>
+                            <div data-tour="model-card" key={model.id} onClick={() => navigate(`/Model-Viewer/${model.id}`)}>
                                 <LibraryContainers 
                                     name={model.name} 
                                     last_modified={formatDateTime(model.modified_at)}

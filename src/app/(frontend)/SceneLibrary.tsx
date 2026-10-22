@@ -6,16 +6,9 @@ import tempImage from '../assets/TempImages/tempImage.png'
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
-import { FiTrash2 } from "react-icons/fi";
-
-const tempData = [
-    { name: "Scene A", imageSrc: tempImage },
-    { name: "Scene B", imageSrc: tempImage },
-    { name: "Scene A", imageSrc: tempImage },
-    { name: "Scene B", imageSrc: tempImage },
-    { name: "Scene A", imageSrc: tempImage },
-    { name: "Scene B", imageSrc: tempImage },
-];
+import { FiHelpCircle, FiTrash2 } from "react-icons/fi";
+import { useTour } from "../Components/Tours/useTours.tsx";
+import { startTour } from "../Components/Tours/Tours.ts";
 
 export default function SceneLibraryPage() {
     const navigate = useNavigate();
@@ -100,6 +93,7 @@ export default function SceneLibraryPage() {
             }
         });
 
+        useTour("scene-library", !isLoadingAuth && !loading);
         return () => subscription.unsubscribe();
     }, []);
 
@@ -160,7 +154,7 @@ export default function SceneLibraryPage() {
         <div className="bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
             <div className="pt-4 pl-8 pr-8 pb-32 w-full h-full text-center">
                 <div className="w-full h-full text-left">
-                    <div className="flex items-center w-full gap-2 mb-4">
+                    <div data-tour="scene-tabs" className="flex items-center w-full gap-2 mb-4">
                         {userId ? (
                             <button 
                                 onClick={() => setViewMode('personal')}
@@ -209,7 +203,7 @@ export default function SceneLibraryPage() {
 
                     <div className="pt-8 max-w-7xl grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                         {viewMode === 'personal' && (
-                            <div 
+                            <div data-tour="scene-create"
                                 className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" 
                                 onClick={() => navigate("/Scene-Builder")}
                             >
@@ -240,9 +234,20 @@ export default function SceneLibraryPage() {
                                 <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
                             </>
                         ))} */}
-
-                        {!loading && scenes.map((scene) => (
-                            <div 
+                        
+                        <div className="absolute right-16 top-2 z-101 flex items-center">
+                            <button
+                                onClick={() => startTour( ? "scene-editor" : "scene-viewer", { force: true })}
+                                aria-label="Show tutorial"
+                                title="Show tutorial"
+                                className="rounded-md bg-dark-gray p-1.5 text-light-white"
+                            >
+                                <FiHelpCircle />
+                            </button>
+                        </div>
+                        
+                        {!loading && scenes.map((scene, index) => (
+                            <div data-tour={index === 0 ? "scene-card" : undefined}
                                 key={scene.id} 
                                 onClick={() => navigate(`/Scene-Builder/${scene.id}`)}
                                 className="cursor-pointer transition-transform hover:scale-105 relative group"

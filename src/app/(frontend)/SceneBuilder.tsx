@@ -1,6 +1,10 @@
 /* eslint-disable react-hooks/refs */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+
+import { useTour } from "../../tutorials/useTour";
+import { startTour } from "../../tutorials/tours";
+import { FiHelpCircle } from "react-icons/fi";
  
 import { SceneManager } from "../Components/WebXRComponents/SceneManager.ts";
 import type { SceneMode } from "../Components/WebXRComponents/SceneObject.ts";
@@ -174,6 +178,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
 
       sceneManager.scene.executeWhenReady(() => {
         if (isMounted) setIsSceneReady(true);
+        useTour(isEditor ? "scene-editor" : "scene-viewer", isSceneReady);
       });
     }
 
@@ -224,52 +229,71 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
     {isEditor && <Sidebar manager={manager} userId={userId} ready={isSceneReady} />}
  
     {!isEditor && (
-      <ViewerBar editHref={userId && userId === ownerId ? editorPath(activeSceneId) : undefined} />
+      <div data-tour="viewer-bar">
+        <ViewerBar editHref={userId && userId === ownerId ? editorPath(activeSceneId) : undefined} />
+      </div>
     )}
-    {!isEditor && <ViewpointBar manager={manager} />}
+    {!isEditor && <div data-tour="viewpoint-bar"><ViewpointBar manager={manager} /></div>}
  
     {/* Editor: properties panel. Viewer: read-only info sheet. */}
     <ShowObjectProperty manager={manager} />
  
     {isEditor && (
       <>
-        <div className="absolute right-24 top-2 z-101 flex items-center gap-2">
-          {saveLabel && <span className="text-xs font-dm text-dark-gray" role="status">{saveLabel}</span>}
+        <div className="absolute right-20 top-2 z-101 flex items-center gap-2">
+          <div data-tour="save-status">
+            {saveLabel && <span className="text-xs font-dm text-dark-gray" role="status">{saveLabel}</span>}
+            <button
+              onClick={() => setShareOpen(true)}
+              disabled={!canSave}
+              title={canSave ? "Share this scene" : "Sign in as the owner to share"}
+              className="rounded-md bg-dark-gray text-light-white px-3 py-1 text-xs disabled:opacity-40"
+            >
+              Share
+            </button>
+          </div>
+          
+          <ShareDialog
+            data-tour="share-btn"
+            open={shareOpen}
+            onClose={() => setShareOpen(false)}
+            sceneId={activeSceneId}
+            saveNow={saveNow}
+          />
           <button
-            onClick={() => setShareOpen(true)}
-            disabled={!canSave}
-            title={canSave ? "Share this scene" : "Sign in as the owner to share"}
-            className="rounded-md bg-dark-gray text-light-white px-3 py-1 text-xs disabled:opacity-40"
+            data-tour="settings-btn"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Settings"
+            title="Settings (Ctrl+,)"
+            className={`absolute top-2 z-101 rounded-md bg-dark-gray p-1.5 text-light-white ${isEditor ? "right-40" : "right-4"}`}
           >
-            Share
+            <FiSettings />
           </button>
+
+          <SettingsDialog open={settingsOpen} onClose={closeSettings} showShortcuts={isEditor} />
         </div>
  
-        <div className="absolute right-8 top-2 z-101">
+        <div data-tour="toggle-2d" className="absolute right-8 top-2 z-101">
           <button onClick={() => setisDrawing((prev) => !prev)}>{isDrawing ? (<p>3D</p>) : (<p>2D</p>) }</button>
           {isDrawing && isSceneReady && (
             <FloorPlanEditor manager={manager} isDrawingRef={isDrawing} setisDrawingRef={setisDrawing}/>
           )}
         </div>
  
-        <ShareDialog
-          open={shareOpen}
-          onClose={() => setShareOpen(false)}
-          sceneId={activeSceneId}
-          saveNow={saveNow}
-        />
-        <button
-          onClick={() => setSettingsOpen(true)}
-          aria-label="Settings"
-          title="Settings (Ctrl+,)"
-          className={`absolute top-2 z-101 rounded-md bg-dark-gray p-1.5 text-light-white ${isEditor ? "right-40" : "right-4"}`}
-        >
-          <FiSettings />
-        </button>
-
-        <SettingsDialog open={settingsOpen} onClose={closeSettings} showShortcuts={isEditor} />
       </>
     )}
+    
+    <div className="absolute right-16 top-2 z-101 flex items-center">
+      <button
+        onClick={() => startTour(isEditor ? "scene-editor" : "scene-viewer", { force: true })}
+        aria-label="Show tutorial"
+        title="Show tutorial"
+        className="rounded-md bg-dark-gray p-1.5 text-light-white"
+      >
+        <FiHelpCircle />
+      </button>
+    </div>
+    
  
     {isEditor && isSceneReady && (
       <ToolsTab manager={manager} userId={userId} />

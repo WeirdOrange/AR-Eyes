@@ -71,7 +71,7 @@ export default function ModelLibraryPage() {
                 </div>
                 
                 <div className="w-full h-64 grid grid-cols-2 items-center justify-center p-4 mt-8 gap-4 md:gap-16">
-                    <div className="relative border-2 md:border-4 text-left border-purple bg-light-white/60 rounded-xl w-full h-full p-4">
+                    <div data-tour="camera-card" className="relative border-2 md:border-4 text-left border-purple bg-light-white/60 rounded-xl w-full h-full p-4">
                         <h2 className="text-comfort-navy font-barlow font-bold text-lg">Open Connected Camera</h2>
                         <p className="absolute text-comfort-navy font-dm text-xs w-[80%] pt-2 z-2">Use Normal, Manual, Auto Assist, or AR mode to capture your subject with real-time guidance.</p>
                         
@@ -85,7 +85,7 @@ export default function ModelLibraryPage() {
                         </button>
                     </div>
 
-                    <div className="relative border-2 md:border-4 text-left border-purple bg-light-white/60 rounded-xl w-full h-full p-4">
+                    <div data-tour="upload-card" className="relative border-2 md:border-4 text-left border-purple bg-light-white/60 rounded-xl w-full h-full p-4">
                         <h2 className="text-comfort-navy font-barlow font-bold text-lg">Upload Photo Batch</h2>
                         <p className="absolute text-comfort-navy font-dm text-xs w-[80%] pt-2 z-2">JPG · PNG · HEIC · Up to 150 images</p>
                         
@@ -202,7 +202,7 @@ export default function ModelLibraryPage() {
                 <h2 className="text-xl font-barlow text-blue-periwinkle pl-4 pt-4">Photogrammetry Pipeline</h2>
                 <p className="text-xs font-dm text-light-blue w-[80%] md:w-[60%] text-left mt-2 pl-4">Transform real-world photography into AR-ready 3D models through our fully automated reconstruction pipeline.</p>
                 
-                <div className="w-full h-full grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 items-center justify-center p-2 gap-4 mt-4">
+                <div data-tour="pipeline" className="w-full h-full grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 items-center justify-center p-2 gap-4 mt-4">
                     {pipelineContent.map((step) => (
                         <div key={step.no} className="relative rounded-xl bg-container-transparent-bg w-full h-88 p-4 overflow-hidden backdrop-blur-xl shadow-2xl">
                             <div className="flex justify-between w-full">

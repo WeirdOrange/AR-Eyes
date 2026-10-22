@@ -209,7 +209,7 @@ export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
             </div>
 
             {/* Toolbar: bottom of the screen on phones, top-right on desktop */}
-            <div
+            <div data-tour="model-toolbar"
                 className={`absolute z-30 gap-2 ${panel ? "hidden md:flex" : "flex"}
                             bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2
                             md:bottom-auto md:left-auto md:right-4 md:top-4 md:translate-x-0`}
@@ -228,30 +228,36 @@ export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
             </div>
 
             {panel === "edit" && canEdit && (
-                <ModelEditPanel
-                    name={name}
-                    onNameChange={setName}
-                    edit={edit}
-                    onEditChange={handleEditChange}
-                    baseSize={baseSize}
-                    onFitToView={() => managerRef.current?.fitToView()}
-                    onSave={handleSave}
-                    onClose={() => setPanel(null)}
-                    canSave={dirty && name.trim().length > 0}
-                    saving={saving}
-                    error={saveError}
-                />
+                <div>
+                    <ModelEditPanel
+                        name={name}
+                        onNameChange={setName}
+                        edit={edit}
+                        onEditChange={handleEditChange}
+                        baseSize={baseSize}
+                        onFitToView={() => managerRef.current?.fitToView()}
+                        onSave={handleSave}
+                        onClose={() => setPanel(null)}
+                        canSave={dirty && name.trim().length > 0}
+                        saving={saving}
+                        error={saveError}
+                    />
+                </div>
+                
             )}
 
             {panel === "share" && (
-                <SharePanel
-                    modelId={id}
-                    modelName={displayName}
-                    visibility={record.visibility ?? "private"}
-                    isOwner={isOwner}
-                    onVisibilityChange={handleVisibilityChange}
-                    onClose={() => setPanel(null)}
-                />
+                <div data-tour="model-share">
+                    <SharePanel
+                        modelId={id}
+                        modelName={displayName}
+                        visibility={record.visibility ?? "private"}
+                        isOwner={isOwner}
+                        onVisibilityChange={handleVisibilityChange}
+                        onClose={() => setPanel(null)}
+                    />
+                </div>
+                
             )}
 
             {sceneLoading && !sceneError && (
