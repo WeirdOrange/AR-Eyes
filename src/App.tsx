@@ -53,7 +53,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/Auth" element={<AuthPage />} />
             <Route path="/PrivacyPolicy" element={<PrivacyPolicy />} />
-            <Route path="/TOC" element={<TermsOfService />} />
+            <Route path="/TOS" element={<TermsOfService />} />
             <Route path="/Update-Password" element={<UpdatePassword />} />
 
             <Route path="/Scene-Library" element={<SceneLibraryPage />} />
