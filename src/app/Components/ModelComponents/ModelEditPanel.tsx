@@ -80,6 +80,11 @@ export default function ModelEditPanel({
             }
         >
             <div className="flex flex-col gap-6 pt-2 text-left">
+                
+                <p className="text-[11px] leading-snug text-purple-gray">
+                    The blue box shows what stays. Cropping hides the rest for everyone who opens the model; the original file is untouched.
+                </p>
+                
                 {/* Name */}
                 <Group title="Name">
                     <input
@@ -175,9 +180,6 @@ export default function ModelEditPanel({
                             <p className="text-[11px] text-purple-gray">Keeping {Math.round(cropSpan(a) * 100)}% of the {a} axis</p>
                         </div>
                     ))}
-                    <p className="text-[11px] leading-snug text-purple-gray">
-                        The blue box shows what stays. Cropping hides the rest for everyone who opens the model; the original file is untouched.
-                    </p>
                 </Group>
             </div>
         </PanelSheet>

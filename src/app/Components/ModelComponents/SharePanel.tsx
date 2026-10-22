@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { FiCheck, FiCopy, FiShare2 } from "react-icons/fi";
 import PanelSheet from "./PanelSheet";
 import type { Visibility } from "./ModelApi";
+import { QRCodeSVG } from "qrcode.react";
 
 interface SharePanelProps {
     modelId: string;
@@ -23,6 +24,9 @@ export default function SharePanel({ modelId, modelName, visibility, isOwner, on
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+    const qrRef = useRef<HTMLDivElement>(null);
+    const linkRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -64,6 +68,18 @@ export default function SharePanel({ modelId, modelName, visibility, isOwner, on
         } finally {
             setBusy(false);
         }
+    };
+
+    const downloadQr = () => {
+        const svg = qrRef.current?.querySelector('svg');
+        if (!svg) return;
+        const blob = new Blob([new XMLSerializer().serializeToString(svg)], {type: "image/svg+xml"});
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = `${modelName.replace(/[^\w-]+/g, "-").toLowerCase() || "scene"}-qr.svg`;
+        a.click();
+        URL.revokeObjectURL(href);
     };
 
     const isReachable = visibility === "public" || isOwner;
@@ -131,6 +147,15 @@ export default function SharePanel({ modelId, modelName, visibility, isOwner, on
                             <FiShare2 /> Share via…
                         </button>
                     )}
+                </div>
+                <div className="mt-4 flex items-center gap-4">
+                    <div ref={qrRef} className="shrink-0 rounded-md bg-white p-3">
+                        <QRCodeSVG value={link} size={144} level="M" />
+                    </div>
+                    <div className="text-xs">
+                        <p className="opacity-80">Scan to open the scene. Print it and put it in the room to start AR on site.</p>
+                        <button onClick={downloadQr} className="mt-2 underline">Download QR (SVG)</button>
+                    </div>
                 </div>
 
                 <p className="text-[11px] leading-snug text-purple-gray">

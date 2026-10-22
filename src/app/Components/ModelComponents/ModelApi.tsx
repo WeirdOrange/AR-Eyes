@@ -43,3 +43,9 @@ export async function getCurrentUserId(): Promise<string | null> {
     const { data } = await supabase.auth.getSession();
     return data.session?.user.id ?? null;
 }
+
+export async function fetchSharedModel(id: string): Promise<ModelRecord> {
+    const { data, error } = await supabase.rpc("get_shared_model", { p_id: id }).single();
+    if (error) throw error;
+    return data as ModelRecord;
+}

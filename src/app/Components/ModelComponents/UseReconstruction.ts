@@ -266,9 +266,8 @@ export function useReconstruction({ datasetImages, name, description, visibility
             }
 
             const saved = await response.json();
+            console.log("Saved: ",saved)
 
-            // With an id the viewer gets the shareable /model-viewer/:id route (edit + share).
-            // Have /save-model return the inserted row's `id`; without it the viewer opens read-only like before.
             navigate(saved.id ? `/model-viewer/${saved.id}` : "/model-viewer", {
                 state: { id: saved.id, modelUrl: saved.modelUrl, pointCloudUrl: saved.plyUrl },
             });

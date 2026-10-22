@@ -14,6 +14,7 @@ import DragNDropBox from "../Components/DragNDrop.tsx";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
+import { useMediaQuery } from "../Components/ModelComponents/UseMediaQuery.ts";
 // import { supabaseClient } from '../../supabaseClient.ts';
 
 const pipelineContent = [
@@ -26,6 +27,8 @@ const pipelineContent = [
 ]
 
 export default function ModelLibraryPage() {
+    const isDesktop = useMediaQuery("(min-width: 768px)");
+    
     // Upload Images
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [openDialog, setOpenDialog] = useState<boolean>();
@@ -137,6 +140,7 @@ export default function ModelLibraryPage() {
                                         <DragNDropBox 
                                             onFilesSelected={handleFilesSelected} 
                                             maxSizeMB={5} 
+                                            isDesktop={isDesktop}
                                             allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 
                                         />
 

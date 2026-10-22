@@ -33,6 +33,15 @@ function SceneViewerRoute() {
   return <SceneBuilderPage key={`view-${sceneId}`} mode="view" selectedSceneId={sceneId} />;
 }
 
+function ModelEditorRoute() {
+  const {modelId} = useParams();
+  return <ModelViewer key={`edit-${modelId ?? "new"}`} mode="edit" id={modelId} />;
+}
+function ModelViewerRoute() {
+  const { modelId } = useParams();
+  return <ModelViewer key={`view-${modelId}`} mode="view" id={modelId} />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -47,6 +56,7 @@ export default function App() {
             <Route path="/Model-Library" element={<ModelLibraryPage />} />
 
             <Route path="/s/:sceneId" element={<SceneViewerRoute />} />
+            <Route path="/m/:modelId" element={<ModelViewerRoute />} />
 
             {/* Login Users */}
             <Route element={<AuthGuard />}>
@@ -58,7 +68,7 @@ export default function App() {
               <Route path="/Model-Creation" element={<ModelCreationPage />} />
             <Route path="/Camera" element={<ConnectCameraPage />} />
               <Route path="/Input-Gallery" element={<InputGallery />} />
-              <Route path="/Model-Viewer" element={<ModelViewer />} />
+              <Route path="/Model-Viewer/:modelId" element={<ModelEditorRoute />} />
             </Route>
             
             {/* Testing */}

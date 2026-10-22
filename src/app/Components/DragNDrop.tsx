@@ -71,6 +71,10 @@ export default function DragNDropBox ({onFilesSelected, maxSizeMB = 5, allowedTy
         inputRef.current?.click();
     }
 
+    useEffect(() => {
+        console.log("Is DnD Desktop: ", isDesktop)
+    }, [isDesktop])
+
     return (
         <div className="w-full max-w-xl mx-auto p-6 bg-white rounded-xl shadow-md border border-gray-100">
             {/* Drop Zone */}

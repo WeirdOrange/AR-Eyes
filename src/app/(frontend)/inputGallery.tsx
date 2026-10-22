@@ -329,7 +329,7 @@ export default function InputGallery() {
                                     <ArrowLeftIcon className="mr-2 w-4" />
                                     Back to editing
                                 </button>
-                                <div ref={previewRef} className="min-h-0 flex-1">
+                                <div ref={previewRef} className="min-h-0 flex-1 z-10">
                                     {result(true)}
                                 </div>
                             </>
@@ -425,7 +425,7 @@ export default function InputGallery() {
 
             {rec.isSubmitted && (
                 <>
-                    <div className="absolute left-0 top-0 z-5 w-full content-center bg-shadow-semi-transparent text-light-white" style={{ height: elementHeight }}>
+                    <div className="absolute left-0 top-0 z-55 w-full content-center bg-shadow-semi-transparent text-light-white" style={{ height: elementHeight }}>
                         {rec.statusCode !== null && rec.statusCode < 50 && processingCard("h-auto w-[50%] justify-self-center")}
 
                         {rec.statusCode === 50 && (

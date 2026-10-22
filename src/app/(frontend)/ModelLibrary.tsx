@@ -76,6 +76,7 @@ export default function ModelLibraryPage() {
                 file_size_bytes: file.size,
                 visibility: 'public'
             }
+            
             const {data, error} = await supabase.from('models')
                 .insert([modelPayload])
                 .select()
@@ -113,9 +114,8 @@ export default function ModelLibraryPage() {
             // const plyUrl = encodeURIComponent(url.r2_ply_path || "");
             const dataToPass: ModelViewerProps = {
                 id: model.id,
-                modelUrl: model.r2_model_path,
-                pointCloudUrl: model?.r2_ply_path
-                };
+                mode: "edit"
+            };
 
             navigate(`/model-viewer`, {state: dataToPass});
             
@@ -227,7 +227,7 @@ export default function ModelLibraryPage() {
 
         const fetchModels = async () => {
             try {
-                let query = supabase.from('models').select('*, profiles (name)').order('modified_at', {ascending: false});
+                let query = supabase.from('models').select('*, profiles(name)').order('modified_at', {ascending: false});
 
                 if (viewMode === 'personal' && userId) {
                     query = query.eq('user_id', userId);
@@ -343,11 +343,11 @@ export default function ModelLibraryPage() {
                         {isLoadingData && <div className="col-span-full text-center py-10">Loading models...</div>}
 
                         {!isLoadingData && models.map((model) => (
-                            <div key={model.id} onClick={() => handleLoadModelViewer(model)}>
+                            <div key={model.id} onClick={() => navigate(`/Model-Viewer/${model.id}`)}>
                                 <LibraryContainers 
                                     name={model.name} 
                                     last_modified={formatDateTime(model.modified_at)}
-                                    avatar={model.profiles.name}
+                                    avatar={model?.profiles.name}
                                     // Use stored thumbnail or fallback to temp image
                                     imageSrc={model.r2_thumbnail_path || tempImage} 
                                     ref={null} 

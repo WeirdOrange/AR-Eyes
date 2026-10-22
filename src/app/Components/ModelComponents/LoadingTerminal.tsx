@@ -115,7 +115,7 @@ export default function LoadingTerminal ({ progress, imageCount, statusCode }: T
         </div>
         {startTime &&
                 <div>
-                    <p>{startTime.toDateString()}</p>
+                    <p>{new Date().getTime() - startTime.getTime()}</p>
                 </div>
             }
     </div>
