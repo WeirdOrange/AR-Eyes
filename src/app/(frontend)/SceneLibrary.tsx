@@ -6,9 +6,8 @@ import tempImage from '../assets/TempImages/tempImage.png'
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
-import { FiHelpCircle, FiTrash2 } from "react-icons/fi";
+import { FiTrash2 } from "react-icons/fi";
 import { useTour } from "../Components/Tours/useTours.tsx";
-import { startTour } from "../Components/Tours/Tours.ts";
 
 export default function SceneLibraryPage() {
     const navigate = useNavigate();
@@ -234,17 +233,6 @@ export default function SceneLibraryPage() {
                                 <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
                             </>
                         ))} */}
-                        
-                        <div className="absolute right-16 top-2 z-101 flex items-center">
-                            <button
-                                onClick={() => startTour( ? "scene-editor" : "scene-viewer", { force: true })}
-                                aria-label="Show tutorial"
-                                title="Show tutorial"
-                                className="rounded-md bg-dark-gray p-1.5 text-light-white"
-                            >
-                                <FiHelpCircle />
-                            </button>
-                        </div>
                         
                         {!loading && scenes.map((scene, index) => (
                             <div data-tour={index === 0 ? "scene-card" : undefined}
