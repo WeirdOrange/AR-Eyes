@@ -220,7 +220,7 @@ export default function ModelLibraryPage() {
 
         const fetchModels = async () => {
             try {
-                let query = supabase.from('models').select('*, profiles(name)').order('modified_at', {ascending: false});
+                let query = supabase.from('models').select('*, public_profiles(name)').order('modified_at', {ascending: false});
 
                 if (viewMode === 'personal' && userId) {
                     query = query.eq('user_id', userId);

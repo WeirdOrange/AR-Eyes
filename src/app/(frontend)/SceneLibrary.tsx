@@ -104,7 +104,7 @@ export default function SceneLibraryPage() {
 
             try {
                 let query = supabase.from('scenes')
-                    .select('id, profiles(name), name, r2_thumbnail_path, modified_at')
+                    .select('id, public_profiles(name), name, r2_thumbnail_path, modified_at')
                     .order('modified_at', {ascending: false});
 
                 if (viewMode === 'personal' && userId) {
