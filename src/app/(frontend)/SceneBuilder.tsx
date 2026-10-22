@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-import { useTour } from "../../tutorials/useTour";
-import { startTour } from "../../tutorials/tours";
+import { useTour } from "../Components/Tours/useTours.tsx";
+import { startTour } from "../Components/Tours/Tours";
 import { FiHelpCircle } from "react-icons/fi";
  
 import { SceneManager } from "../Components/WebXRComponents/SceneManager.ts";
