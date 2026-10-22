@@ -130,8 +130,8 @@ export class ModelSceneManager {
         // Camera
         this.camera = new ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 10, Vector3.Zero(), this.scene);
         this.camera.attachControl(canvas, true);
-        this.camera.wheelPrecision = 200
-        this.camera.speed = 200
+        this.camera.wheelPrecision = 100
+        this.camera.speed = 100
         
         // Lighting
         const light = new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
@@ -534,7 +534,8 @@ export class ModelSceneManager {
                 if (this.arPhase !== null) {
                     reticle.isVisible = this.arPhase !== "placed";
                     reticle.position.copyFrom(r.position);
-                    
+                    this.model?.position.copyFrom(r.position);
+
                     if (r.rotationQuaternion) reticle.rotationQuaternion = r.rotationQuaternion.clone();
                 }
             });

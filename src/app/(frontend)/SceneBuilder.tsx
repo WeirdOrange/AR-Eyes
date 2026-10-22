@@ -284,7 +284,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
       </>
     )}
     
-    <div className="absolute left-16 bottom-4 z-101 flex items-center">
+    <div className="absolute left-4 bottom-4 z-101 flex items-center">
       <button
         onClick={() => startTour(isEditor ? "scene-editor" : "scene-viewer", { force: true })}
         aria-label="Show tutorial"

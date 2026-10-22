@@ -65,6 +65,9 @@ export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
     const savedName = record?.name ?? "";
     const dirty = !editStatesEqual(edit, savedEdit) || name.trim() !== savedName;
 
+    console.log("record: ", record)
+    console.log("userId: ", userId)
+
     // Load the record for the id in the URL (same shape as SceneBuilder's load)
     useEffect(() => {
         let cancelled = false;
