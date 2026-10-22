@@ -50,11 +50,11 @@
   --font-barlow: 'Barlow Condensed', 'sans-serif';
   --font-dm: 'DM Mono', 'monospace';
   --font-afacad: 'Afacad', 'sans-serif';
-
-  .driver-popover { font-family: "DM Sans", sans-serif; border-radius: 12px; }
-  .driver-popover-title { font-family: "Barlow", sans-serif; font-weight: 700; }
-  .driver-popover-next-btn { background: #6366f1; color: #fff; text-shadow: none; border: none; }
 }
+
+.driver-popover { font-family: "DM Sans", sans-serif; border-radius: 12px; }
+.driver-popover-title { font-family: "Barlow", sans-serif; font-weight: 700; }
+.driver-popover-next-btn { background: #6366f1; color: #fff; text-shadow: none; border: none; }
 
 .octagon {
   clip-path: polygon(
