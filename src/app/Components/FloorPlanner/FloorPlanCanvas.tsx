@@ -14,7 +14,6 @@ import {
     type Corner, type FloorPlan, type Opening,
     type OpeningKind, type Point, type Wall,
 } from "./FloorPlanTypes";
-import type { SceneComponentProp } from "../WebXRComponents/ObjectProperty/ObjectProperty";
 
 const SNAP_CORNER_M = 0.25;  // a new point this close to a corner snaps onto it
 const HIT_WALL_M = 0.3;      // how close the pointer must be to a wall to target it

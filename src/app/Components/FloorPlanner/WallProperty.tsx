@@ -3,7 +3,7 @@ import type { SceneComponentProp } from "../WebXRComponents/ObjectProperty/Objec
 import { useEditorStore, UseHistoryStore } from "../WebXRComponents/SceneStore";
 import { UpdateWallCommand } from "../WebXRComponents/Command";
 import { canEdit, getMeta } from "../WebXRComponents/SceneObject";
-import { readWallOptions } from "./Wallbuilder";
+import { readWallOptions } from "./WallBuilder";
 
 const MIN_HEIGHT = 0.5;
 const MAX_HEIGHT = 10;
