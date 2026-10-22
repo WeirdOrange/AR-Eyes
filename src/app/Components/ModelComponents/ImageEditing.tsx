@@ -1,9 +1,6 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { type Dispatch, type SetStateAction } from "react";
 import { CiEdit } from "react-icons/ci";
-import Slider from "../Slider";
 import EditorSlider from "./ImageEditingSlider";
-import StaggeredDropDown from "../Dropdown";
-import TabSelect from "../SelectorTabs";
 
 export interface ODMEdits {
   clahe: boolean;
@@ -21,172 +18,157 @@ export interface DatasetImage {
     edits: ODMEdits;
 }
 
-interface imageEditingProps {
-    elementHeight: number;
-    isEditOpen: boolean;
-    selectedIds: Set<string>;
-    datasetImages: DatasetImage[];
-    activeImage: DatasetImage;
-    toggleEditDrawer: () => void;
-    setDatasetImages: Dispatch<SetStateAction<DatasetImage[]>>
-}
-
-const DEFAULT_EDITS: ODMEdits = {
+export const DEFAULT_EDITS: ODMEdits = {
     clahe: false,
     normalize: false,
-    saturation: 0, 
-    exposure: 0, 
-    contrast: 0, 
+    saturation: 0,
+    exposure: 0,
+    contrast: 0,
     sharpenAmount: 0
 };
 
 const SLIDER_GROUPS = [
+    { id: 'color', sliders: [{ key: 'saturation', title: 'Saturation' }] },
     {
-    id: 'color',
-    sliders: [
-      { key: 'saturation', title: 'Saturation' },
-    ]
-  },
-  {
-    id: 'light',
-    sliders: [
-      { key: 'exposure', title: 'Exposure' },
-      { key: 'contrast', title: 'Contrast' },
-      { key: 'sharpenAmount', title: 'Sharpen' }
-    ]
-  }
+        id: 'light',
+        sliders: [
+            { key: 'exposure', title: 'Exposure' },
+            { key: 'contrast', title: 'Contrast' },
+            { key: 'sharpenAmount', title: 'Sharpen' },
+        ],
+    },
 ] as const;
 
-export default function ImageEditing({elementHeight, isEditOpen, activeImage, toggleEditDrawer, selectedIds, datasetImages, setDatasetImages}:imageEditingProps) {
-    // Edits Functions
-    // Derive current settings or fallback to default
-    const activeEdits = useMemo(() => {
-        if (selectedIds.size === 0) return DEFAULT_EDITS;
+interface ImageEditControlsProps {
+    selectedIds: Set<string>;
+    activeImage?: DatasetImage;
+    setDatasetImages: Dispatch<SetStateAction<DatasetImage[]>>;
+}
 
-        // const firstSelectedId = Array.from(selectedIds)[0];
-        // const activeImage = datasetImages?.find(img => img.id === firstSelectedId);
-        
-        return activeImage?.edits || DEFAULT_EDITS;
+export function ImageEditControls({ selectedIds, activeImage, setDatasetImages }: ImageEditControlsProps) {
+    const hasSelection = selectedIds.size > 0;
+    // Show the first selected photo's values; edits are applied to every selected photo.
+    const activeEdits = hasSelection ? activeImage?.edits ?? DEFAULT_EDITS : DEFAULT_EDITS;
 
-    }, [datasetImages, selectedIds]);
-
-    const applyBatchEdit = <K extends keyof ODMEdits>(key:K, value:ODMEdits[K]) => {
-        if (selectedIds.size === 0) return;
-
-        setDatasetImages(prev => prev.map(img => selectedIds.has(img.id) ? 
-            {...img, edits: {...img.edits,[key]:value}}:
-            img
+    const applyBatchEdit = <K extends keyof ODMEdits>(key: K, value: ODMEdits[K]) => {
+        if (!hasSelection) return;
+        setDatasetImages((prev) => prev.map((img) =>
+            selectedIds.has(img.id) ? { ...img, edits: { ...img.edits, [key]: value } } : img
         ));
     };
-
-    const toggleBooleanEdit = (key: keyof ODMEdits) => {
-        applyBatchEdit(key, !activeEdits[key]);
-    }
 
     const resetToDefault = () => {
-        setDatasetImages(prev => prev.map(img => selectedIds.has(img.id) ?
-            {...img, edits: DEFAULT_EDITS}:
-            img
+        setDatasetImages((prev) => prev.map((img) =>
+            selectedIds.has(img.id) ? { ...img, edits: { ...DEFAULT_EDITS } } : img
         ));
-    }
-
-    // Slider stuffs (total 13 values)
-    const [value, setElementValue] = useState(0);
-    const setValue = (newValue:number) => {
-        setElementValue(newValue);
-    }
-
-    // Handle Top 2 Buttons
-    const handleClaheChange = (tabId:number) => {
-        if (tabId === 0) {
-            toggleBooleanEdit('clahe');
-        } else if (tabId === 1) {
-            toggleBooleanEdit('clahe');
-        }
-    };
-    const handleExposureChange = (tabId:number) => {
-        if (tabId === 0) {
-            toggleBooleanEdit('normalize');
-        } else if (tabId === 1) {
-            toggleBooleanEdit('normalize');
-        }
     };
 
     return (
-        <>
-        <button onClick={toggleEditDrawer}
-            className="fixed top-0 bottom-0 -left-23 bg-blue-lavender text-light-white hover:bg-mooder-blue hover:left-0 transition-colors"
-            style={{height: elementHeight}}
-        >
-            <div className="flex items-center pl-2 pr-1">
-                Edit Images   
-                <CiEdit className="w-8 h-8"/>
+        <div className="flex flex-col gap-4 text-left">
+            <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-bold font-dm text-light-white">Image Editor</h2>
+                <button
+                    type="button"
+                    onClick={resetToDefault}
+                    disabled={!hasSelection}
+                    className="h-8 rounded-md bg-text px-3 text-xs font-barlow text-light-gray hover:bg-dark-gray hover:text-light-white disabled:opacity-40 disabled:pointer-events-none"
+                >
+                    Reset to default
+                </button>
             </div>
-        </button>
 
-        <div className={`fixed top-0 left-0 w-[23vw] bg-trendy-blue transition-transform transform"
-            ${isEditOpen ? "translate-x-0" :  "translate-x-[-110%]"}`}
-            style={{height: elementHeight}}
+            {!hasSelection && (
+                <p className="text-xs font-barlow text-light-white/70">
+                    Select photos in the gallery to edit them. Changes apply to every selected photo.
+                </p>
+            )}
+
+            <div className={`flex flex-col gap-4 ${hasSelection ? "" : "pointer-events-none opacity-50"}`}>
+                {/* These used to be uncontrolled tabs, so they didn't change when you picked a different photo */}
+                <div className="flex flex-col gap-3">
+                    <Toggle label="CLAHE (Local Contrast)" checked={activeEdits.clahe} onChange={(v) => applyBatchEdit("clahe", v)} />
+                    <Toggle label="Normalize Exposure Histogram" checked={activeEdits.normalize} onChange={(v) => applyBatchEdit("normalize", v)} />
+                </div>
+
+                {SLIDER_GROUPS.map((group) => (
+                    <div key={group.id} className="flex flex-col gap-2 border-b-2 border-text/80 pb-6">
+                        {group.sliders.map(({ key, title }) => (
+                            <EditorSlider
+                                key={key}
+                                title={title}
+                                value={activeEdits[key] as number}
+                                setValue={(val) => applyBatchEdit(key, val)}
+                            />
+                        ))}
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
+    return (
+        <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-barlow text-left">{label}</span>
+            <button
+                type="button"
+                role="switch"
+                aria-checked={checked}
+                aria-label={label}
+                onClick={() => onChange(!checked)}
+                className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${checked ? "bg-blue-lavender" : "bg-purple-gray/50"}`}
             >
-            <button onClick={toggleEditDrawer}
-                className="fixed left-[23vw] h-full bg-mooder-blue hover:bg-anastasia transition-colors"
+                <span className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-white transition-transform ${checked ? "translate-x-5" : ""}`} />
+            </button>
+        </div>
+    );
+}
+
+interface ImageEditingProps {
+    elementHeight: number;
+    isEditOpen: boolean;
+    selectedIds: Set<string>;
+    datasetImages: DatasetImage[];
+    activeImage?: DatasetImage;
+    toggleEditDrawer: () => void;
+    setDatasetImages: Dispatch<SetStateAction<DatasetImage[]>>;
+}
+
+export default function ImageEditing({ elementHeight, isEditOpen, activeImage, toggleEditDrawer, selectedIds, setDatasetImages }: ImageEditingProps) {
+    return (
+        <>
+            <button
+                type="button"
+                onClick={toggleEditDrawer}
+                className="fixed top-0 bottom-0 -left-23 bg-blue-lavender text-light-white hover:bg-mooder-blue hover:left-0 transition-colors"
+                style={{ height: elementHeight }}
             >
-                <CiEdit className="w-8 h-8 -scale-x-100 text-titan-white"/>
+                <div className="flex items-center pl-2 pr-1">
+                    Edit Images
+                    <CiEdit className="w-8 h-8" />
+                </div>
             </button>
 
-            <div className="w-[95%] h-full pt-4 pl-6 pb-4 flex flex-col space-y-4">
-                <div className="overflow-y-auto no-scrollbar mt-[9%]">
-                    <div className="flex justify-between">
-                        <h2 className="text-sm font-bold font-dm text-light-white text-left">Image Editor</h2>
-                        <button className="text-light-gray bg-text text-xs font-barlow w-[40%] text-center rounded-md hover:bg-dark-gray hover:text-light-white"
-                        onClick={resetToDefault}
-                        disabled={selectedIds.size === 0}
-                        >
-                            Reset to default
-                        </button>
-                    </div>
-                
-                    <div className="flex flex-col gap-4 mt-4">
+            <div
+                className={`fixed top-0 left-0 w-[23vw] bg-trendy-blue text-light-white transition-transform ${isEditOpen ? "translate-x-0" : "translate-x-[-110%]"}`}
+                style={{ height: elementHeight }}
+            >
+                <button
+                    type="button"
+                    onClick={toggleEditDrawer}
+                    aria-label="Close image editor"
+                    className="fixed left-[23vw] h-full bg-mooder-blue hover:bg-anastasia transition-colors"
+                >
+                    <CiEdit className="w-8 h-8 -scale-x-100 text-titan-white" />
+                </button>
 
-                        <div className="gap-4 space-y-2">
-                            <div className="w-full h-full flex items-center">
-                                <p className="text-sm font-barlow w-[90%] text-left pr-2">CLAHE (Local Contrast)</p>
-                                
-                                <TabSelect 
-                                    items={[{id:"disabled", name:'disabled'}, {id:"enabled", name:'enabled'}]}
-                                    selectedItem={handleClaheChange} 
-                                    bg_primary="bg-trendy-blue" bg_selected="bg-blue-lavender" bg_hover="bg-blue-lavender-hover" 
-                                    text_color="text-purple-gray" selected_text_color="text-light-white"/>
-                            </div>
-
-                            <div className="w-full h-full flex items-center">
-                                <p className="text-sm font-barlow w-[90%] text-left pr-2">Normalize Exposure Histogram</p>
-                                
-                                <TabSelect 
-                                    items={[{id:"disabled", name:'disabled'}, {id:"enabled", name:'enabled'}]} 
-                                    selectedItem={handleExposureChange} 
-                                    bg_primary="bg-trendy-blue" bg_selected="bg-blue-lavender" bg_hover="bg-blue-lavender-hover" 
-                                    text_color="text-purple-gray" selected_text_color="text-light-white"/>
-                            </div>
-                        </div>
-
-                        {SLIDER_GROUPS.map((group) => (
-                            <div key={group.id} className="flex flex-col gap-2 mt-2 pb-6 border-b-2 border-text/80">
-                            {group.sliders.map(({ key, title }) => (
-                                <EditorSlider 
-                                key={key}
-                                title={title} 
-                                value={activeEdits[key as keyof ODMEdits] as number} 
-                                setValue={(val) => applyBatchEdit(key as keyof ODMEdits, val)} 
-                                />
-                            ))}
-                            </div>
-                        ))}
-
+                <div className="w-[95%] h-full pt-4 pl-6 pb-4 flex flex-col space-y-4">
+                    <div className="overflow-y-auto no-scrollbar mt-[9%]">
+                        <ImageEditControls selectedIds={selectedIds} activeImage={activeImage} setDatasetImages={setDatasetImages} />
                     </div>
                 </div>
             </div>
-        </div>
         </>
-    )
+    );
 }

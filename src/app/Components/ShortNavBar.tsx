@@ -13,7 +13,7 @@ export default function ShortNavBar() {
 
     return (
         <>
-        <div className={`navigation absolute z-100 flex bg-moody-blue text-black items-center justify-between justify-self-center rounded-bl-2xl rounded-br-2xl ${isNavHover ? "h-[6vh]": "opacity-50 h-[4vh]"}`} onMouseEnter={toggleHover} onMouseLeave={toggleHover}>
+        <div className={`navigation absolute place-self-center top-0 z-100 flex bg-moody-blue text-black items-center justify-between justify-self-center rounded-bl-2xl rounded-br-2xl ${isNavHover ? "h-[6vh]": "opacity-50 h-[4vh]"}`} onMouseEnter={toggleHover} onMouseLeave={toggleHover}>
             <div className="pr-2">
                 <h4 className="text-sm md:text-base text-light-white font-barlow font-bold italic tracking-wider pl-4">
                     AR-EYES
@@ -39,7 +39,7 @@ export default function ShortNavBar() {
                     </button>
                 </div>
                 <button className="bg-purple text-light-white px-2 rounded-full hover:bg-dark-purple"
-                    onClick={() => window.location.href = "/Model-Creation"}>
+                    onClick={() => window.location.href = "/Auth"}>
                     <UserIcon className="h-6 w-6 m-0 p-0" />
                 </button>
             </div>

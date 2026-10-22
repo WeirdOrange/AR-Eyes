@@ -69,7 +69,7 @@ export default function DropDownButton({
 }: DropdownProps) {
   
   // Sync internal state with external prop if it changes
-  const [selected, setSelected] = useState(selectedItem || options[0].text);
+  const [selected, setSelected] = useState(selectedItem || options[0].text || "");
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -77,17 +77,23 @@ export default function DropDownButton({
   }, [selectedItem]);
 
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        if (isOpen) {
           onClose();
-        }
       }
     };
 
+    const handleEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    }
+
     document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, [isOpen, onClose]);
 
@@ -97,9 +103,19 @@ export default function DropDownButton({
     onClose();
   };
 
+  const handleItemKey = (e: KeyboardEvent<HTMLLIElement>, text: string, value?: string) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleSelect(text, value);
+    }
+  };
+
   return (
     <motion.div animate={isOpen ? "open" : "closed"} ref={dropdownRef} className={divStyle}>
       <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
         onClick={() => onToggle()}
         className={`flex items-center justify-between gap-2 transition-colors font-dm ${buttonStyle}`}
       >
@@ -113,15 +129,19 @@ export default function DropDownButton({
         initial={wrapperVariants.closed}
         variants={wrapperVariants}
         style={{ originY: "top" }}
-        className={`w-full flex flex-col z-50 overflow-hidden ${menuStyle} ${!isOpen && "hidden"}`}
+        className={`w-full flex flex-col z-50 overflow-hidden ${menuStyle} ${isOpen ? "" : "hidden"}`}
       >
         {options.map((item, index) => {
           const Icon = item.icon;
           return (
             <motion.li
               key={index}
+              role="option"
+              aria-selected={item.text === selected}
+              tabIndex={isOpen ? 0 : -1}
               variants={itemVariants}
               onClick={() => handleSelect(item.text, item.value)}
+              onKeyDown={(e) => handleItemKey(e, item.text, item.value)}
               className={`flex items-center gap-2 font-medium whitespace-nowrap transition-colors cursor-pointer w-full ${itemStyle}`}
             >
               {Icon && <Icon className="shrink-0" />}

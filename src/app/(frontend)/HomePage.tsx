@@ -1,7 +1,8 @@
 import { motion, useScroll, useMotionValueEvent } from "motion/react"
 import { useRef, useState, useLayoutEffect } from "react"
+import { Link, useLocation } from "react-router-dom";
+import { FiMenu, FiX } from "react-icons/fi"; // Added for mobile menu
 
-import { UserIcon } from '@heroicons/react/24/solid';
 import Footer from "../Components/Footer";
 import greekImage from "../assets/MesopotamiaStatue.jpg";
 import waveMask from "../assets/wave.svg";
@@ -9,13 +10,20 @@ import libImage from '../assets/TempImages/Library.png'
 import cameraImage from '../assets/TempImages/PhotogrammetryCamera.png'
 import sceneImage from '../assets/TempImages/SceneBuilder.png'
 import tempVideo from '../assets/TempImages/videoPlaceholder.mp4'
+import ProfileDropdown from "../Components/ProfileDropdown";
 
 export default function Home() {
     const { scrollY } = useScroll()
+    const location = useLocation();
+    
+    // Animation States
     const [hidden, setHidden] = useState(false);
     const imageRef = useRef<HTMLDivElement>(null);
     const [imageWidth, setImageWidth] = useState(0);
     const [imageHeight, setImageHeight] = useState(0);
+
+    // Mobile Menu State
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
     useLayoutEffect(() => {
         if (imageRef.current) {
@@ -29,96 +37,130 @@ export default function Home() {
         const previous = scrollY.getPrevious() ?? 0
         if (current > previous && current > 80) {
             setHidden(true)
+            setIsMobileMenuOpen(false) // Close menu on scroll down
         } else {
             setHidden(false)
         }
     });
 
+    const isActive = (path: string) => location.pathname === path;
+    const handleLinkClick = () => setIsMobileMenuOpen(false);
+
     return (
-        <div className="h-auto overflow-auto">
+        <div className="h-auto overflow-x-hidden">
             <motion.header
-                className="fixed top-0 left-0 right-0 pt-4 z-100 backdrop-blur-md"
+                className="fixed top-0 left-0 right-0 pt-4 z-100 backdrop-blur-md bg-black/10"
                 animate={{
                     y: hidden ? -140 : 0,
                     opacity: hidden ? 0 : 1,
                 }}
                 transition={{ duration: 0.3, ease: "easeInOut" }}
             >
-                <div className="w-full flex items-center justify-between pl-4 pr-4 pb-2">
-                    <div className="flex items-center text-light-white">
+                <div className="w-full flex items-center justify-between px-4 md:px-8 pb-2">
+                    
+                    <div>
+                        <Link to="/" className="text-light-white font-barlow font-bold italic tracking-wider text-lg md:text-xl">
+                            AR-EYES
+                        </Link>
                     </div>
-                    <button className="bg-transparent text-sm md:text-md text-light-white font-barlow rounded-md w-full py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/"}>
-                        Home
-                    </button>
-                    <button className="bg-transparent text-sm md:text-md text-light-white font-barlow rounded-md w-full py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/Model-Library"}>
-                        Models
-                    </button>
-                    <button className="bg-transparent text-sm md:text-md  text-light-white font-barlow rounded-md w-full py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/Scene-Library"}>
-                        Scenes
-                    </button>
-                    <button className="bg-transparent text-sm md:text-md  text-light-white font-barlow rounded-md w-full py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/Model-Creation"}>
-                        Help
-                    </button>
-                    <button className="bg-purple text-light-white w-full py-2 rounded-full justify-items-center hover:bg-dark-purple"
-                        onClick={() => window.location.href = "/Model-Creation"}>
-                        <UserIcon className="h-6 w-6 m-0 p-0" />
-                    </button>
+
+                    {/* Desktop Navigation */}
+                    <div className="hidden md:flex items-center gap-2 lg:gap-4">
+                        <Link to="/" className={`text-sm text-light-white font-barlow rounded-md py-2 px-4 transition-colors ${isActive('/') ? 'font-bold bg-white/20' : 'hover:bg-blue hover:font-bold'}`}>
+                            Home
+                        </Link>
+                        <Link to="/Model-Library" className={`text-sm text-light-white font-barlow rounded-md py-2 px-4 transition-colors ${isActive('/Model-Library') ? 'font-bold bg-white/20' : 'hover:bg-blue hover:font-bold'}`}>
+                            Models
+                        </Link>
+                        <Link to="/Scene-Library" className={`text-sm text-light-white font-barlow rounded-md py-2 px-4 transition-colors ${isActive('/Scene-Library') ? 'font-bold bg-white/20' : 'hover:bg-blue hover:font-bold'}`}>
+                            Scenes
+                        </Link>
+                        <Link to="/Model-Creation" className={`text-sm text-light-white font-barlow rounded-md py-2 px-4 transition-colors ${isActive('/Model-Creation') ? 'font-bold bg-white/20' : 'hover:bg-blue hover:font-bold'}`}>
+                            Help
+                        </Link>
+                    </div>
+
+                    {/* Profile & Mobile Toggle */}
+                    <div className="flex items-center gap-3">
+                        <div className="md:border-l md:border-white/20 md:pl-4">
+                            <ProfileDropdown />
+                        </div>
+                        <button 
+                            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                            className="md:hidden text-white p-1 focus:outline-none"
+                        >
+                            {isMobileMenuOpen ? <FiX size={24} /> : <FiMenu size={24} />}
+                        </button>
+                    </div>
                 </div>
+
+                {/* Mobile Dropdown Menu */}
+                {isMobileMenuOpen && (
+                    <div className="md:hidden w-full bg-moody-blue/95 backdrop-blur-lg border-t border-white/10 flex flex-col px-4 py-4 shadow-xl">
+                        <Link to="/" onClick={handleLinkClick} className="text-white py-3 border-b border-white/10">Home</Link>
+                        <Link to="/Model-Library" onClick={handleLinkClick} className="text-white py-3 border-b border-white/10">Models</Link>
+                        <Link to="/Scene-Library" onClick={handleLinkClick} className="text-white py-3 border-b border-white/10">Scenes</Link>
+                        <Link to="/Model-Creation" onClick={handleLinkClick} className="text-white py-3">Help</Link>
+                    </div>
+                )}
             </motion.header>
 
             <div className="h-auto bg-light-white">
-                <div className="h-[140vh] w-full relative content-center items-center text-center text-black overflow-hidden">
+                <div className="h-screen md:h-[140vh] w-full relative flex flex-col items-center justify-center text-center text-black overflow-hidden z-0">
                     <motion.div
-                        className={`absolute top-0 left-0 w-full h-full overflow-hidden inset-0`}
+                        className="absolute top-0 left-0 w-full h-full overflow-hidden inset-0"
                         ref={imageRef}
                         animate={{
-                            x: hidden ? -(imageWidth*0.1) : 0,
-                            width: hidden ? imageWidth*1.2 : imageWidth,
-                            height: hidden ? imageHeight*1.2 : imageHeight,
+                            x: hidden ? -(imageWidth*0.08) : 0, 
+                            width: hidden ? imageWidth*1.15 : imageWidth, 
+                            height: hidden ? imageHeight*1.15 : imageHeight,
                         }}
                         transition={{ duration: 0.3, ease: "easeInOut" }}>
-                        <div className="absolute w-full h-full backdrop-blur-xs bg-moody-blue-partial-transparent-bg" />
+                        <div className="absolute w-full h-full backdrop-blur-xs bg-moody-blue-partial-transparent-bg z-10" />
                         <img src={greekImage} alt="Greek Image" className="object-cover w-full h-full" />
                     </motion.div>
-                    <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center w-2/3">
-                        <h1 className="text-5xl md:text-7xl font-serif font-bold italic text-white mb-4 mt-8">
+                    
+                    <div className="relative z-20 px-6 w-full max-w-4xl mx-auto -mt-60">
+                        <h1 className="text-5xl md:text-7xl lg:text-8xl font-serif font-bold italic text-white mb-4 md:mb-6 drop-shadow-lg">
                             AR EYES
                         </h1>
-                        <p className="text-xl md:text-2xl font-barlow text-white">
-                            A personal library for things too heavy to carry around just to check if it fits the aesthetics of the room
+                        <p className="text-lg md:text-2xl font-barlow text-white drop-shadow-md">
+                            A personal library for things too heavy to carry around just to check if it fits the aesthetics of the room.
                         </p>
                     </div>
                 </div>
 
-                <div className="w-full h-full bg-transparent flex flex-col justify-center items-center text-center">
-                    <section className="relative w-full pb-20 -mt-100 bg-linear-to-b from-transparent from-25% to-soft-purple to-65%">
-                        <div className="absolute top-0 left-0 w-full overflow-hidden leading-0 z-0 pointer-events-none">
-                            <img 
-                            src={waveMask} 
-                            alt="wave border" 
-                            className="w-full h-auto block"
-                            />
+                <div className="w-full bg-transparent flex flex-col justify-center items-center text-center">
+                    <section className="relative w-full pb-12 md:pb-20 -mt-24 md:-mt-48 lg:-mt-72 xl:-mt-96 bg-linear-to-b from-transparent from-10% md:from-25% to-soft-purple to-65%">
+                        <div className="absolute -top-105 md:-top-20 -left-115 w-600 md:left-0 md:w-700 overflow-hidden leading-0 pointer-events-none">
+                            <svg
+                                className={`w-full block h-[70vh]`}
+                                viewBox="0 0 1440 320"
+                                preserveAspectRatio="none"
+                                xmlns="http://www.w3.org/2000/svg"
+                            >
+                                <path
+                                    fill='#F8F9FA'
+                                    fillOpacity="1"
+                                    d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"
+                                ></path>
+                            </svg>
                         </div>
                         
-                        <div className="relative grid grid-cols-2 w-full ">
-                            <div className="relative z-10 max-w-xl grid grid-cols-1 px-8 ml-8">
-                                <div className="w-full h-8 bg-gray-900 flex items-center px-4 gap-2 rounded-tl-xl rounded-tr-xl">
-                                    <div className="w-3 h-3 rounded-full bg-gray-700"></div>
-                                    <div className="w-full h-3 rounded-full bg-gray-800"></div>
-                                    <div className="w-3 h-3 rounded-full bg-gray-700"></div>
-                                    <div className="w-3 h-3 rounded-full bg-gray-700"></div>
+                        <div className="relative grid grid-cols-1 md:grid-cols-2 w-full gap-4 md:gap-0 -mt-20 md:pt-32">
+                            
+                            <div className="relative z-10 max-w-xl w-full px-4 md:px-8 mx-auto md:ml-8 lg:ml-16 order-2 md:order-1">
+                                <div className="w-full h-6 md:h-8 bg-gray-900 flex items-center px-3 md:px-4 gap-2 rounded-tl-xl rounded-tr-xl">
+                                    <div className="w-2 h-2 md:w-3 md:h-3 rounded-full bg-gray-700"></div>
+                                    <div className="w-full h-2 md:h-3 rounded-full bg-gray-800"></div>
+                                    <div className="w-2 h-2 md:w-3 md:h-3 rounded-full bg-gray-700"></div>
+                                    <div className="w-2 h-2 md:w-3 md:h-3 rounded-full bg-gray-700"></div>
                                 </div>
-                                <div className="relative h-full text-white/50 italic">
+                                <div className="relative w-full aspect-video md:aspect-auto md:h-75 lg:h-100 text-white/50 italic bg-black rounded-bl-xl rounded-br-xl overflow-hidden shadow-2xl">
                                     <video 
                                         src={tempVideo}
                                         autoPlay loop controls muted
-                                        width="100%"
-                                        height="100%"
-                                        className="rounded-bl-xl rounded-br-xl object-cover"
+                                        className="w-full h-full object-cover"
                                         poster="https://placeholder.com"
                                     >
                                         Your browser does not support the video tag.
@@ -126,91 +168,74 @@ export default function Home() {
                                 </div>
                             </div>
 
-                            
-                            <div className="text-center flex flex-col justify-center px-8 md:px-16 pb-12 md:pb-0">
-                                <h2 className="text-4xl md:text-5xl font-serif font-bold text-right text-black mb-4">
+                            <div className="text-right md:text-right flex flex-col justify-center px-6 md:px-16 order-1 md:order-2">
+                                <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif font-bold text-black mb-2 md:mb-4">
                                     Scan and Digitalize
                                 </h2>
-                                <p className="text-text text-right text-lg md:text-xl">
+                                <p className="text-text text-base md:text-lg lg:text-xl">
                                     Your Favorite Items into a 3D Model
                                 </p>
                             </div>
                         </div>
-                    
                     </section>
                 </div>
 
-                <section className="w-full bg-light-white py-24 px-6 md:px-12 mt-12 pb-32">
-                    <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6">
+                <section className="w-full bg-light-white py-12 md:py-24 px-4 md:px-12 pb-20 md:pb-32">
+                    <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-8">
                     
-                        <div className="md:col-span-3 flex flex-col h-full">
-                            <div className="rounded-3xl overflow-hidden flex flex-col items-center text-right pb-8 h-full shadow-sm">
-                                {/* Camera UI Placeholder */}
-                                <div className="w-full aspect-4/5 bg-green-800 relative mb-6 rounded-b-3xl overflow-hidden">
-                                    <div>
-                                        <img src={cameraImage} alt="Camera" className="w-full h-full object-cover object-center -mt-64" />
-                                    </div>
+                        {/* Camera Block */}
+                        <div className="md:col-span-3 flex flex-col h-full order-3 md:order-1">
+                            <div className="rounded-3xl overflow-hidden flex flex-col items-center md:text-right pb-6 md:pb-8 h-full shadow-sm bg-white border border-gray-100">
+                                <div className="w-full aspect-square md:aspect-4/5 bg-green-800 relative mb-4 md:mb-6 rounded-b-3xl overflow-hidden">
+                                    <img src={cameraImage} alt="Camera" className="w-full h-full object-cover object-center" />
                                 </div>
-                                <h3 className="w-full text-xl font-bold text-text italic text-right pr-6 mb-3">Take Pictures</h3>
-                                <p className="text-right text-gray-500 text-xs px-6 leading-relaxed">
+                                <h3 className="w-full text-lg md:text-xl font-bold text-text italic text-center md:text-right px-4 md:pr-6 mb-2">Take Pictures</h3>
+                                <p className="text-center md:text-right text-gray-500 text-xs px-4 md:px-6 leading-relaxed">
                                     Utilize Photogrammetry Technologies to create Stunning High-Quality Models now
                                 </p>
                             </div>
                         </div>
 
-                        <div className="md:col-span-5 flex flex-col gap-6 h-full">
-                            {/* Top Stack Image (Segmentation map) */}
-                            <div className=" rounded-2xl shadow-sm h-56 w-full relative overflow-hidden">
-                            
-                                <div className="">
-                                    <img src={sceneImage} alt="Library" className="w-full h-full object-cover object-center -mt-6" />
-                                </div>
-                                <div className="absolute bottom-3 right-3 bg-purple-500 text-white text-[10px] px-3 py-1 rounded-full">
+                        <div className="md:col-span-5 flex flex-col gap-4 md:gap-6 h-full order-1 md:order-2">
+                            <div className="rounded-2xl shadow-sm h-48 md:h-56 w-full relative overflow-hidden">
+                                <img src={sceneImage} alt="Library" className="w-full h-full object-cover object-center" />
+                                <div className="absolute bottom-3 right-3 bg-purple-500 text-white text-[10px] px-3 py-1 rounded-full font-medium shadow-sm">
                                     Building Scenes
                                 </div>
                             </div>
                             
-                            {/* Bottom Stack Image (Gallery) */}
-                            <div className="bg-gray-100 rounded-2xl shadow-sm h-[60%] w-full relative overflow-hidden border border-gray-200 p-2 grid grid-cols-3 gap-2">
-                                
-                                    <div key={9} className="bg-gray-300 rounded-lg w-full h-full relative overflow-hidden">
-                                        <img src={libImage} alt="Library" className="w-full h-full object-cover object-center -mt-6" />
-                                    </div>
-
-                                {/* Generating fake gallery squares */}
+                            {/* Replaced strict percentage height with min-height for mobile stability */}
+                            <div className="bg-gray-100 rounded-2xl shadow-sm min-h-[250px] md:h-full w-full relative overflow-hidden border border-gray-200 p-2 grid grid-cols-3 gap-2">
+                                <div key={9} className="bg-gray-300 rounded-lg w-full aspect-square md:aspect-auto md:h-full relative overflow-hidden">
+                                    <img src={libImage} alt="Library" className="w-full h-full object-cover object-center" />
+                                </div>
                                 {[...Array(8)].map((_, i) => (
-                                    <div key={i} className="bg-gray-300 rounded-lg w-full h-full">
-                                        <img src={sceneImage} alt="Scene Builder" className="object-cover object-center" />
+                                    <div key={i} className="bg-gray-300 rounded-lg w-full aspect-square md:aspect-auto md:h-full overflow-hidden">
+                                        <img src={sceneImage} alt="Scene Builder" className="w-full h-full object-cover object-center" />
                                     </div>
                                 ))}
                             </div>
                         </div>
                         
-                        <div className="md:col-span-4 flex flex-col h-full pl-0 md:pl-4">
-                            {/* Header Text */}
-                            <div className="mb-6 pt-4 w-full">
-                                <h3 className="text-2xl md:text-3xl font-bold text-text text-right italic mb-3">Build Your Custom Scenes</h3>
-                                <p className="w-full text-text text-sm leading-relaxed text-right">
+                        <div className="md:col-span-4 flex flex-col h-full order-2 md:order-3">
+                            <div className="mb-4 md:mb-6 pt-0 md:pt-4 w-full text-center md:text-right">
+                                <h3 className="text-2xl md:text-3xl font-bold text-text italic mb-2 md:mb-3">Build Your Custom Scenes</h3>
+                                <p className="w-full text-text text-sm leading-relaxed px-4 md:px-0">
                                     Utilize Photogrammetry Technologies to create Stunning High-Quality Models now
                                 </p>
                             </div>
                             
-                            {/* Large 3D Editor Image */}
-                            <div className="bg-[#7983c2] rounded-3xl shadow-md grow w-full relative overflow-hidden">
-                                {/* Fake 3D grid background pattern */}
+                            <div className="bg-[#7983c2] rounded-3xl shadow-md h-64 md:h-auto md:grow w-full relative overflow-hidden">
                                 <div className="absolute inset-0 opacity-20" 
                                     style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '24px 24px' }}>
                                 </div>
-                                {/* Fake 3D Object */}
-                                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 bg-orange-400/80 skew-y-12 shadow-2xl rounded-md border-4 border-orange-200"></div>
+                                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 md:w-32 md:h-32 bg-orange-400/80 skew-y-12 shadow-2xl rounded-md border-4 border-orange-200"></div>
                             </div>
                         </div>
 
                     </div>
                 </section>
-
             </div>
-
             <Footer />
         </div>
     )

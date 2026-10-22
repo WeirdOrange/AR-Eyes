@@ -1,12 +1,36 @@
 /* eslint-disable react-hooks/refs */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
+import { useTour } from "../Components/Tours/useTours.tsx";
+import { startTour } from "../Components/Tours/Tours";
+import { FiHelpCircle } from "react-icons/fi";
+ 
 import { SceneManager } from "../Components/WebXRComponents/SceneManager.ts";
-
+import type { SceneMode } from "../Components/WebXRComponents/SceneObject.ts";
+import {
+  useEditorStore,
+  UseHistoryStore,
+  useSceneMetaStore,
+  useViewPointStore,
+  type Visibility,
+} from "../Components/WebXRComponents/SceneStore.ts";
+ 
 import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty/ObjectProperty.tsx";
 import { Sidebar } from "../Components/WebXRComponents/SceneSidebar.tsx";
 import { ToolsTab } from "../Components/WebXRComponents/ToolTab.tsx";
+import { ShareDialog, editorPath } from "../Components/WebXRComponents/ShareDialog.tsx";
+import { ViewerBar } from "../Components/WebXRComponents/Viewbar.tsx";
 import FloorPlanEditor from "../Components/FloorPlanner/FloorPlanCanvas.tsx";
+import { v4 as uuidv4 } from 'uuid';
+import { supabase } from "../../api/Supabase.ts";
+import { useAutoSave } from "../Components/WebXRComponents/AutoSaving.ts";
+import type { Session } from "@supabase/supabase-js";
+import { deserializeSceneData } from "../Components/WebXRComponents/DeserealizeScene.ts";
+import { useSceneShortcuts } from "../Components/WebXRComponents/UseSceneShortcuts.ts";
+import { SettingsDialog } from "../Components/WebXRComponents/SettingsDialog.tsx";
+import { FiSettings } from "react-icons/fi";
+import { ViewpointBar } from "../Components/WebXRComponents/ViewPointPanel.tsx";
 
 export type objectProps = {
   itemID: string;
@@ -16,57 +40,279 @@ export type objectProps = {
   depth?: number;
 };
 
-export default function SceneBuilderPage() {
-  const reactCanvas = useRef(null);
-  const managerRef = useRef<SceneManager|null>(null);
-  const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
+interface SceneBuilderPageProps {
+  selectedSceneId?: string;
+  mode?: SceneMode;
+}
 
+const toVisibility = (raw: unknown): Visibility => raw === "public" || raw === "link" || raw === "whitelist" ? raw: "private";
+
+interface Notice {
+  text: string;
+  signIn?: boolean;
+}
+
+export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: SceneBuilderPageProps) {
+  const isEditor = mode === 'edit';
+  const reactCanvas = useRef(null);
+
+  const [manager, setManager] = useState<SceneManager | null>(null);
+  const [activeSceneId] = useState<string>(() => selectedSceneId || uuidv4());
+  const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
+  const location = useLocation();
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [shareOpen, setShareOpen] = useState<boolean>(false);
+ 
   const [isDrawing, setisDrawing] = useState<boolean>(false);
-  const handle2DCanvas = (val: boolean) => {
-    setisDrawing(val);
-    console.log(managerRef.current?.scene.meshes)
+
+  const [session, setSession] = useState<Session | null>(null);
+  const handleAuth = async (): Promise<Session | null> => {
+    const {data: {session}, error: sessionError} = await supabase.auth.getSession();
+
+    if (sessionError) {
+      console.error("Could not read your session", sessionError);
+      return null;
+    }
+    setSession(session);
+    return session;
   }
-  const handleisDrawing = () => {
-    setisDrawing(!isDrawing)
-    console.log("isDrawing? ", isDrawing)
-  }
+
+  const userId = session?.user.id ?? null;
+  const {saveNow} = useAutoSave(
+    manager, 
+    activeSceneId, 
+    isEditor ? userId : null, 
+    {accessToken: session?.access_token}
+  );
+
+  const saveStatus = useSceneMetaStore((s) => s.saveStatus);
+  const canSave = useSceneMetaStore((s) => s.canSave);
+  const ownerId = useSceneMetaStore((s) => s.ownerId);
 
   // Setup Basic Babylon Scene and Engine
   useEffect(() => {
     if (!reactCanvas.current) return;
+    let isMounted = true;
+    const meta = useSceneMetaStore.getState();
+    meta.reset();
+    
+    const sceneManager = new SceneManager(reactCanvas.current, mode);
+    setManager(sceneManager);
 
-    managerRef.current = new SceneManager(reactCanvas.current);
+    const initializeAndLoadScene = async () => {
+      const authSession = await handleAuth();
+      if (!isMounted) return;
 
-    managerRef.current.scene.executeWhenReady(() => {
-      setIsSceneReady(true);
-    });
+      let loadedOk = true;
+      let sceneOwnerId: string | null = authSession?.user.id ?? null;
 
-    const handleResize = () => managerRef.current?.engine.resize();
+      if (selectedSceneId) {
+        try {
+          const { data, error } = isEditor
+            ? await supabase.from("scenes").select("*").eq("id", selectedSceneId).single()
+            : await supabase.rpc("get_shared_scene", { p_id: selectedSceneId }).single();
+
+          if (error) throw error;
+          if (!isMounted) return;
+
+          sceneOwnerId = (data).user_id ?? null;
+          useSceneMetaStore.getState().setMeta({
+            title: (data).name ?? "Untitled Scene",
+            description: (data).description ?? "",
+            visibility: toVisibility((data).visibility),
+            ownerId: sceneOwnerId,
+          })
+
+          if (data?.scene_data) {
+            await deserializeSceneData(sceneManager, data.scene_data);
+            if (!isMounted) return;
+
+            if (!isEditor) {
+              const { viewpoints, startId } = useViewPointStore.getState();
+              const start = viewpoints.find((v) => v.id === startId);
+              if (start) sceneManager.applyViewpoint(start, false);
+            }
+          }
+        } catch (error) {
+          loadedOk = false;
+          console.error("Failed to load existing scene: ", error);
+          if (isMounted) {
+            setNotice(isEditor
+              ? { text: "Couldn't load this scene, so saving is turned off to protect it." }
+              : {
+                  text: authSession
+                    ? "This scene isn't available. It may have been deleted, or it isn't shared with your account."
+                    : "This scene isn't available. If it was shared with you, sign in with the email it was shared to.",
+                  signIn: !authSession,
+                });
+          }
+        }
+      } else {
+        useSceneMetaStore.getState().setMeta({ ownerId: sceneOwnerId });
+      }
+      if (!isMounted) return;
+
+      if (sceneOwnerId) {
+        supabase.from("public_profiles")
+          .select("id, name, avatar_url")
+          .eq("id", sceneOwnerId)
+          .maybeSingle()
+          .then(({data: p}) => {
+            if (!isMounted || !p) return;
+            useSceneMetaStore.getState().setMeta({
+              owner: {
+                name: p.name ?? "Unknown",
+                avatarUrl: p.avatar_url ?? null,
+              }
+            })
+          })
+      }
+
+      const isOwner = !!authSession && sceneOwnerId === authSession.user.id;
+      useSceneMetaStore.getState().setMeta({ canSave: isEditor && loadedOk && isOwner });
+
+      if (isEditor && loadedOk) {
+        if (!authSession) setNotice({ text: "Sign in to save your scene. Changes are only kept in this tab.", signIn: true });
+        else if (!isOwner) setNotice({ text: "You don't own this scene, your changes would not be saved." });
+      }
+
+      sceneManager.scene.executeWhenReady(() => {
+        if (isMounted) setIsSceneReady(true);
+      });
+    }
+
+    initializeAndLoadScene();
+
+    const handleResize = () => sceneManager.engine.resize();
     window.addEventListener("resize", handleResize)
 
     return () => {
+      isMounted = false;
       window.removeEventListener("resize", handleResize);
-      managerRef.current?.dispose();
+      sceneManager.dispose();
+      setManager(null);
+      setIsSceneReady(false);
+ 
+      UseHistoryStore.getState().clearHistory();
+      useEditorStore.getState().setSelectedMeshId(null);
+      useSceneMetaStore.getState().reset();
+      useViewPointStore.getState().reset();
     };
   }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
 
+  useTour(isEditor ? "scene-editor" : "scene-viewer", isSceneReady);
+
+  useEffect(() => {
+    if (isEditor && !selectedSceneId && saveStatus === "saved") {
+      window.history.replaceState(window.history.state, "", editorPath(activeSceneId))
+    }
+  }, [isEditor, selectedSceneId, saveStatus, activeSceneId]);
+
+  const saveLabel =
+    saveStatus === "saving" ? "Saving…" :
+    saveStatus === "saved" ? "Saved" :
+    saveStatus === "error" ? "Not saved" : "";
+
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const closeSettings = useCallback(() => setSettingsOpen(false), []);
+
+    useSceneShortcuts({
+      manager,
+      userId: isEditor ? userId : null,
+      enabled: !shareOpen && !settingsOpen,            // typing in a dialog must not trigger scene actions
+      sceneActionsEnabled: isSceneReady && !isDrawing, // the floor plan editor owns the keyboard while open
+      onToggleFloorPlan: () => { if (isEditor) setisDrawing((p) => !p); },
+      onOpenSettings: () => setSettingsOpen(true),
+    });
+
   return (
     <>
-    <Sidebar manager={managerRef.current} />
+    {isEditor && <Sidebar manager={manager} userId={userId} ready={isSceneReady} />}
+ 
+    {!isEditor && (
+      <div data-tour="viewer-bar">
+        <ViewerBar editHref={userId && userId === ownerId ? editorPath(activeSceneId) : undefined} />
+      </div>
+    )}
+    {!isEditor && <div data-tour="viewpoint-bar"><ViewpointBar manager={manager} /></div>}
+ 
+    {/* Editor: properties panel. Viewer: read-only info sheet. */}
+    <ShowObjectProperty manager={manager} />
+ 
+    {isEditor && (
+      <>
+        <div className="absolute right-20 top-2 z-101 flex items-center gap-2">
+          <div data-tour="save-status">
+            {saveLabel && <span className="text-xs font-dm text-dark-gray" role="status">{saveLabel}</span>}
+            <button
+              onClick={() => setShareOpen(true)}
+              disabled={!canSave}
+              title={canSave ? "Share this scene" : "Sign in as the owner to share"}
+              className="rounded-md bg-dark-gray text-light-white px-3 py-1 text-xs disabled:opacity-40"
+            >
+              Share
+            </button>
+          </div>
+          
+          <ShareDialog
+            data-tour="share-btn"
+            open={shareOpen}
+            onClose={() => setShareOpen(false)}
+            sceneId={activeSceneId}
+            saveNow={saveNow}
+          />
+          <button
+            data-tour="settings-btn"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Settings"
+            title="Settings (Ctrl+,)"
+            className={`absolute top-2 z-101 rounded-md bg-dark-gray p-1.5 text-light-white ${isEditor ? "right-40" : "right-4"}`}
+          >
+            <FiSettings />
+          </button>
 
-    <ShowObjectProperty manager={managerRef.current} />
-
-    <div className="absolute right-8 top-2 z-101">
-      <button onClick={() => handleisDrawing()}>{isDrawing ? (<p>3D</p>) : (<p>2D</p>) }</button>
-      {isDrawing && isSceneReady && (
-        <FloorPlanEditor manager={managerRef.current} isDrawingRef={isDrawing} setisDrawingRef={handle2DCanvas}/>
-      )}
-    </div>
-    
-    {isSceneReady && (
-      <ToolsTab manager={managerRef.current}/>
+          <SettingsDialog open={settingsOpen} onClose={closeSettings} showShortcuts={isEditor} />
+        </div>
+ 
+        <div data-tour="toggle-2d" className="absolute right-8 top-2 z-101">
+          <button onClick={() => setisDrawing((prev) => !prev)}>{isDrawing ? (<p>3D</p>) : (<p>2D</p>) }</button>
+          {isDrawing && isSceneReady && (
+            <FloorPlanEditor manager={manager} isDrawingRef={isDrawing} onClose={() => setisDrawing(false)} setisDrawingRef={setisDrawing}/>
+          )}
+        </div>
+ 
+      </>
     )}
     
+    <div className="absolute left-4 bottom-4 z-101 flex items-center">
+      <button
+        onClick={() => startTour(isEditor ? "scene-editor" : "scene-viewer", { force: true })}
+        aria-label="Show tutorial"
+        title="Show tutorial"
+        className="rounded-md bg-dark-gray p-1.5 text-light-white"
+      >
+        <FiHelpCircle />
+      </button>
+    </div>
+    
+ 
+    {isEditor && isSceneReady && (
+      <ToolsTab manager={manager} userId={userId} />
+    )}
+ 
+    {notice && (
+      <div
+        role="status"
+        className="absolute top-2 left-1/2 -translate-x-1/2 z-102 max-w-[90vw] rounded-md bg-light-white text-dark-gray font-dm text-xs px-3 py-2 shadow flex items-center gap-3"
+      >
+        <span>{notice.text}</span>
+        {notice.signIn && (
+          <Link to="/auth" state={{ from: location }} className="shrink-0 underline font-bold">Sign in</Link>
+        )}
+        <button onClick={() => setNotice(null)} aria-label="Dismiss" className="text-base leading-none">×</button>
+      </div>
+    )}
+ 
     <div className="absolute top-0 left-0 z-0 w-full h-full">
       <canvas ref={reactCanvas} className="w-full h-full block outline-none" />
     </div>

@@ -1,43 +1,53 @@
 import { LuUndo, LuRedo, LuMousePointerClick, LuMove, LuRotate3D } from "react-icons/lu";
 import { TbResize, TbCubePlus } from "react-icons/tb";
-import { RiDeleteBinFill } from "react-icons/ri";
+import { RiDeleteBinFill, RiLockFill, RiLockUnlockFill } from "react-icons/ri";
 
 import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
-import { Vector3 } from "@babylonjs/core";
-import { useEffect, useState } from "react";
-import { AddMeshObjCommand, RemoveMeshObjCommand } from "./Command";
+import { useEffect, useMemo, useState } from "react";
+import { AddMeshObjCommand, LockMeshCommand, RemoveMeshObjCommand } from "./Command";
 import { useEditorStore, UseHistoryStore, useSceneStore } from "./SceneStore";
+import { getMeta, listSceneObjects } from "./SceneObject";
+import { v4 as uuidv4 } from 'uuid';
 
-export const ToolsTab = ({ manager }: SceneComponentProp) => {
-    const [selectedTool, setSelectedTool] = useState("select");
+type ActiveTool = 'select' | 'move' | 'rotate' | 'scale';
+type ToolsTabProps = SceneComponentProp & {userId?: string | null};
+
+const iconClass = (active: boolean, disabled = false) => `size-full rounded-xl hover:bg-text p-1 ${active ? "bg-blue-lavender" : ""} ${disabled ? "opacity-40" : ""}`;
+
+export const ToolsTab = ({ manager, userId }: ToolsTabProps) => {
+    const [selectedTool, setSelectedTool] = useState<ActiveTool>("select");
     const setSceneTool = useSceneStore((state) => state.setSelectedTool);
     const enabledSceneTool = useSceneStore((state) => state.sceneTool);
 
     const selectedMeshId = useEditorStore((state) => state.selectedMeshId);
+    const revision = useEditorStore((state) => state.revision);
     const undoCommand = UseHistoryStore((state) => state.undo);
     const redoCommand = UseHistoryStore((state) => state.redo);
+    const executeCommand = UseHistoryStore((state) => state.executeCommand);
+
+    const isLocked = useMemo(() => {
+        if (!manager || !selectedMeshId) return false;
+        return !!getMeta(manager.getObject(selectedMeshId))?.locked;
+    }, [manager, selectedMeshId, revision]);
+
+    const hasSelection = !!selectedMeshId;
 
     const handleSelect = () => {
         setSelectedTool("select");
         setSceneTool('none');
-        if (manager) {
-            manager.showGizmoMode(selectedMeshId, enabledSceneTool)
-        }
     }
 
     const handleUndo = () => {
-        setSceneTool('none');
-        if (manager) {
-            manager.showGizmoMode(selectedMeshId, enabledSceneTool)
-            undoCommand(manager);
-        }
+        if (!manager) return;
+        setSelectedTool("select");
+        setSceneTool("none");
+        undoCommand(manager);
     }
     const handleRedo = () => {
-        setSceneTool('none');
-        if (manager) {
-            manager.showGizmoMode(selectedMeshId, enabledSceneTool)
-            redoCommand(manager);
-        }
+        if (!manager) return;
+        setSelectedTool("select");
+        setSceneTool("none");
+        redoCommand(manager);
     }
 
     const handleMove = () => {
@@ -53,62 +63,83 @@ export const ToolsTab = ({ manager }: SceneComponentProp) => {
         setSceneTool('scale');
     }
 
-    const executeCommand = UseHistoryStore((state) => state.executeCommand);
-    const [counter,setCounter] = useState<number>(0);
-
     const handleAdd = () => {
-        setCounter(counter+1);
-        const command = new AddMeshObjCommand(`box-${counter}`,"box", new Vector3(0,1,0), {size: 2, scale: 1})
-
-        if (manager) executeCommand(command, manager)
-        console.log("Scene Total Meshes:", manager?.scene.meshes);
+        if (!manager) return;
+ 
+        const size = 1; // 1 unit = 1 m
+        const count = listSceneObjects(manager.scene).length + 1;
+        const spawn = manager.getSpawnPoint();
+        spawn.y = size / 2;
+        const command = new AddMeshObjCommand(
+            uuidv4(),
+            "box",
+            spawn,
+            { size },
+            userId,
+            `Box ${count}`
+        );
+        executeCommand(command, manager);
     }
-    const handleDelete = () => {
-        if (selectedMeshId && manager) {
-            const command = new RemoveMeshObjCommand(selectedMeshId);
 
-            executeCommand(command, manager)
-        }
+    const handleDelete = () => {
+        if (!manager || !selectedMeshId || isLocked) return;
+        executeCommand(new RemoveMeshObjCommand(selectedMeshId), manager);
+    }
+
+    const handleToggleLock = () => {
+        if (!manager || !selectedMeshId) return;
+        executeCommand(new LockMeshCommand(selectedMeshId, !isLocked), manager);
     }
 
     useEffect(() => {
         if (!manager) return;
         manager.showGizmoMode(selectedMeshId, enabledSceneTool);
-    },[manager, selectedMeshId, enabledSceneTool]);
+    },[manager, selectedMeshId, enabledSceneTool, isLocked]);
 
     return (
         <>
         <div className="absolute bottom-0 w-fit h-12 bg-dark-gray rounded-2xl mb-8 z-20 flex justify-self-center content-center space-x-5 pl-3 pr-3 pt-2 pb-2 items-center overflow-hidden">
-            <button onClick={() => handleUndo()}>
-                <LuUndo className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'undo' ? "bg-blue-lavender" : ""}`} />
+            <button onClick={handleUndo} aria-label="Undo" title="Undo">
+                <LuUndo className={iconClass(false)} />
             </button>
-            
-            <button onClick={() => handleRedo()} >
-                <LuRedo className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'redo' ? "bg-blue-lavender" : ""}`} />
+ 
+            <button onClick={handleRedo} aria-label="Redo" title="Redo">
+                <LuRedo className={iconClass(false)} />
             </button>
-            
-            <button onClick={() => handleSelect()}>
-                <LuMousePointerClick className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'select' ? "bg-blue-lavender" : ""}`} />
+ 
+            <button onClick={handleSelect} aria-label="Select" title="Select">
+                <LuMousePointerClick className={iconClass(selectedTool === "select")} />
             </button>
-            
-            <button onClick={() => handleMove()}>
-                <LuMove className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'move' ? "bg-blue-lavender" : ""}`} />
+ 
+            <button onClick={handleMove} disabled={isLocked} aria-label="Move" title="Move">
+                <LuMove className={iconClass(selectedTool === "move", isLocked)} />
             </button>
-            
-            <button onClick={() => handleRotate()} >
-                <LuRotate3D className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'rotate' ? "bg-blue-lavender" : ""}`}/>
+ 
+            <button onClick={handleRotate} disabled={isLocked} aria-label="Rotate" title="Rotate">
+                <LuRotate3D className={iconClass(selectedTool === "rotate", isLocked)} />
             </button>
-            
-            <button  onClick={() => handleScale()}>
-                <TbResize className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'resize' ? "bg-blue-lavender" : ""}`} />
+ 
+            <button onClick={handleScale} disabled={isLocked} aria-label="Resize" title="Resize">
+                <TbResize className={iconClass(selectedTool === "scale", isLocked)} />
             </button>
-            
-            <button onClick={() => handleDelete()}>
-                <RiDeleteBinFill className={`size-full rounded-xl hover:bg-text p-1 ${selectedTool == 'delete' ? "bg-blue-lavender" : ""}`}  />
+ 
+            <button
+                onClick={handleToggleLock}
+                disabled={!hasSelection}
+                aria-label={isLocked ? "Unlock object" : "Lock object"}
+                title={isLocked ? "Unlock object" : "Lock object"}
+            >
+                {isLocked
+                    ? <RiLockFill className={iconClass(true)} />
+                    : <RiLockUnlockFill className={iconClass(false, !hasSelection)} />}
             </button>
-            
-            <button onClick={() => handleAdd()}>
-                <TbCubePlus className={`w-full size-full rounded-xl hover:bg-text p-1`} /> 
+ 
+            <button onClick={handleDelete} disabled={!hasSelection || isLocked} aria-label="Delete" title="Delete">
+                <RiDeleteBinFill className={iconClass(false, !hasSelection || isLocked)} />
+            </button>
+ 
+            <button onClick={handleAdd} aria-label="Add box" title="Add box">
+                <TbCubePlus className={`w-full ${iconClass(false)}`} />
             </button>
         </div>
     </>

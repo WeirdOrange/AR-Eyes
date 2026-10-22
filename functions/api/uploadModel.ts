@@ -1,5 +1,6 @@
 export interface Env {
     R2_MODELS_BUCKET: R2Bucket;
+    R2_PUBLIC_DOMAIN: string;
 }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
@@ -25,8 +26,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
             },
         });
 
-        const R2_PUBLIC_DOMAIN = env.R2_MODELS_BUCKET;
-        const publicUrl = `${R2_PUBLIC_DOMAIN}/${uniqueFileName}`;
+        // const R2_PUBLIC_DOMAIN = env.R2_MODELS_BUCKET;
+        const publicUrl = `${env.R2_PUBLIC_DOMAIN}/${uniqueFileName}`;
 
         return new Response(JSON.stringify({ success: true, url: publicUrl }), {
             headers: { "Content-Type": "application/json" },

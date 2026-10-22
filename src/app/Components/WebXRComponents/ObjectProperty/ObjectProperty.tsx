@@ -1,68 +1,47 @@
-import { useEffect, useRef } from "react";
-import { useEditorStore, UseHistoryStore, useSceneStore } from "../SceneStore";
-import { SceneManager } from "../SceneManager";
-import { RemoveMeshObjCommand } from "../Command";
+import { useMemo } from "react";
+import { useEditorStore, UseHistoryStore } from "../SceneStore";
+import type { SceneManager } from "../SceneManager";
+import { LockMeshCommand, RemoveMeshObjCommand } from "../Command";
+import { getMeta } from "../SceneObject";
 
 import { Mesh1LayoutProperty } from "./Mesh1Layout";
 import { Mesh2AppearanceProperty } from "./Mesh2Size";
+import { ObjectInfoSheet } from "../ObjectInfoSheet";
 
 export type SceneComponentProp = {
   manager: SceneManager | null;
 };
 
 export default function ShowObjectProperty({ manager }: SceneComponentProp) {
-  // If no mesh is selected, don't render the box at all
   const selectedMeshId = useEditorStore((state) => state.selectedMeshId);
-
-  const opacRef = useRef<HTMLInputElement>(null);
-
-  const handlePositionChange = (axis: "x" | "y" | "z", value: string) => {
-    if (!manager || !selectedMeshId) return;
-
-    const selectedMesh = manager.scene.getMeshById(selectedMeshId)
-    const parsedValue = parseFloat(value);
-    if (!isNaN(parsedValue) && selectedMesh) {
-      selectedMesh.position[axis] = parsedValue;
-    }
-  };
-
-  // const handleSizeChange = (axis: "x" | "y" | "z", value: string) => {
-  //   if (!manager || !selectedMeshId) return;
-
-  //   const selectedMesh = manager.scene.getMeshById(selectedMeshId)
-  //   const parsedValue = parseFloat(value);
-  //   if (!isNaN(parsedValue) && selectedMesh) {
-  //     selectedMesh.scaling[axis] = parsedValue;
-  //   }
-  // }
-
+  const revision = useEditorStore((state) => state.revision);
   const executeCommand = UseHistoryStore((state) => state.executeCommand);
-  const handleDeleteMesh = () => {
-    if (selectedMeshId && manager) {
-      const delMesh = new RemoveMeshObjCommand(selectedMeshId);
-  
-      executeCommand(delMesh, manager);
-    }
+
+  const node = useMemo(
+    () => (manager && selectedMeshId ? manager.getObject(selectedMeshId) : null),
+    [manager, selectedMeshId, revision]
+  );
+
+  if (!manager || !selectedMeshId || !node) return null;
+
+  if (manager.mode === "view") {
+    return <ObjectInfoSheet manager={manager} nodeId={selectedMeshId} />;
   }
 
-  const enabledSceneTool = useSceneStore((state) => state.sceneTool);
+  const meta = getMeta(node);
+  const locked = !!meta?.locked;
 
-  useEffect(() => {
-    if (!manager) return;
-    if (!selectedMeshId) return manager.showGizmoMode(selectedMeshId, 'none');
-    const selectedMesh = manager.scene.getMeshById(selectedMeshId);
-    if (!selectedMesh) return;
+  const handleToggleLock = () => {
+    executeCommand(new LockMeshCommand(selectedMeshId, !locked), manager);
+  };
 
-    // Add GizmoManager to Selected Mesh
-    manager.showGizmoMode(selectedMeshId, enabledSceneTool);
-
-  },[manager, selectedMeshId, enabledSceneTool]);
-
+  const handleDeleteMesh = () => {
+    if (locked) return;
+    executeCommand(new RemoveMeshObjCommand(selectedMeshId), manager);
+  };
 
   return (
-    <>
-    {selectedMeshId && (
-    <div className="absolute flex flex-col z-100 w-1/3 md:w-1/5 h-[96%] right-4 top-4 bg-steel-gray overflow-hidden rounded-xl">
+    <div className="absolute flex flex-col z-100 w-1/3 md:w-1/5 max-h-[96%] right-4 top-4 bg-steel-gray overflow-hidden rounded-xl">
       <h2 className="pt-3 font-afacad">Properties</h2>
       <div className="flex flex-col gap-2 text-sm overflow-y-auto overflow-x-hidden
         [&::-webkit-scrollbar]:w-1
@@ -74,194 +53,38 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
         <div className="bg-trendy-blue mt-2 ml-4 mr-4 h-24 rounded-md">
 
         </div>
-        <h3 className="text-sm -mb-1 text-text font-afacad text-right pr-4">{selectedMeshId}</h3>
+        <h3 className="text-sm -mb-1 text-text font-afacad text-right pr-4 truncate">
+          {meta?.name ?? selectedMeshId}
+        </h3>
 
-        <div className="w-auto h-[62vh] mb-4">
+        <div className="w-auto mb-4">
           <Mesh1LayoutProperty manager={manager} />
           <Mesh2AppearanceProperty manager={manager} />
-            
-          <div className="appearance relative flex items-center pl-2 pr-2 mt-4 -mb-1">
-            <div className="grow border-t text-text"></div>
-            <span className="shrink mx-4 text-text font-afacad">Appearance</span>
-            <div className="grow border-t text-text"></div>
-          </div>
 
-          <div className="opacity w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              Opacity: 
-            </label>
-            <input 
-              type="number" 
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
+          <div className="w-full pl-4 pr-4 mt-4 flex flex-col gap-1">
+            <button
+              onClick={handleToggleLock}
+              className="font-afacad text-sm rounded-md py-2 border border-text hover:bg-black/10"
+            >
+              {locked ? "Unlock object" : "Lock object"}
+            </button>
+            {locked && (
+              <p className="font-afacad text-xs opacity-80">
+                Locked: unlock it to move, resize or delete.
+              </p>
+            )}
           </div>
-          <div className="something w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              X: 
-            </label>
-            <input 
-              type="number" 
-               
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-          
-          <div className="relative flex items-center pl-2 pr-2 mt-4 -mb-1">
-            <div className="grow border-t text-text"></div>
-            <span className="shrink mx-4 text-text font-afacad">Appearance</span>
-            <div className="grow border-t text-text"></div>
-          </div>
-
-          <div className="w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              Opacity: 
-            </label>
-            <input 
-              type="number" 
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-          <div className="w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              X: 
-            </label>
-            <input 
-              type="number" 
-               
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-
-          <div className="relative flex items-center pl-2 pr-2 mt-4 -mb-1">
-            <div className="grow border-t text-text"></div>
-            <span className="shrink mx-4 text-text font-afacad">Appearance</span>
-            <div className="grow border-t text-text"></div>
-          </div>
-
-          <div className="w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              Opacity: 
-            </label>
-            <input 
-              type="number" 
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-          <div className="w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              X: 
-            </label>
-            <input 
-              type="number" 
-               
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-          
-          <div className="relative flex items-center pl-2 pr-2 mt-4 -mb-1">
-            <div className="grow border-t text-text"></div>
-            <span className="shrink mx-4 text-text font-afacad">Appearance</span>
-            <div className="grow border-t text-text"></div>
-          </div>
-
-          <div className="w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              Opacity: 
-            </label>
-            <input 
-              type="number" 
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-          <div className="w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              X: 
-            </label>
-            <input 
-              type="number" 
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-          
-          <div className="relative flex items-center pl-2 pr-2 mt-4 -mb-1">
-            <div className="grow border-t text-text"></div>
-            <span className="shrink mx-4 text-text font-afacad">Appearance</span>
-            <div className="grow border-t text-text"></div>
-          </div>
-
-          <div className="w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              Opacity: 
-            </label>
-            <input 
-              type="number" 
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-          <div className="w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              X: 
-            </label>
-            <input 
-              type="number" 
-               
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-          
-          <div className="relative flex items-center pl-2 pr-2 mt-4 -mb-1">
-            <div className="grow border-t text-text"></div>
-            <span className="shrink mx-4 text-text font-afacad">Appearance</span>
-            <div className="grow border-t text-text"></div>
-          </div>
-
-          <div className="w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              Opacity: 
-            </label>
-            <input 
-              type="number" 
-               
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-          <div className="w-full pl-4 pr-4 mt-2 flex gap-2">
-            <label className="w-full font-afacad text-left text-sm">
-              X: 
-            </label>
-            <input 
-              type="number" 
-               
-              onChange={(e) => handlePositionChange("x", e.target.value)} 
-              className="w-auto text-purple-gray"
-            />
-          </div>
-
-
-          <div className="whitespace h-16"></div>
         </div>
       </div>
-      
-      
-      <button 
-          onClick={() => handleDeleteMesh()}
-          className="bg-red-400 h-12 hover:bg-red-800 w-[80%] rounded-xl self-center"
-        >
-          Delete Mesh
+
+      <button
+        onClick={handleDeleteMesh}
+        disabled={locked}
+        className="bg-red-400 h-12 hover:bg-red-800 w-[80%] rounded-xl self-center mb-3
+          disabled:opacity-40 disabled:hover:bg-red-400"
+      >
+        Delete Mesh
       </button>
     </div>
-    )}
-    </>
   );
 }

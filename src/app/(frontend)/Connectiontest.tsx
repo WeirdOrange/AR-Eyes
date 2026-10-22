@@ -13,7 +13,7 @@ export default function ConnectionTester() {
   const testNodeODM = async () => {
     setNodeOdmState({ status: 'testing', message: 'Pinging NodeODM via Tunnel...' });
     try {
-      const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/info`);
+      const response = await fetch(`${import.meta.env.VITE_NODEODM_URL}/info?token=${import.meta.env.VITE_PUBLIC_NODEODM_TOKEN}`);
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
       
       const data = await response.json();

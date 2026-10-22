@@ -8,7 +8,8 @@
 
 # Supabase
 supabase/.temp/
-supabase/.branches
+supabase/.branches/
+infrastructure/supabase/snippets/
 
 # Logs
 logs

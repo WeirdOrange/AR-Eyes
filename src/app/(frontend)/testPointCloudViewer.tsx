@@ -17,7 +17,7 @@ export default function PointCloudViewer({ assetUrl }: { assetUrl: string }) {
     // Camera
     const camera = new ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 10, Vector3.Zero(), scene);
     camera.attachControl(canvasRef.current, true);
-    camera.wheelPrecision = 50; // Slower zoom for large models
+    camera.wheelPrecision = 100; // Slower zoom for large models
     
     // Lighting
     const light = new HemisphericLight("light1", new Vector3(0, 1, 0), scene);

@@ -34,8 +34,10 @@ router.post('/upload/:taskId', upload.array('images'), async (req: Request, res:
                 nodeODMFormData.append('images', pf.buffer, {filename: pf.name});
             })
 
-            const nodeODMUrl = process.env.NODEODM_URL || 'http://infrastructure-nodeodm-1:3000'
-            const nodeODMResponse = await fetch(`${nodeODMUrl}/task/new/upload/${taskId}`, {
+            const nodeODMUrl = (process.env.NODEODM_URL || 'http://nodeodm:3000').replace(/\/$/, '');
+            const token = process.env.NODEODM_TOKEN || ''
+            console.log("Fetching : ", `${nodeODMUrl}/task/new/upload/${taskId}?token=${token}`)
+            const nodeODMResponse = await fetch(`${nodeODMUrl}/task/new/upload/${taskId}?token=${token}`, {
                 method: 'POST',
                 body: nodeODMFormData,
                 headers: nodeODMFormData.getHeaders()

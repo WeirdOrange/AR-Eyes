@@ -9,11 +9,13 @@ import performance from '../assets/performance.png';
 import exporting from '../assets/export.png';
 import upload from '../assets/upload.png';
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import DragNDropBox from "../Components/DragNDrop.tsx";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
+import { useMediaQuery } from "../Components/ModelComponents/UseMediaQuery.ts";
+import { useTour } from "../Components/Tours/useTours.tsx";
 // import { supabaseClient } from '../../supabaseClient.ts';
 
 const pipelineContent = [
@@ -26,6 +28,9 @@ const pipelineContent = [
 ]
 
 export default function ModelLibraryPage() {
+    const isDesktop = useMediaQuery("(min-width: 768px)");
+    useTour("model-creation");
+    
     // Upload Images
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [openDialog, setOpenDialog] = useState<boolean>();
@@ -68,7 +73,7 @@ export default function ModelLibraryPage() {
                 </div>
                 
                 <div className="w-full h-64 grid grid-cols-2 items-center justify-center p-4 mt-8 gap-4 md:gap-16">
-                    <div className="relative border-2 md:border-4 text-left border-purple bg-light-white/60 rounded-xl w-full h-full p-4">
+                    <div data-tour="camera-card" className="relative border-2 md:border-4 text-left border-purple bg-light-white/60 rounded-xl w-full h-full p-4">
                         <h2 className="text-comfort-navy font-barlow font-bold text-lg">Open Connected Camera</h2>
                         <p className="absolute text-comfort-navy font-dm text-xs w-[80%] pt-2 z-2">Use Normal, Manual, Auto Assist, or AR mode to capture your subject with real-time guidance.</p>
                         
@@ -82,9 +87,9 @@ export default function ModelLibraryPage() {
                         </button>
                     </div>
 
-                    <div className="relative border-2 md:border-4 text-left border-purple bg-light-white/60 rounded-xl w-full h-full p-4">
+                    <div data-tour="upload-card" className="relative border-2 md:border-4 text-left border-purple bg-light-white/60 rounded-xl w-full h-full p-4">
                         <h2 className="text-comfort-navy font-barlow font-bold text-lg">Upload Photo Batch</h2>
-                        <p className="absolute text-comfort-navy font-dm text-xs w-[80%] pt-2 z-2">JPG · PNG · HEIC · Up to 250 images</p>
+                        <p className="absolute text-comfort-navy font-dm text-xs w-[80%] pt-2 z-2">JPG · PNG · HEIC · Up to 150 images</p>
                         
                         <div className="absolute right-0 bottom-0 w-32 h-32 opacity-60 z-0 md:w-44 md:h-44">
                             <MaskedPng src={upload} color="bg-light-blue"/>
@@ -137,6 +142,7 @@ export default function ModelLibraryPage() {
                                         <DragNDropBox 
                                             onFilesSelected={handleFilesSelected} 
                                             maxSizeMB={5} 
+                                            isDesktop={isDesktop}
                                             allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 
                                         />
 
@@ -198,7 +204,7 @@ export default function ModelLibraryPage() {
                 <h2 className="text-xl font-barlow text-blue-periwinkle pl-4 pt-4">Photogrammetry Pipeline</h2>
                 <p className="text-xs font-dm text-light-blue w-[80%] md:w-[60%] text-left mt-2 pl-4">Transform real-world photography into AR-ready 3D models through our fully automated reconstruction pipeline.</p>
                 
-                <div className="w-full h-full grid grid-cols-3 md:grid-cols-6 items-center justify-center p-2 gap-4 mt-4">
+                <div data-tour="pipeline" className="w-full h-full grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 items-center justify-center p-2 gap-4 mt-4">
                     {pipelineContent.map((step) => (
                         <div key={step.no} className="relative rounded-xl bg-container-transparent-bg w-full h-88 p-4 overflow-hidden backdrop-blur-xl shadow-2xl">
                             <div className="flex justify-between w-full">
@@ -207,7 +213,7 @@ export default function ModelLibraryPage() {
                             </div>
                             <p className="text-xs font-dm font-light text-light-gray justify-self-end text-right pt-4">{step.description}</p>
 
-                            <div className="absolute left-16 transform -translate-x-1/2 opacity-60 bottom-0 w-36 h-36 md:w-40 md:h-40">
+                            <div className="absolute left-20 -bottom-4 md:left-16 md:bottom-0 transform -translate-x-1/2 opacity-60 w-48 h-48 md:w-40 md:h-40">
                                 <MaskedPng src={step.icon} color="bg-light-blue"/>
                             </div>
                         </div>

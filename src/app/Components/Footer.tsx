@@ -2,38 +2,60 @@ import { FaInstagram, FaLinkedin } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { BiLogoGmail } from "react-icons/bi";
 import { AiOutlineYoutube } from "react-icons/ai";
+import { Link } from "react-router-dom";
 
 export default function Footer() {
     return (
-            <div className="bg-dark-blue p-8 pt-12 text-left w-full h-full grid grid-cols-6 gap-4">
-                <div className="items-start w-full col-span-2">
-                    <p className="text-2xl font-barlow font-bold text-light-purple">AR-Eyes</p>
-                    <p className="text-text text-xs mt-4">End-to-end photogrammetry pipeline for professional AR and 3D scene creation. Explore the future of immersive experiences.</p>
-                    <div className="flex flex-row gap-4 mt-8">
-                        <AiOutlineYoutube className="text-text" />
-                        <FaInstagram className="text-text" />
-                        <FaXTwitter className="text-text" />
-                        <FaLinkedin className="text-text" />
-                        <BiLogoGmail className="text-text" />
-                    </div>
+        <div className="bg-dark-blue p-8 pt-12 text-left w-full h-full grid grid-cols-1 md:grid-cols-4 lg:grid-cols-6 gap-10 lg:gap-4">
+            
+            {/* Brand Section */}
+            <div className="flex flex-col items-start w-full md:col-span-2">
+                {/* 2. Made the Logo clickable to return home */}
+                <Link to="/" className="text-2xl font-barlow font-bold text-light-purple hover:opacity-80 transition-opacity">
+                    AR-Eyes
+                </Link>
+                <p className="text-text text-xs mt-4 leading-relaxed max-w-sm">
+                    End-to-end photogrammetry pipeline for professional AR and 3D scene creation. Explore the future of immersive experiences.
+                </p>
+                <div className="flex flex-row gap-5 mt-6">
+                    <AiOutlineYoutube className="text-text hover:text-white cursor-pointer transition-colors text-xl" />
+                    <FaInstagram className="text-text hover:text-white cursor-pointer transition-colors text-xl" />
+                    <FaXTwitter className="text-text hover:text-white cursor-pointer transition-colors text-xl" />
+                    <FaLinkedin className="text-text hover:text-white cursor-pointer transition-colors text-xl" />
+                    <BiLogoGmail className="text-text hover:text-white cursor-pointer transition-colors text-xl" />
                 </div>
-                <div className="items-start w-full col-span-2"></div>
-                <div className="items-end w-full">
-                    <p className="text-xl font-barlow text-purple-gray">Products</p>
-                    <p className="text-text text-sm font-barlow mt-2">3D Model Reconstruction</p>
-                    <p className="text-text text-sm font-barlow mt-2">3D Model Community</p>
-                    <p className="text-text text-sm font-barlow mt-2">Scenes Builder</p>
-                    <p className="text-text text-sm font-barlow mt-2">AR Scene Community</p>
-                </div>
-                <div className="items-end w-full">
-                    <p className="text-xl font-barlow text-purple-gray">Find Us!</p>
-                    <p className="text-text text-sm font-barlow mt-2">About</p>
-                    <p className="text-text text-sm font-barlow mt-2">Documentation</p>
-                    <p className="text-text text-sm font-barlow mt-2">Privacy Policy</p>
-                    <p className="text-text text-sm font-barlow mt-2">Terms of Service</p>
-                    <p className="text-text text-sm font-barlow mt-2">Contacts</p>
-                </div>
-                <p className="text-text text-xs mt-24 col-span-5 text-left">© 2024 AR-Eyes. All rights reserved.</p>
             </div>
+
+            {/* Spacer */}
+            <div className="hidden lg:block items-start w-full col-span-2"></div>
+
+            {/* Products Section */}
+            <div className="flex flex-col items-start w-full md:col-span-1">
+                <p className="text-xl font-barlow text-purple-gray mb-2">Products</p>
+                {/* 3. Replaced <p> with <Link> and added routes */}
+                <Link to="/Model-Creation" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">3D Model Reconstruction</Link>
+                <Link to="/Model-Library" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">3D Model Community</Link>
+                <Link to="/Scene-Builder" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">Scenes Builder</Link>
+                <Link to="/Scene-Library" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">AR Scene Community</Link>
+            </div>
+
+            {/* Find Us Section */}
+            <div className="flex flex-col items-start w-full md:col-span-1">
+                <p className="text-xl font-barlow text-purple-gray mb-2">Find Us!</p>
+                <Link to="/about" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">About</Link>
+                <Link to="/docs" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">Documentation</Link>
+                <Link to="/privacy-policy" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">Privacy Policy</Link>
+                <Link to="/terms-of-service" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">Terms of Service</Link>
+                <Link to="/contact" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">Contacts</Link>
+            </div>
+
+            {/* Copyright */}
+            <div className="col-span-full mt-4 md:mt-12 lg:mt-24 pt-6 border-t border-white/10 md:border-none md:pt-0">
+                <p className="text-text text-xs text-center md:text-left">
+                    © {new Date().getFullYear()} AR-Eyes. All rights reserved.
+                </p>
+            </div>
+            
+        </div>
     )
 }

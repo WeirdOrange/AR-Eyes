@@ -4,29 +4,43 @@ import { FiChevronsRight, FiHome } from "react-icons/fi";
 import logo from "../../assets/AREYESLOGO2.svg"
 
 import "@babylonjs/loaders/glTF";
-import { loadModelToScene } from "./LoadModeltoScene";
+import { loadModelToScene, resolveModelUrl } from "./LoadModeltoScene";
+import { ModelPicker, type LibraryModel } from "./ModelPicker";
 import type { SceneComponentProp } from "./ObjectProperty/ObjectProperty";
+import { useSceneMetaStore } from "./SceneStore";
+import { LayersPanel } from "./LayersPanel";
+import { ModelUpload } from "./ModelUpload";
+import { ViewpointsPanel } from "./ViewPointPanel";
 
-export const Sidebar = ({ manager }: SceneComponentProp) => {
+
+export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp & {userId?: string | null; ready?: boolean }) => {
+  const sceneTitle = useSceneMetaStore((state) => state.title);
   const [open, setOpen] = useState<boolean>(false);
   const [selected, setSelected] = useState<string>("");
   
   const [loadProgress, setLoadProgress] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isChoosing, setIsChoosing] = useState<boolean>(false);
-  const [models, setModels] = useState<ModelFile[]>([]);
-  const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const handleLoadModel = async (url: string) => {
+  const [tab, setTab] = useState<"layers" | "models" | "views">("layers");
+  const [libraryKey, setLibraryKey] = useState(0);
+
+  // const [isChoosing, setIsChoosing] = useState<boolean>(false);
+  // const [models, setModels] = useState([]);
+  // const r2_Bucket_Url = import.meta.env.VITE_R2_PUBLIC_URL;
+
+  const handleLoadModel = async (model: LibraryModel) => {
     try {
       setIsLoading(true);
       setLoadProgress(0);
+      setLoadError(null);
       
       console.log("Manager reference:", manager);
     
-      await loadModelToScene( {manager} , url, (progress) => {
+      await loadModelToScene( {manager} , resolveModelUrl(model.r2_model_path), (progress) => {
           setLoadProgress(progress);
-      });
+
+      }, {createdBy: userId, modelId: model.id, displayName: model.name});
       console.log("Model loaded successfully.");
 
       setIsLoading(false);
@@ -36,38 +50,40 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
     }
   }
 
-  const fetchModels = async () => {
-    try {
-        const response = await fetch("/api/fetchModel");
-        const data = await response.json();
+  const toggleOpen = () => setOpen((value) => !value);
 
-        if (data.success) {
-            const modelFiles = data.files.filter((f: ModelFile) => f.key.endsWith('.gltf') || f.key.endsWith('.glb'));
-            setModels(modelFiles);
-        }
-    } catch (error) {
-        console.error("Error fetching models:", error);
-    }
-  }
+  // const fetchModels = async () => {
+  //   try {
+  //       const response = await fetch("/api/fetchModel");
+  //       const data = await response.json();
 
-  const handleChooseModel = () => {
-    setIsChoosing(true);
-    fetchModels();
-  }
+  //       if (data.success) {
+  //           const modelFiles = data.files.filter((f) => f.key.endsWith('.gltf') || f.key.endsWith('.glb') || f.key.endsWith('.obj'));
+  //           setModels(modelFiles);
+  //       }
+  //   } catch (error) {
+  //       console.error("Error fetching models:", error);
+  //   }
+  // }
 
-  const toggleOpen = () => {
-    if (open) {
-      setOpen(false);
-    } else {
-      setIsChoosing(true);
-      handleChooseModel();
-      setOpen(true);
-    }
-  }
+  // const handleChooseModel = () => {
+  //   setIsChoosing(true);
+  //   fetchModels();
+  // }
 
-  useEffect(() => {
-    fetchModels();
-  }, []);
+  // const toggleOpen = () => {
+  //   if (open) {
+  //     setOpen(false);
+  //   } else {
+  //     setIsChoosing(true);
+  //     handleChooseModel();
+  //     setOpen(true);
+  //   }
+  // }
+
+  // useEffect(() => {
+  //   fetchModels();
+  // }, []);
 
   return (
     <>
@@ -89,7 +105,7 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
     >
       <div className={`flex ${open ? "w-12" : "w-8"} aspect-square rounded overflow-hidden`}>
         <div className={`w-full rounded-md ${open ? "h-[80%] ml-2 -pr-1 hover:bg-light-blue" : "h-full hover:bg-light-white"}`}>
-          <img src={logo} alt="" className="w-full h-full object-fit" onClick={() => window.location.href = "/Scene-Builder"}/>
+          <img src={logo} alt="" className="w-full h-full object-fit" onClick={() => window.location.href = "/Scene-Library"}/>
         </div>
       </div>
 
@@ -98,7 +114,7 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
       >
         <div className={`w-full h-fit flex ${open ? "items-center hover:bg-light-blue":"items-center hover:bg-slate-100"}`}
         onClick={() => toggleOpen()}>
-          <p className={`w-full text-xs font-dm text-dark-gray pl-2 ${open ? "truncate" : ""}`}>Title of a Project</p>
+          <p className={`w-full text-xs font-dm text-dark-gray pl-2 ${open ? "truncate" : ""}`}>{sceneTitle}</p>
 
           <div className="w-fit h-full pl-2">
             <ToggleClose open={open} setOpen={setOpen} />
@@ -107,73 +123,63 @@ export const Sidebar = ({ manager }: SceneComponentProp) => {
       </div>
     </motion.nav>
     
-    <div className={`absolute flex top-0 left-0 h-screen w-56 z-19 bg-light-white ${open ? "" : "hidden"}`}>
-      <div className="w-12 pt-16 h-full border-r border-gray-400">
-        <Option
-          Icon={FiHome}
-          title=""
-          selected={selected}
-          setSelected={setSelected}
-          open={open}
-          notifs={0}
-        />
-        <Option
-          Icon={FiHome}
-          title=""
-          selected={selected}
-          setSelected={setSelected}
-          open={open}
-          notifs={0}
-        />
-        <Option
-          Icon={FiHome}
-          title=""
-          selected={selected}
-          setSelected={setSelected}
-          open={open}
-          notifs={0}
-        />
+    <div className={`absolute top-0 left-0 z-19 flex h-screen w-56 flex-col bg-light-white pt-16 ${open ? "" : "hidden"}`}>
+      <div role="tablist" className="flex border-y border-gray-400">
+        {(["layers", "models", "views"] as const).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={`flex-1 py-2 text-xs font-medium capitalize ${tab === t ? "bg-indigo-100 text-indigo-800" : "text-slate-500 hover:bg-light-blue"}`}
+          >
+            {t}
+          </button>
+        ))}
       </div>
 
-
-      <div className="w-44 mt-16 border-t border-gray-400 overflow-y-auto overflow-x-hidden">
-        <Option
-          Icon={FiHome}
-          title="Views"
-          selected={selected}
-          setSelected={setSelected}
-          open={open}
-          notifs={0}
-        />
-        <Option
-          Icon={FiHome}
-          title="Layers"
-          selected={selected}
-          setSelected={setSelected}
-          open={open}
-          notifs={0}
-        />
-        
-        {isChoosing && (
-          <div className="w-full h-full">
-            {models.map((model) => {
-              const fullUrl = `${r2_Bucket_Url}/${model.key}`;
-              const modelName = model.key.split(/_(.+)/);
-              
-              return (
-                <button 
-                  key={model.key}
-                  onClick={() => handleLoadModel(fullUrl)}
-                  className="mb-2 h-12 w-full bg-blue-500 text-white text-xs pl-2 pr-2 border rounded-lg"
-                >
-                  {modelName}
-                </button>
-              );
-          })}
-        </div>
+      {open &&
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        {loadError && <p role="alert" className="px-2 pt-2 text-xs text-red-700">{loadError}</p>}
+        {tab === "layers" && <LayersPanel manager={manager} ready={ready} />}
+          {tab === "views" && <ViewpointsPanel manager={manager} />}
+          {tab === "models" && (
+            <>
+              <ModelUpload onUploaded={() => setLibraryKey((k) => k + 1)} />
+              <ModelPicker key={libraryKey} onPick={handleLoadModel} disabled={isLoading} />
+            </>
         )}
       </div>
+      }
     </div>
+
+    {/* <div className="w-44 mt-16 border-t border-gray-400 overflow-y-auto overflow-x-hidden">
+      <Option
+        Icon={FiHome}
+        title="Views"
+        selected={selected}
+        setSelected={setSelected}
+        open={open}
+        notifs={0}
+      />
+      <Option
+        Icon={FiHome}
+        title="Layers"
+        selected={selected}
+        setSelected={setSelected}
+        open={open}
+        notifs={0}
+      />
+        
+      {open && (
+        <>
+          {loadError && <p role="alert" className="px-2 pt-2 text-xs text-red-700">{loadError}</p>}
+          {selected === "Layers"
+            ? <LayersPanel manager={manager} ready={ready} />
+            : <ModelPicker onPick={handleLoadModel} disabled={isLoading} />}
+        </>
+      )}
+    </div> */}
     </>
   );
 };
