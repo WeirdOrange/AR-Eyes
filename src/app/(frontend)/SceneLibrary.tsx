@@ -243,7 +243,7 @@ export default function SceneLibraryPage() {
                                 <LibraryContainers 
                                     name={scene.name || "Untitled Scene"} 
                                     last_modified={formatDateTime(scene.modified_at)}
-                                    avatar={scene.profiles.name}
+                                    avatar={scene.public_profiles.name}
                                     imageSrc={scene.r2_thumbnail_path || tempImage} 
                                     ref={null} 
                                 />
