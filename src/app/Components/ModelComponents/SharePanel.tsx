@@ -19,7 +19,7 @@ const OPTIONS: { value: Visibility; title: string; hint: string }[] = [
 ];
 
 export default function SharePanel({ modelId, modelName, visibility, isOwner, onVisibilityChange, onClose }: SharePanelProps) {
-    const link = `${window.location.origin}/model-viewer/${modelId}`;
+    const link = `${window.location.origin}/m/${modelId}`;
     const [copied, setCopied] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -34,7 +34,6 @@ export default function SharePanel({ modelId, modelName, visibility, isOwner, on
         try {
             await navigator.clipboard.writeText(link);
         } catch {
-            // Older browsers / non-secure contexts: fall back to a temporary textarea.
             const area = document.createElement("textarea");
             area.value = link;
             area.style.position = "fixed";
