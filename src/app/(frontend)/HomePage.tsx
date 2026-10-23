@@ -120,12 +120,23 @@ export default function Home() {
                     </motion.div>
                     
                     <div className="relative z-20 px-6 w-full max-w-4xl mx-auto -mt-60">
-                        {/* UPDATED: Clear Purpose Statement for Google Reviewers */}
                         <h1 className="text-4xl md:text-6xl lg:text-7xl font-serif font-bold italic text-white mb-4 md:mb-6 drop-shadow-lg leading-tight">
                             AR EYES:<br/>Web-Based 3D Reconstruction
                         </h1>
                         <p className="text-lg md:text-2xl font-barlow text-white drop-shadow-md">
                             A photogrammetry tool that converts your photo batches into 3D models and interactive Augmented Reality scenes for personal and educational use.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="relative z-30 w-full max-w-4xl mx-auto px-6 mt-8 md:-mt-20 mb-12">
+                    <div className="bg-red-50 border-l-4 border-red-600 p-6 rounded-r-lg shadow-md text-left">
+                        <h3 className="text-red-800 font-bold text-lg mb-2 font-barlow">Acceptable Use & Compliance Policy</h3>
+                        <p className="text-red-900 text-sm mb-3 font-barlow leading-relaxed">
+                            <strong>Anti-NCII Policy:</strong> AR Eyes strictly prohibits the upload, processing, or generation of explicit content, including AI-generated Non-Consensual Intimate Imagery (NCII). Any violation will result in immediate account termination and data deletion.
+                        </p>
+                        <p className="text-red-900 text-sm font-barlow leading-relaxed">
+                            <strong>Google API Usage:</strong> AR Eyes uses Google APIs strictly for secure user authentication (OAuth). We do not use Google APIs for image processing, generative AI, or 3D reconstruction.
                         </p>
                     </div>
                 </div>
