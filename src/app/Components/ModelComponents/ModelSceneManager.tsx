@@ -531,12 +531,15 @@ export class ModelSceneManager {
                 const r = results[0];
                 this.hit = { position: r.position.clone(), rotation: r.rotationQuaternion?.clone() ?? null };
  
-                if (this.arPhase !== null) {
+                if (this.arPhase !== null && this.model) {
                     reticle.isVisible = this.arPhase !== "placed";
                     reticle.position.copyFrom(r.position);
-                    this.model?.position.copyFrom(r.position);
+                    this.model.position.copyFrom(r.position);
+                    alert(`model moved ${this.model} and \n ${r.position}`)
 
                     if (r.rotationQuaternion) reticle.rotationQuaternion = r.rotationQuaternion.clone();
+                } else {
+                    alert(`No model found ${this.model} and \n ${r.position}`)
                 }
             });
 

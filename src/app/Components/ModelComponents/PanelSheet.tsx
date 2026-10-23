@@ -15,7 +15,7 @@ export default function PanelSheet({ title, onClose, children, footer }: PanelSh
             role="dialog"
             aria-label={title}
             className="absolute z-40 flex flex-col bg-light-white text-dark-black shadow-2xl border border-indigo-300/60
-                       inset-x-0 bottom-0 max-h-[72vh] rounded-t-2xl pb-[env(safe-area-inset-bottom)]
+                       inset-x-0 bottom-0 max-h-[32vh] rounded-t-2xl pb-[env(safe-area-inset-bottom)]
                        md:inset-x-auto md:bottom-4 md:right-4 md:top-4 md:max-h-none md:w-80 md:rounded-xl md:pb-0"
         >
             <div className="md:hidden mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-purple-gray/40" aria-hidden />

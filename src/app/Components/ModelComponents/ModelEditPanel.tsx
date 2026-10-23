@@ -10,7 +10,6 @@ interface ModelEditPanelProps {
     onNameChange: (name: string) => void;
     edit: ModelEditState;
     onEditChange: (next: ModelEditState) => void;
-    /** Size of the model in its own units at 100%, null until the model has loaded. */
     baseSize: { x: number; y: number; z: number } | null;
     onFitToView: () => void;
     onSave: () => void;
