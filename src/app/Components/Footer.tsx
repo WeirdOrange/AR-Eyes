@@ -10,7 +10,6 @@ export default function Footer() {
             
             {/* Brand Section */}
             <div className="flex flex-col items-start w-full md:col-span-2">
-                {/* 2. Made the Logo clickable to return home */}
                 <Link to="/" className="text-2xl font-barlow font-bold text-light-purple hover:opacity-80 transition-opacity">
                     AR-Eyes
                 </Link>
@@ -32,7 +31,6 @@ export default function Footer() {
             {/* Products Section */}
             <div className="flex flex-col items-start w-full md:col-span-1">
                 <p className="text-xl font-barlow text-purple-gray mb-2">Products</p>
-                {/* 3. Replaced <p> with <Link> and added routes */}
                 <Link to="/Model-Creation" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">3D Model Reconstruction</Link>
                 <Link to="/Model-Library" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">3D Model Community</Link>
                 <Link to="/Scene-Builder" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">Scenes Builder</Link>
@@ -49,8 +47,15 @@ export default function Footer() {
                 <Link to="/contact" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1">Contacts</Link>
             </div>
 
+            {/* UPDATED: Acceptable Use / Anti-NCII Policy for Google Compliance */}
+            <div className="col-span-full mt-8 p-4 bg-red-900/10 border border-red-500/20 rounded-lg">
+                <p className="text-text text-xs text-center md:text-left leading-relaxed">
+                    <strong>Acceptable Use Policy:</strong> AR Eyes strictly prohibits the upload, processing, or generation of explicit content, including AI-generated Non-Consensual Intimate Imagery (NCII). Any violation will result in immediate account termination and data deletion.
+                </p>
+            </div>
+
             {/* Copyright */}
-            <div className="col-span-full mt-4 md:mt-12 lg:mt-24 pt-6 border-t border-white/10 md:border-none md:pt-0">
+            <div className="col-span-full mt-4 md:mt-6 pt-6 border-t border-white/10 md:border-none md:pt-0">
                 <p className="text-text text-xs text-center md:text-left">
                     © {new Date().getFullYear()} AR-Eyes. All rights reserved.
                 </p>

@@ -24,7 +24,7 @@ import AccountSettingsPage from "./app/(frontend)/SettingsPage.tsx";
 import Onboarding from "./app/(frontend)/Onboarding.tsx";
 import { AuthProvider } from "./app/Auth/AuthContext.tsx";
 import PrivacyPolicy from "./app/(frontend)/PrivacyPolicy.tsx";
-import TermsOfService from "./app/(frontend)/TOC.tsx";
+import TermsOfService from "./app/(frontend)/TOS.tsx";
 
 function SceneEditorRoute() {
   const {sceneId} = useParams();
