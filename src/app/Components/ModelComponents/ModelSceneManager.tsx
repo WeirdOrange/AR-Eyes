@@ -494,7 +494,7 @@ export class ModelSceneManager {
             const xrHelper = await this.scene.createDefaultXRExperienceAsync({
                 uiOptions: {
                     sessionMode: "immersive-ar",
-                    referenceSpaceType: "local-floor"
+                    // referenceSpaceType: "local-floor"
                 },
                 optionalFeatures: true
             });
@@ -534,12 +534,8 @@ export class ModelSceneManager {
                 if (this.arPhase !== null && this.model) {
                     reticle.isVisible = this.arPhase !== "placed";
                     reticle.position.copyFrom(r.position);
-                    this.model.position.copyFrom(r.position);
-                    alert(`model moved ${this.model} and \n ${r.position}`)
 
                     if (r.rotationQuaternion) reticle.rotationQuaternion = r.rotationQuaternion.clone();
-                } else {
-                    alert(`No model found ${this.model} and \n ${r.position}`)
                 }
             });
 
@@ -549,8 +545,64 @@ export class ModelSceneManager {
 
             // On State Change Observable
             xrHelper.baseExperience.onStateChangedObservable.add((state) => {
+                // if (this.model) {
+                //     const xrCamera = xrHelper.baseExperience.camera;
+            
+                //     this.model.parent = xrCamera;
+                    
+                //     this.model.position.set(0, 0, 2);
+                //     this.model.rotation.set(0, 0, 0);
+                // }
+                
                 if (state === WebXRState.IN_XR) this.enterAR();
                 else if (state === WebXRState.NOT_IN_XR) this.exitAR();
+            });
+
+            let isDragging = false;
+            let distanceFromCamera = 2;
+
+            this.scene.onPointerObservable.add((pointerInfo) => {
+                if (!this.model) return;
+                switch (pointerInfo.type) {
+                    case PointerEventTypes.POINTERDOWN:
+                        if (pointerInfo.pickInfo.hit && pointerInfo.pickInfo.pickedMesh === box) {
+                            isDragging = true;
+                            // Keep the current distance from the camera
+                            distanceFromCamera = Vector3.Distance(
+                                this.camera.position, 
+                                this.model.position
+                            );
+                        }
+                        break;
+                        
+                    case PointerEventTypes.POINTERUP:
+                        isDragging = false;
+                        break;
+
+                    case PointerEventTypes.POINTERMOVE:
+                        if (isDragging) {
+                            // Slow rotation effect while dragging
+                            this.model.rotation.y += pointerInfo.event.movementX * 0.005;
+                            this.model.rotation.x += pointerInfo.event.movementY * 0.005;
+                        }
+                        break;
+                }
+            });
+
+            // 4. Force the mesh to the middle of the screen every frame during drag
+            this.scene.onBeforeRenderObservable.add(() => {
+                if (!this.model) return;
+                if (isDragging && xrHelper && xrHelper.baseExperience.camera) {
+                    const xrCamera = xrHelper.baseExperience.camera;
+                    
+                    const forwardRay = xrCamera.getForwardRay();
+                    
+                    const targetPosition = forwardRay.origin.add(
+                        forwardRay.direction.scale(distanceFromCamera)
+                    );
+                    
+                    this.model.position = Vector3.Lerp(this.model.position, targetPosition, 0.2);
+                }
             });
             
         } catch (error) {
