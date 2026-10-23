@@ -1,11 +1,10 @@
 import { motion, useScroll, useMotionValueEvent } from "motion/react"
 import { useRef, useState, useLayoutEffect } from "react"
 import { Link, useLocation } from "react-router-dom";
-import { FiMenu, FiX } from "react-icons/fi"; // Added for mobile menu
+import { FiMenu, FiX } from "react-icons/fi"; 
 
 import Footer from "../Components/Footer";
 import greekImage from "../assets/MesopotamiaStatue.jpg";
-import waveMask from "../assets/wave.svg";
 import libImage from '../assets/TempImages/Library.png'
 import cameraImage from '../assets/TempImages/PhotogrammetryCamera.png'
 import sceneImage from '../assets/TempImages/SceneBuilder.png'
@@ -37,7 +36,7 @@ export default function Home() {
         const previous = scrollY.getPrevious() ?? 0
         if (current > previous && current > 80) {
             setHidden(true)
-            setIsMobileMenuOpen(false) // Close menu on scroll down
+            setIsMobileMenuOpen(false) 
         } else {
             setHidden(false)
         }
@@ -121,11 +120,12 @@ export default function Home() {
                     </motion.div>
                     
                     <div className="relative z-20 px-6 w-full max-w-4xl mx-auto -mt-60">
-                        <h1 className="text-5xl md:text-7xl lg:text-8xl font-serif font-bold italic text-white mb-4 md:mb-6 drop-shadow-lg">
-                            AR EYES
+                        {/* UPDATED: Clear Purpose Statement for Google Reviewers */}
+                        <h1 className="text-4xl md:text-6xl lg:text-7xl font-serif font-bold italic text-white mb-4 md:mb-6 drop-shadow-lg leading-tight">
+                            AR EYES:<br/>Web-Based 3D Reconstruction
                         </h1>
                         <p className="text-lg md:text-2xl font-barlow text-white drop-shadow-md">
-                            A personal library for things too heavy to carry around just to check if it fits the aesthetics of the room.
+                            A photogrammetry tool that converts your photo batches into 3D models and interactive Augmented Reality scenes for personal and educational use.
                         </p>
                     </div>
                 </div>
@@ -204,7 +204,6 @@ export default function Home() {
                                 </div>
                             </div>
                             
-                            {/* Replaced strict percentage height with min-height for mobile stability */}
                             <div className="bg-gray-100 rounded-2xl shadow-sm min-h-[250px] md:h-full w-full relative overflow-hidden border border-gray-200 p-2 grid grid-cols-3 gap-2">
                                 <div key={9} className="bg-gray-300 rounded-lg w-full aspect-square md:aspect-auto md:h-full relative overflow-hidden">
                                     <img src={libImage} alt="Library" className="w-full h-full object-cover object-center" />
