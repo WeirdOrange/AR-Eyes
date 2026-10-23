@@ -124,7 +124,7 @@ export default function Home() {
                             AR EYES:
                         </h1>
                         <p className="text-lg md:text-2xl font-barlow text-white drop-shadow-md">
-                            A photogrammetry tool that converts your photo batches into 3D models and Augmented Reality tools to help bringing out the pictures inside your head.
+                            A photogrammetry tool that converts your photo batches into 3D models and <br /> Augmented Reality tools to help bringing out the pictures inside your head.
                         </p>
                     </div>
                 </div>

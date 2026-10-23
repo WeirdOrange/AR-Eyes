@@ -64,7 +64,11 @@ const tours: Record<TourId, DriveStep[]> = {
       },
     },
     { element: t("scene-sidebar"), popover: { title: "Layers", description: "Every object in your scene is listed here. Select, rename, hide or reorder them, and upload your own models.", side: "right" } },
-    { element: t("scene-tools"), popover: { title: "Tools", description: "Add primitives and models to the scene. They spawn where your camera is pointing.", side: "top" } },
+    { element: t("scene-tools"), popover: { title: "Toolbar", description: "This is your main toolkit for manipulating the scene.", side: "top" } },
+    { element: t("tool-transform"), popover: { title: "Transform Tools", description: "Select, move, rotate, or scale your objects in the 3D space.", side: "top" } },
+    { element: t("tool-actions"), popover: { title: "Object Actions", description: "Lock objects to prevent accidental edits, or delete them entirely.", side: "top" } },
+    { element: t("tool-add"), popover: { title: "Quick Add", description: "Instantly spawn a basic primitive box into your scene.", side: "top" } },
+    
     { element: t("object-properties"), popover: { title: "Properties", description: "Select an object to edit its position, rotation, scale and material.", side: "left" } },
     { element: t("save-status"), popover: { title: "Autosave", description: "Your scene saves automatically. This shows Saving…, Saved or Not saved.", side: "bottom" } },
     { element: t("share-btn"), popover: { title: "Share", description: "Make the scene public, link-only or whitelist specific people. You must be signed in as the owner.", side: "bottom" } },

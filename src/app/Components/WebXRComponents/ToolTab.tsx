@@ -98,47 +98,49 @@ export const ToolsTab = ({ manager, userId }: ToolsTabProps) => {
 
     return (
         <>
-        <div className="absolute bottom-0 w-fit h-12 bg-dark-gray rounded-2xl mb-8 z-20 flex justify-self-center content-center space-x-5 pl-3 pr-3 pt-2 pb-2 items-center overflow-hidden">
-            <button onClick={handleUndo} aria-label="Undo" title="Undo">
-                <LuUndo className={iconClass(false)} />
-            </button>
- 
-            <button onClick={handleRedo} aria-label="Redo" title="Redo">
-                <LuRedo className={iconClass(false)} />
-            </button>
- 
-            <button onClick={handleSelect} aria-label="Select" title="Select">
-                <LuMousePointerClick className={iconClass(selectedTool === "select")} />
-            </button>
- 
-            <button onClick={handleMove} disabled={isLocked} aria-label="Move" title="Move">
-                <LuMove className={iconClass(selectedTool === "move", isLocked)} />
-            </button>
- 
-            <button onClick={handleRotate} disabled={isLocked} aria-label="Rotate" title="Rotate">
-                <LuRotate3D className={iconClass(selectedTool === "rotate", isLocked)} />
-            </button>
- 
-            <button onClick={handleScale} disabled={isLocked} aria-label="Resize" title="Resize">
-                <TbResize className={iconClass(selectedTool === "scale", isLocked)} />
-            </button>
- 
-            <button
-                onClick={handleToggleLock}
-                disabled={!hasSelection}
-                aria-label={isLocked ? "Unlock object" : "Lock object"}
-                title={isLocked ? "Unlock object" : "Lock object"}
-            >
-                {isLocked
-                    ? <RiLockFill className={iconClass(true)} />
-                    : <RiLockUnlockFill className={iconClass(false, !hasSelection)} />}
-            </button>
- 
-            <button onClick={handleDelete} disabled={!hasSelection || isLocked} aria-label="Delete" title="Delete">
-                <RiDeleteBinFill className={iconClass(false, !hasSelection || isLocked)} />
-            </button>
- 
-            <button onClick={handleAdd} aria-label="Add box" title="Add box">
+        <div data-tour="scene-tools" className="absolute bottom-0 w-fit h-12 bg-dark-gray rounded-2xl mb-8 z-20 flex justify-self-center content-center space-x-5 pl-3 pr-3 pt-2 pb-2 items-center overflow-hidden">
+
+            <div data-tour="tool-history" className="flex space-x-5">
+                <button onClick={handleUndo} aria-label="Undo" title="Undo">
+                    <LuUndo className={iconClass(false)} />
+                </button>
+                <button onClick={handleRedo} aria-label="Redo" title="Redo">
+                    <LuRedo className={iconClass(false)} />
+                </button>
+            </div>
+
+            <div data-tour="tool-transform" className="flex space-x-5">
+                <button onClick={handleSelect} aria-label="Select" title="Select">
+                    <LuMousePointerClick className={iconClass(selectedTool === "select")} />
+                </button>
+                <button onClick={handleMove} disabled={isLocked} aria-label="Move" title="Move">
+                    <LuMove className={iconClass(selectedTool === "move", isLocked)} />
+                </button>
+                <button onClick={handleRotate} disabled={isLocked} aria-label="Rotate" title="Rotate">
+                    <LuRotate3D className={iconClass(selectedTool === "rotate", isLocked)} />
+                </button>
+                <button onClick={handleScale} disabled={isLocked} aria-label="Resize" title="Resize">
+                    <TbResize className={iconClass(selectedTool === "scale", isLocked)} />
+                </button>
+            </div>
+
+            <div data-tour="tool-actions" className="flex space-x-5">
+                <button
+                    onClick={handleToggleLock}
+                    disabled={!hasSelection}
+                    aria-label={isLocked ? "Unlock object" : "Lock object"}
+                    title={isLocked ? "Unlock object" : "Lock object"}
+                >
+                    {isLocked
+                        ? <RiLockFill className={iconClass(true)} />
+                        : <RiLockUnlockFill className={iconClass(false, !hasSelection)} />}
+                </button>
+                <button onClick={handleDelete} disabled={!hasSelection || isLocked} aria-label="Delete" title="Delete">
+                    <RiDeleteBinFill className={iconClass(false, !hasSelection || isLocked)} />
+                </button>
+            </div>
+
+            <button data-tour="tool-add" onClick={handleAdd} aria-label="Add box" title="Add box">
                 <TbCubePlus className={`w-full ${iconClass(false)}`} />
             </button>
         </div>

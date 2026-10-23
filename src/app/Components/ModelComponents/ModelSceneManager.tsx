@@ -9,6 +9,7 @@ import {
     Scene, StandardMaterial, Tools, TransformNode,
     Vector3, WebXRFeatureName, WebXRState,
     type IWebXRHitResult, type WebXRDefaultExperience,
+    Ray,
     type WebXRHitTest,
 } from "@babylonjs/core";
 import { frameNode, getNodeBounds, type NodeBounds } from "./FrameCamera"; 
@@ -104,7 +105,17 @@ export class ModelSceneManager {
     private lastDragTime = 0;
 
     private static readonly AR_TARGET_METERS = 1;
+    private static readonly AR_ROTATE_SPEED = 3;
+    private static readonly AR_DRAG_THRESHOLD = 0.02;
+
     private arFit = 1;
+    private arYaw = 0;
+    private arDistance = 1.5;
+    private xrActiveInput: XRInputSource | null = null;
+    private lastRayDir: Vector3 | null = null;
+    private dragAccum = 0;
+    private isARDragging = false;
+
     private arPhase: ARPhase | null = null;
     private hit: { position: Vector3; rotation: Quaternion | null } | null = null;
     private reticle: Mesh | null = null;
@@ -260,14 +271,22 @@ export class ModelSceneManager {
  
     public applyEditState(next: ModelEditState) {
         this.editState = normalizeEditState(next);
-        const { scale, rotation } = this.editState;
-        const toRad = Math.PI / 180;
- 
-        this.editRoot.scaling.setAll(scale);
-        this.editRoot.rotation.set(rotation.x * toRad, rotation.y * toRad, rotation.z * toRad);
- 
+        const { scale } = this.editState;
+        this.editRoot.scaling.setAll(scale * this.arFit);
+        this.applyOrientation();
         this.rebuildCropHelper();
         this.syncClipPlanes(true);
+    }
+
+    private applyOrientation() {
+        const { rotation } = this.editState;
+        const toRad = Math.PI / 180;
+        this.editRoot.rotationQuaternion = null;
+        this.editRoot.rotation.set(
+            rotation.x * toRad,
+            rotation.y * toRad + this.arYaw,
+            rotation.z * toRad,
+        );
     }
  
     public setCropBoxVisible(visible: boolean) {
@@ -413,26 +432,28 @@ export class ModelSceneManager {
 
     private enterAR() {
         const size = this.getBaseSize();
-        this.arFit = 1;
-        if (size) {
-            const longest = Math.max(size.x, size.y, size.z) * this.editState.scale;
-            const sizeWasSetByUser = Math.abs(this.editState.scale - 1) > 1e-3;
-            if (!sizeWasSetByUser && longest > 0 && (longest < 0.1 || longest > 10)) {
-                this.arFit = ModelSceneManager.AR_TARGET_METERS / longest;
-            }
+    this.arFit = 1;
+    this.arYaw = 0;
+    if (size) {
+        const longest = Math.max(size.x, size.y, size.z) * this.editState.scale;
+        const sizeWasSetByUser = Math.abs(this.editState.scale - 1) > 1e-3;
+        if (!sizeWasSetByUser && longest > 0 && (longest < 0.1 || longest > 10)) {
+            this.arFit = ModelSceneManager.AR_TARGET_METERS / longest;
         }
-        this.applyEditState(this.editState);
- 
-        this.hit = null;
-        this.editRoot.position.setAll(0);
-        this.editRoot.setEnabled(false);
-        this.setARPhase("searching");
+        const shown = longest * this.arFit;
+        this.arDistance = Math.min(5, Math.max(0.8, shown * 1.5));
+    }
+    this.applyEditState(this.editState);
+
+    this.editRoot.position.setAll(0);
+    this.editRoot.setEnabled(false);   // shown on the first frame with a valid camera pose
+    this.setARPhase("searching");
     }
  
     private exitAR() {
         this.arFit = 1;
-        this.hit = null;
-        if (this.reticle) this.reticle.isVisible = false;
+        this.arYaw = 0;
+        this.xrActiveInput = null;
         this.editRoot.position.setAll(0);
         this.editRoot.setEnabled(true);
         this.applyEditState(this.editState);
@@ -440,49 +461,62 @@ export class ModelSceneManager {
     }
 
     private updateARFollow() {
-        if (this.arPhase === null || this.arPhase === "placed" || !this.hit) return;
- 
-        const b = this.visibleWorldBounds();
-        if (!b) return;
- 
-        const firstHit = this.arPhase === "searching";
-        if (firstHit) {
+        if (this.arPhase === null || this.arPhase === "placed") return;
+        const cam = this.xrHelper?.baseExperience.camera;
+        if (!cam) return;
+
+        const first = this.arPhase === "searching";
+        if (first) {
             this.editRoot.setEnabled(true);
             this.setARPhase("following");
         }
- 
-        const delta = new Vector3(
-            this.hit.position.x - (b.min.x + b.max.x) / 2,
-            this.hit.position.y - b.min.y,
-            this.hit.position.z - (b.min.z + b.max.z) / 2,
-        );
-        // Snap on the first hit, then ease (~80 ms) so hit-test jitter doesn't shake the model.
-        const t = firstHit ? 1 : 1 - Math.exp(-this.engine.getDeltaTime() / 80);
-        this.editRoot.position.addInPlace(delta.scaleInPlace(t));
 
-        if (this.xrHelper?.baseExperience.camera) {
-            const camPos = this.xrHelper.baseExperience.camera.position;
-            const direction = camPos.subtract(this.editRoot.position);
-            
-            // Calculate Yaw (Y-axis rotation). 
-            // Note: If your model appears backwards, change `yaw` to `yaw + Math.PI`
-            const yaw = Math.atan2(direction.x, direction.z);
-            
-            this.editRoot.rotationQuaternion = null; 
-            this.editRoot.rotation.y = yaw;
-        }
+        // editRoot's origin is the model's centre, so this puts the centre in front of the lens
+        const ray = cam.getForwardRay();
+        const target = cam.position.add(ray.direction.scale(this.arDistance));
 
+        // Snap on the first frame, then ease so the model doesn't feel rigidly glued to the camera
+        const t = first ? 1 : 1 - Math.exp(-this.engine.getDeltaTime() / 80);
+        this.editRoot.position = Vector3.Lerp(this.editRoot.position, target, t);
         this.editRoot.computeWorldMatrix(true);
     }
 
-    private onXRSelect = () => {
-        if (Date.now() - this.lastDragTime < 200) {
+    private updateARDrag() {
+        const xr = this.xrHelper;
+        const cam = xr?.baseExperience.camera;
+        if (!xr || !cam || !this.xrActiveInput || this.arPhase === null || !this.model) {
+            this.lastRayDir = null;
             return;
         }
+        const controller = xr.input.controllers.find((c) => c.inputSource === this.xrActiveInput);
+        if (!controller) return;
 
-        if (this.arPhase === "following" && this.hit) {
+        const ray = new Ray(Vector3.Zero(), Vector3.Forward());
+        controller.getWorldPointerRayToRef(ray);
+        const dir = ray.direction.clone();
+
+        if (this.lastRayDir) {
+            const right = cam.getDirection(Vector3.Right());
+            const dx = Vector3.Dot(dir.subtract(this.lastRayDir), right);
+
+            this.dragAccum += dx;
+            if (!this.isARDragging && Math.abs(this.dragAccum) > ModelSceneManager.AR_DRAG_THRESHOLD) {
+                this.isARDragging = true;
+            }
+            if (this.isARDragging) {
+                this.lastDragTime = Date.now();               // stops the trailing "select" from toggling placement
+                this.arYaw -= dx * ModelSceneManager.AR_ROTATE_SPEED;   // flip the sign if it spins the wrong way
+                this.applyOrientation();
+            }
+        }
+        this.lastRayDir = dir;
+    }
+
+    private onXRSelect = () => {
+        if (Date.now() - this.lastDragTime < 200) return;
+
+        if (this.arPhase === "following") {
             this.setARPhase("placed");
-            if (this.reticle) this.reticle.isVisible = false;
         } else if (this.arPhase === "placed") {
             this.setARPhase("following");
         }
@@ -506,54 +540,21 @@ export class ModelSceneManager {
             this.xrHelper = xrHelper;
             console.log("WebXR AR successfully initialized.");
 
-            const featuresManager = xrHelper.baseExperience.featuresManager;
-
-            const reticle = MeshBuilder.CreateTorus("marker", { diameter: 0.2, thickness: 0.01, tessellation: 32 }, this.scene);
-            const reticleMaterial = new StandardMaterial("markerMat", this.scene);
-            reticleMaterial.diffuseColor = new Color3(0, 1, 0);
-            reticle.material = reticleMaterial;
-            reticle.isPickable = false;
-            reticle.metadata = { ignoreBounds: true };
-            reticle.isVisible = false;
-    
-            const hitTest = featuresManager.enableFeature(
-                WebXRFeatureName.HIT_TEST,
-                "latest",
-                { entityTypes: ["plane"] },
-            ) as WebXRHitTest;
- 
-            hitTest.onHitTestResultObservable.add((results) => {
-                if (results.length === 0) {
-                    this.hit = null;
-                    reticle.isVisible = false;
-                    return;
-                }
-                const r = results[0];
-                this.hit = { position: r.position.clone(), rotation: r.rotationQuaternion?.clone() ?? null };
- 
-                if (this.arPhase !== null && this.model) {
-                    reticle.isVisible = this.arPhase !== "placed";
-                    reticle.position.copyFrom(r.position);
-
-                    if (r.rotationQuaternion) reticle.rotationQuaternion = r.rotationQuaternion.clone();
-                }
-            });
-
             xrHelper.baseExperience.sessionManager.onXRSessionInit.add((session) => {
                 session.addEventListener("select", this.onXRSelect);
+                session.addEventListener("selectstart", (e: XRInputSourceEvent) => {
+                    this.xrActiveInput = e.inputSource;
+                    this.lastRayDir = null;
+                    this.dragAccum = 0;
+                    this.isARDragging = false;
+                });
+                session.addEventListener("selectend", () => {
+                    this.xrActiveInput = null;
+                    this.lastRayDir = null;
+                });
             });
 
-            // On State Change Observable
             xrHelper.baseExperience.onStateChangedObservable.add((state) => {
-                // if (this.model) {
-                //     const xrCamera = xrHelper.baseExperience.camera;
-            
-                //     this.model.parent = xrCamera;
-                    
-                //     this.model.position.set(0, 0, 2);
-                //     this.model.rotation.set(0, 0, 0);
-                // }
-                
                 if (state === WebXRState.IN_XR) this.enterAR();
                 else if (state === WebXRState.NOT_IN_XR) this.exitAR();
             });
@@ -561,49 +562,49 @@ export class ModelSceneManager {
             let isDragging = false;
             let distanceFromCamera = 2;
 
-            this.scene.onPointerObservable.add((pointerInfo) => {
-                if (!this.model) return;
-                switch (pointerInfo.type) {
-                    case PointerEventTypes.POINTERDOWN:
-                        if (pointerInfo.pickInfo.hit && pointerInfo.pickInfo.pickedMesh === box) {
-                            isDragging = true;
-                            // Keep the current distance from the camera
-                            distanceFromCamera = Vector3.Distance(
-                                this.camera.position, 
-                                this.model.position
-                            );
-                        }
-                        break;
+            // this.scene.onPointerObservable.add((pointerInfo) => {
+            //     if (!this.model) return;
+            //     switch (pointerInfo.type) {
+            //         case PointerEventTypes.POINTERDOWN:
+            //             if (pointerInfo.pickInfo.hit && pointerInfo.pickInfo.pickedMesh === box) {
+            //                 isDragging = true;
+            //                 // Keep the current distance from the camera
+            //                 distanceFromCamera = Vector3.Distance(
+            //                     this.camera.position, 
+            //                     this.model.position
+            //                 );
+            //             }
+            //             break;
                         
-                    case PointerEventTypes.POINTERUP:
-                        isDragging = false;
-                        break;
+            //         case PointerEventTypes.POINTERUP:
+            //             isDragging = false;
+            //             break;
 
-                    case PointerEventTypes.POINTERMOVE:
-                        if (isDragging) {
-                            // Slow rotation effect while dragging
-                            this.model.rotation.y += pointerInfo.event.movementX * 0.005;
-                            this.model.rotation.x += pointerInfo.event.movementY * 0.005;
-                        }
-                        break;
-                }
-            });
+            //         case PointerEventTypes.POINTERMOVE:
+            //             if (isDragging) {
+            //                 // Slow rotation effect while dragging
+            //                 this.model.rotation.y += pointerInfo.event.movementX * 0.005;
+            //                 this.model.rotation.x += pointerInfo.event.movementY * 0.005;
+            //             }
+            //             break;
+            //     }
+            // });
 
             // 4. Force the mesh to the middle of the screen every frame during drag
-            this.scene.onBeforeRenderObservable.add(() => {
-                if (!this.model) return;
-                if (isDragging && xrHelper && xrHelper.baseExperience.camera) {
-                    const xrCamera = xrHelper.baseExperience.camera;
+            // this.scene.onBeforeRenderObservable.add(() => {
+            //     if (!this.model) return;
+            //     if (isDragging && xrHelper && xrHelper.baseExperience.camera) {
+            //         const xrCamera = xrHelper.baseExperience.camera;
                     
-                    const forwardRay = xrCamera.getForwardRay();
+            //         const forwardRay = xrCamera.getForwardRay();
                     
-                    const targetPosition = forwardRay.origin.add(
-                        forwardRay.direction.scale(distanceFromCamera)
-                    );
+            //         const targetPosition = forwardRay.origin.add(
+            //             forwardRay.direction.scale(distanceFromCamera)
+            //         );
                     
-                    this.model.position = Vector3.Lerp(this.model.position, targetPosition, 0.2);
-                }
-            });
+            //         this.model.position = Vector3.Lerp(this.model.position, targetPosition, 0.2);
+            //     }
+            // });
             
         } catch (error) {
             console.log("WebXR AR not supported or initialization failed: ", error)

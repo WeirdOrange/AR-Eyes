@@ -1,46 +1,57 @@
 export interface Env {
     R2_MODELS_BUCKET: R2Bucket;
     R2_PUBLIC_DOMAIN: string;
+    SUPABASE_URL: string;
+    SUPABASE_ANON_KEY: string;
 }
 
-export const onRequestPost: PagesFunction<Env> = async (context) => {
+const CONTENT_TYPES: Record<string, string> = {
+    glb: "model/gltf-binary",
+    gltf: "model/gltf+json",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+};
+const MAX_BYTES = 50 * 1024 * 1024;
+
+const json = (body: object, status = 200) =>
+    new Response(JSON.stringify(body), {
+        status,
+        headers: { "Content-Type": "application/json" },
+    });
+
+export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     try {
-        const { request, env } = context;
-        
-        console.log("Available environment bindings:", Object.keys(env));
-        if (!env.R2_MODELS_BUCKET) {
-            throw new Error("CRITICAL: Cloudflare did not inject the R2 binding!");
+        if (!env.R2_MODELS_BUCKET) throw new Error("R2 binding missing");
+        if (!env.R2_PUBLIC_DOMAIN?.startsWith("http")) {
+            throw new Error("R2_PUBLIC_DOMAIN must be set and include https://");
         }
 
-        const url = new URL(request.url);
-        const fileName = url.searchParams.get("fileName") || "unnamed_model.glb";
+        // Verify the Supabase session
+        const token = request.headers.get("Authorization")?.replace("Bearer ", "");
+        if (!token) return json({ success: false, error: "Unauthorized" }, 401);
+        const authRes = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
+            headers: { Authorization: `Bearer ${token}`, apikey: env.SUPABASE_ANON_KEY },
+        });
+        if (!authRes.ok) return json({ success: false, error: "Unauthorized" }, 401);
 
+        const fileName = new URL(request.url).searchParams.get("fileName") || "unnamed_model.glb";
         const safeName = fileName.replace(/[^a-zA-Z0-9.-]/g, "_");
-        const uniqueFileName = `${Date.now()}_${safeName}`;
+        const ext = safeName.split(".").pop()?.toLowerCase() ?? "";
+        const contentType = CONTENT_TYPES[ext];
+        if (!contentType) return json({ success: false, error: `Unsupported file type: .${ext}` }, 400);
 
-        const fileBody = await request.arrayBuffer();
+        const length = Number(request.headers.get("Content-Length") ?? 0);
+        if (length > MAX_BYTES) return json({ success: false, error: "File too large" }, 413);
+
+        const key = `${crypto.randomUUID()}_${safeName}`;
+        await env.R2_MODELS_BUCKET.put(key, request.body, { httpMetadata: { contentType } });
+
+        const base = env.R2_PUBLIC_DOMAIN.replace(/\/+$/, "");
+        return json({ success: true, url: `${base}/${key}` });
         
-        await env.R2_MODELS_BUCKET.put(uniqueFileName, fileBody, {
-            httpMetadata: {
-                contentType: fileName.endsWith('.glb') ? "model/gltf-binary" : "model/gltf",
-            },
-        });
-
-        // const R2_PUBLIC_DOMAIN = env.R2_MODELS_BUCKET;
-        const publicUrl = `${env.R2_PUBLIC_DOMAIN}/${uniqueFileName}`;
-
-        return new Response(JSON.stringify({ success: true, url: publicUrl }), {
-            headers: { "Content-Type": "application/json" },
-        });
-
     } catch (error: any) {
-        console.error("Function crashed:", error); 
-        return new Response(JSON.stringify({ 
-            success: false, 
-            error: error.message 
-        }), { 
-            status: 500,
-            headers: { "Content-Type": "application/json" }
-        });
+        console.error("uploadModel failed:", error);
+        return json({ success: false, error: error.message }, 500);
     }
-}
+};
