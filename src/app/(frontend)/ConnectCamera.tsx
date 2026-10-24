@@ -24,14 +24,9 @@ export default function ConnectCameraPage() {
     const [focusDistance, setFocusDistance] = useState(0.5); // Only used if mode === 'manual'
 
     const webcamRef = useRef(null);
-    // const arCanvasRef = useRef<HTMLCanvasElement>(null);
-    // const arManagerRef = useRef<ARCameraManager | null>(null);
-    // const [arSupported, setARSupported] = useState<boolean>(false);
-    
-    // const [overlapStatus, setOverlapStatus] = useState<OverlapStatus>("FIRST_SHOT");
-    // const [angleDelta, setAngleDelta] = useState<number>(0);
+    const imageFiles = useImageStore((state) => state.imageFiles);
 
-    const [images, setImages] = useState<File[]>([]);
+    const [images, setImages] = useState<File[]>(imageFiles || []);
     const [showFlash, setShowFlash] = useState(false);
     const [viewImage, setViewImage] = useState(false);
     const [hasCamera, setHasCamera] = useState(true);
@@ -147,18 +142,6 @@ export default function ConnectCameraPage() {
         inspectTrack(stream);
     }
 
-    // const handleARCapture = async () => {
-    //     console.log("Clicked AR Capture")
-    //     if (!arManagerRef.current) return;
-
-    //     const captureData = await arManagerRef.current.takeSnapshot();
-    //     if (captureData?.file) {
-    //         setImages((prev: File[]) => [...prev, captureData.file])
-    //         triggerFlash();
-    //     }
-    //     console.log("Completed ARCapture Function");
-    // }
-    
     const navigate = useNavigate();
     const setImageStore = useImageStore((state) => state.setImages);
 

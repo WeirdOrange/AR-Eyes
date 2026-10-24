@@ -1,28 +1,30 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
-import { FiBox, FiEdit2, FiGrid, FiShare2 } from "react-icons/fi";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { FiBox, FiCamera, FiEdit2, FiGrid, FiShare2 } from "react-icons/fi";
 import { ModelSceneManager, DEFAULT_EDIT_STATE, editStatesEqual, normalizeEditState, type ModelEditState } from "../Components/ModelComponents/ModelSceneManager";
 import { ModelSidebar } from "../Components/ModelComponents/ModelSidebar";
 import ModelEditPanel from "../Components/ModelComponents/ModelEditPanel";
 import SharePanel from "../Components/ModelComponents/SharePanel";
-import { applyEdits, fetchModel, getCurrentUserId, restoreOriginalModel, updateModel, type ModelRecord, type Visibility } from "../Components/ModelComponents/ModelApi";
+import { applyEdits, fetchModel, getCurrentUserId, restoreOriginalModel, setThumbnail, updateModel, type ModelRecord, type Visibility } from "../Components/ModelComponents/ModelApi";
 
 export interface ModelViewerProps {
     id?: string;
     modelUrl: string;
     pointCloudUrl?: string;
+    fresh?: boolean;
 }
 
 type Panel = "edit" | "share" | null;
 
-export default function ModelViewer () {
+export default function ModelViewer ({ selectedModelId, mode = "edit" }: SceneBuilderPageProps) {
     const reactCanvas = useRef(null);
     const managerRef = useRef<ModelSceneManager|null>(null);
     // const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
 
     const { modelId } = useParams<{ modelId: string }>();
     const state = useLocation().state as ModelViewerProps | null;
-    const id = modelId ?? state?.id;
+    const navigate = useNavigate();
+    const id = selectedModelId || modelId || state?.id;
 
     const [record, setRecord] = useState<ModelRecord | null>(null);
     const [recordError, setRecordError] = useState<string | null>(null);
@@ -44,10 +46,16 @@ export default function ModelViewer () {
     const [saveError, setSaveError] = useState<string | null>(null);
     const [bakeBusy, setBakeBusy] = useState(false);
 
+    const [thumbBusy, setThumbBusy] = useState(false);
+    const [thumbPending, setThumbPending] = useState(false);
+    const [thumbMessage, setThumbMessage] = useState<{ text: string; failed: boolean } | null>(null);
+    const thumbWanted = useRef(Boolean(state?.fresh));
+    const freshView = useRef(Boolean(state?.fresh));
+
     const modelUrl = id ? record?.r2_model_path ?? "" : state?.modelUrl ?? "";
     const pointCloudUrl = (id ? record?.r2_ply_path : state?.pointCloudUrl) || undefined;
  
-    const isOwner = Boolean(record && userId && record.user_id === userId);
+    const isOwner = Boolean(record && userId && record.user_id === userId && mode === 'edit');
     const savedName = record?.name ?? "";
     const dirty = !editStatesEqual(edit, savedEdit) || name.trim() !== savedName;
 
@@ -100,6 +108,15 @@ export default function ModelViewer () {
                 onModelLoaded: () => {
                     setSceneLoading(false);
                     setBaseSize(manager.getBaseSize());
+
+                    if (thumbWanted.current) {
+                        thumbWanted.current = false;
+                        setThumbPending(true);
+                    }
+                    if (freshView.current) {
+                        freshView.current = false;
+                        navigate(location.pathname, { replace: true, state: { ...state, fresh: false } });
+                    }
                 },
                 onError: (message) => {
                     setSceneLoading(false);
@@ -127,6 +144,18 @@ export default function ModelViewer () {
         return () => document.removeEventListener("keydown", onKey);
     }, [panel]);
 
+    useEffect(() => {
+        if (!thumbPending || !isOwner) return; // waits for the sign-in check if it hasn't finished
+        setThumbPending(false);
+        void saveThumbnail();
+    }, [thumbPending, isOwner]);
+
+    useEffect(() => {
+        if (!thumbMessage) return;
+        const t = setTimeout(() => setThumbMessage(null), 4000);
+        return () => clearTimeout(t);
+    }, [thumbMessage]);
+
     const handleEditChange = (next: ModelEditState) => {
         setEdit(next);
         managerRef.current?.applyEditState(next);
@@ -152,6 +181,22 @@ export default function ModelViewer () {
         if (!id) return;
         const updated = await updateModel(id, { visibility });
         setRecord(updated);
+    };
+
+    const saveThumbnail = async () => {
+        const manager = managerRef.current;
+        if (!id || !isOwner || !manager || thumbBusy) return;
+
+        setThumbBusy(true);
+        try {
+            const blob = await manager.captureThumbnail();
+            setRecord(await setThumbnail(id, blob, record?.r2_thumbnail_path ?? null));
+            setThumbMessage({ text: "Thumbnail updated", failed: false });
+        } catch (e) {
+            setThumbMessage({ text: e instanceof Error ? e.message : "Couldn't update the thumbnail.", failed: true });
+        } finally {
+            setThumbBusy(false);
+        }
     };
  
     // Replace local state with a freshly loaded record. Because the file URL changes, the scene reloads from the new file.
@@ -188,6 +233,7 @@ export default function ModelViewer () {
                 crop: crop && crop.model ? { model: crop.model, pointCloud: crop.pointCloud } : null,
                 transform: transform && transform.model ? { model: transform.model, pointCloud: transform.pointCloud } : null,
             }));
+            thumbWanted.current = true;
         } catch (e) {
             setSaveError(e instanceof Error ? e.message : "Couldn't apply the changes.");
         } finally {
@@ -287,8 +333,9 @@ export default function ModelViewer () {
                     onApplyEdits={handleApplyEdits}
                     onRestoreOriginal={handleRestoreOriginal}
                     hasOriginal={Boolean(record?.r2_model_original_path)}
-                    bakeBusy={bakeBusy}
-                />
+                    bakeBusy={bakeBusy} thumbnailUrl={null} onSetThumbnail={function (): void {
+                        throw new Error("Function not implemented.");
+                    } } thumbBusy={false}                />
             )}
  
             {panel === "share" && id && (

@@ -133,7 +133,7 @@ export default function InputGallery() {
 
     // When the model is ready, shrink the gallery to a strip, as before
     useEffect(() => {
-        if (rec.statusCode !== 50) return;
+        if (!rec.statusCode) return;
         imageRndrRef.current?.updateSize({ width: "50vw", height: "20vh" });
         imageRndrRef.current?.updatePosition({ x: 0, y: window.innerHeight * 0.8 });
         setRndHeight(window.innerHeight * 0.2);

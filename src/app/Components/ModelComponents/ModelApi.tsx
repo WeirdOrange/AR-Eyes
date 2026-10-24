@@ -18,7 +18,7 @@ export interface ModelRecord {
     edit_state: ModelEditState | null;
 }
 
-export type ModelPatch = Partial<Pick<ModelRecord, "name" | "description" | "visibility" | "edit_state">>;
+export type ModelPatch = Partial<Pick<ModelRecord, "name" | "description" | "visibility" | "edit_state" | "r2_thumbnail_path">>;
 
 export async function fetchModel(id: string): Promise<ModelRecord> {
     const { data, error } = await supabase.from("models").select("*").eq("id", id).maybeSingle();
@@ -47,6 +47,7 @@ export async function getCurrentUserId(): Promise<string | null> {
     return data.session?.user.id ?? null;
 }
 
+
 async function callWorker(path: string, body: unknown): Promise<void> {
     const { data } = await supabase.auth.getSession();
     const token = data.session?.access_token;
@@ -65,7 +66,6 @@ async function callWorker(path: string, body: unknown): Promise<void> {
 
 export interface FileEdits {
     crop: { model: FileBox; pointCloud: FileBox | null } | null;
-    /** Rotation + scale as 4x4 matrices (16 numbers) in each file's own coordinates, or null. */
     transform: { model: number[]; pointCloud: number[] | null } | null;
 }
 
@@ -77,4 +77,46 @@ export async function applyEdits(id: string, edits: FileEdits): Promise<ModelRec
 export async function restoreOriginalModel(id: string): Promise<ModelRecord> {
     await callWorker("/restore-original", { modelId: id });
     return fetchModel(id);
+}
+
+// ---------- thumbnail ---------- 
+
+const keyOf = (url: string): string | null => {
+    try {
+        return new URL(url).pathname.substring(1);
+    } catch {
+        return null;
+    }
+};
+
+/** Uploads through the same /api/uploadModel function as the model files (it checks the session and returns the public URL). */
+async function uploadThumbnail(blob: Blob): Promise<string> {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) throw new Error("You must be signed in.");
+
+    const res = await fetch(`/api/uploadModel?fileName=${encodeURIComponent("thumbnail.jpg")}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: blob,
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.success) throw new Error(json?.error || `Couldn't upload the thumbnail (HTTP ${res.status}).`);
+    return json.url as string;
+}
+
+/** Uploads a new thumbnail, points the row at it, then (best effort) removes the previous image from R2. */
+export async function setThumbnail(id: string, blob: Blob, previousUrl: string | null): Promise<ModelRecord> {
+    const url = await uploadThumbnail(blob);
+    const updated = await updateModel(id, { r2_thumbnail_path: url });
+
+    const oldKey = previousUrl && previousUrl !== url ? keyOf(previousUrl) : null;
+    if (oldKey) {
+        fetch("/api/deleteR2Files", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ keys: [oldKey] }),
+        }).catch(() => {}); // a leftover old thumbnail is harmless; the new one is already live
+    }
+    return updated;
 }

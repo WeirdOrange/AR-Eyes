@@ -1,4 +1,4 @@
-import { applyEdits, restoreOriginal, HttpError, type EditDeps } from "./editService.js";
+import { applyEdits, restoreOriginal, HttpError, type EditDeps } from "./EditService.ts";
  
 export interface RequestLike {
     headers: Record<string, string | string[] | undefined>;

@@ -13,6 +13,7 @@ import {
     type WebXRHitTest,
     PointerInfo,
     Matrix,
+    Color4,
 } from "@babylonjs/core";
 import { frameNode, getNodeBounds, type NodeBounds } from "./FrameCamera"; 
 export interface FileBox {
@@ -240,6 +241,7 @@ export class ModelSceneManager {
         }
 
         const anchor = new TransformNode(anchorName, this.scene);
+        anchor.parent = this.contentRoot;
         for (const mesh of result.meshes) if (!mesh.parent) mesh.parent = anchor;
         for (const node of result.transformNodes) if (!node.parent) node.parent = anchor;
         return anchor;
@@ -456,9 +458,31 @@ export class ModelSceneManager {
         this.pointCloud?.setEnabled(false);
     }
 
-    public async captureThumbnail(size = 512): Promise<Blob> {
-        const dataUrl = await Tools.CreateScreenshotAsync(this.engine, this.camera, {width: size, height: size});
-        return await ((await fetch(dataUrl)).blob());
+    public async captureThumbnail(width = 800, height = 600): Promise<Blob> {
+        await this.scene.whenReadyAsync();
+
+        const helperWasOn = this.cropHelper?.isEnabled() ?? false;
+        this.cropHelper?.setEnabled(false); // never show the blue crop box in a thumbnail
+        const previousClear = this.scene.clearColor.clone();
+        this.scene.clearColor = new Color4(0.93, 0.94, 1, 1); // one soft light background for every thumbnail
+
+        try {
+            const dataUrl = await Tools.CreateScreenshotAsync(this.engine, this.camera, { width, height });
+            const png = await (await fetch(dataUrl)).blob();
+
+            // A PNG of a 3D scene is large; the same image as JPEG is a fraction of the size
+            const bitmap = await createImageBitmap(png);
+            const canvas = document.createElement("canvas");
+            canvas.width = bitmap.width;
+            canvas.height = bitmap.height;
+            canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
+            bitmap.close();
+            return await new Promise<Blob>((resolve, reject) =>
+                canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't encode the thumbnail."))), "image/jpeg", 0.88));
+        } finally {
+            this.scene.clearColor = previousClear;
+            if (helperWasOn) this.cropHelper?.setEnabled(true);
+        }
     }
 
     public dispose(): void {
@@ -547,37 +571,6 @@ export class ModelSceneManager {
         this.editRoot.position = Vector3.Lerp(this.editRoot.position, target, t);
         this.editRoot.computeWorldMatrix(true);
     }
-
-    // private updateARDrag() {
-    //     const xr = this.xrHelper;
-    //     const cam = xr?.baseExperience.camera;
-    //     if (!xr || !cam || !this.xrActiveInput || this.arPhase === null || !this.model) {
-    //         this.lastRayDir = null;
-    //         return;
-    //     }
-    //     const controller = xr.input.controllers.find((c) => c.inputSource === this.xrActiveInput);
-    //     if (!controller) return;
-
-    //     const ray = new Ray(Vector3.Zero(), Vector3.Forward());
-    //     controller.getWorldPointerRayToRef(ray);
-    //     const dir = ray.direction.clone();
-
-    //     if (this.lastRayDir) {
-    //         const right = cam.getDirection(Vector3.Right());
-    //         const dx = Vector3.Dot(dir.subtract(this.lastRayDir), right);
-
-    //         this.dragAccum += dx;
-    //         if (!this.isARDragging && Math.abs(this.dragAccum) > ModelSceneManager.AR_DRAG_THRESHOLD) {
-    //             this.isARDragging = true;
-    //         }
-    //         if (this.isARDragging) {
-    //             this.lastDragTime = Date.now();               // stops the trailing "select" from toggling placement
-    //             this.arYaw -= dx * ModelSceneManager.AR_ROTATE_SPEED;   // flip the sign if it spins the wrong way
-    //             this.applyOrientation();
-    //         }
-    //     }
-    //     this.lastRayDir = dir;
-    // }
 
     private onXRSelect = () => {
         if (Date.now() - this.lastDragTime < 200) return;

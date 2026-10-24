@@ -41,7 +41,7 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
   };
 
   return (
-    <div className="absolute flex flex-col z-100 w-1/3 md:w-1/5 max-h-[96%] right-4 top-4 bg-steel-gray overflow-hidden rounded-xl">
+    <div className="absolute flex flex-col z-100 w-1/3 md:w-1/5 max-h-[96%] right-4 top-12 bg-steel-gray overflow-hidden rounded-xl">
       <h2 className="pt-3 font-afacad">Properties</h2>
       <div className="flex flex-col gap-2 text-sm overflow-y-auto overflow-x-hidden
         [&::-webkit-scrollbar]:w-1

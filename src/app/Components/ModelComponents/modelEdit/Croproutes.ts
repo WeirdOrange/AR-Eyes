@@ -1,4 +1,4 @@
-import { cropModel, restoreOriginal, HttpError, type CropDeps } from "./cropService.js";
+import { cropModel, restoreOriginal, HttpError, type CropDeps } from "./CropService.ts";
 
 export interface RequestLike {
     headers: Record<string, string | string[] | undefined>;

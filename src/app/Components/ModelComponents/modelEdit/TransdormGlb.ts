@@ -1,4 +1,4 @@
-import { composeTRS, mul, parseGlb, sceneRoots, writeGlb } from "./cropGlb.js";
+import { composeTRS, mul, parseGlb, sceneRoots, writeGlb } from "./CropGlb.js";
 import { parseTransform } from "./types.js";
  
 export function transformGlb(input: Buffer, transformInput: unknown): { glb: Buffer } {

@@ -241,7 +241,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
  
     {isEditor && (
       <>
-        <div className="absolute right-20 top-2 z-101 flex items-center gap-2">
+        <div className="absolute right-20 top-2 z-101 flex items-center gap-4">
           <div data-tour="save-status">
             {saveLabel && <span className="text-xs font-dm text-dark-gray" role="status">{saveLabel}</span>}
             <button
@@ -266,21 +266,20 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
             title="Settings (Ctrl+,)"
-            className={`absolute top-2 z-101 rounded-md bg-dark-gray p-1.5 text-light-white ${isEditor ? "right-40" : "right-4"}`}
+            className={`rounded-md bg-dark-gray p-1.5 text-light-white`}
           >
             <FiSettings />
           </button>
 
           <SettingsDialog open={settingsOpen} onClose={closeSettings} showShortcuts={isEditor} />
+          
+          <div data-tour="toggle-2d" className="bg-dark-gray">
+            <button onClick={() => setisDrawing((prev) => !prev)}>{isDrawing ? (<p>Back to 3D</p>) : (<p>Floor Plan Canvas</p>) }</button>
+            {isDrawing && isSceneReady && (
+              <FloorPlanEditor manager={manager} isDrawingRef={isDrawing} onClose={() => setisDrawing(false)} setisDrawingRef={setisDrawing}/>
+            )}
+          </div>
         </div>
- 
-        <div data-tour="toggle-2d" className="absolute right-8 top-2 z-101">
-          <button onClick={() => setisDrawing((prev) => !prev)}>{isDrawing ? (<p>3D</p>) : (<p>2D</p>) }</button>
-          {isDrawing && isSceneReady && (
-            <FloorPlanEditor manager={manager} isDrawingRef={isDrawing} onClose={() => setisDrawing(false)} setisDrawingRef={setisDrawing}/>
-          )}
-        </div>
- 
       </>
     )}
     

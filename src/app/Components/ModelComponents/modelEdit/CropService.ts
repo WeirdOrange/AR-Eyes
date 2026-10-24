@@ -1,6 +1,6 @@
 import { Buffer } from "buffer";
-import { cropGlb, type CropStats } from "./cropGlb.js";
-import { cropPly, type PlyStats } from "./cropPly.js";
+import { cropGlb, type CropStats } from "./CropGlb.ts";
+import { cropPly, type PlyStats } from "./CropPly.ts";
 import { parseBox, type Box } from "./types.js";
 
 export class HttpError extends Error {

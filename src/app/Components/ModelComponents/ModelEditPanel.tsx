@@ -6,11 +6,10 @@ import {
 } from "./ModelSceneManager";
 
 interface ModelEditPanelProps {
-    name: string;
+     name: string;
     onNameChange: (name: string) => void;
     edit: ModelEditState;
     onEditChange: (next: ModelEditState) => void;
-    // Size of the model in its own units at 100%, null until the model has loaded.
     baseSize: { x: number; y: number; z: number } | null;
     onFitToView: () => void;
     onSave: () => void;
@@ -22,6 +21,9 @@ interface ModelEditPanelProps {
     onRestoreOriginal: () => void;
     hasOriginal: boolean;
     bakeBusy: boolean;
+    thumbnailUrl: string | null;
+    onSetThumbnail: () => void;
+    thumbBusy: boolean;
 }
 
 const wrapAngle = (deg: number) => {
@@ -31,7 +33,7 @@ const wrapAngle = (deg: number) => {
 
 export default function ModelEditPanel({
     name, onNameChange, edit, onEditChange, baseSize, onFitToView, onSave, onClose, canSave, saving, error,
-    onApplyEdits, onRestoreOriginal, hasOriginal, bakeBusy,
+    onApplyEdits, onRestoreOriginal, hasOriginal, bakeBusy, thumbnailUrl, onSetThumbnail, thumbBusy,
 }: ModelEditPanelProps) {
     const setScale = (scale: number) => onEditChange({ ...edit, scale: Math.min(100, Math.max(0.01, scale)) });
     const setRotation = (axis: "x" | "y" | "z", deg: number) =>
@@ -187,6 +189,28 @@ export default function ModelEditPanel({
                     ))}
                     <p className="text-[11px] leading-snug text-purple-gray">
                         The blue box previews what will stay.
+                    </p>
+                </Group>
+
+                <Group title="Thumbnail">
+                    <div className="aspect-4/3 overflow-hidden rounded-lg border border-indigo-300/60 bg-light-purple">
+                        {thumbnailUrl ? (
+                            <img src={thumbnailUrl} alt="Current thumbnail" className="h-full w-full object-cover" />
+                        ) : (
+                            <div className="grid h-full place-content-center text-[11px] text-purple-gray">No thumbnail yet</div>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onSetThumbnail}
+                        disabled={thumbBusy || bakeBusy || saving}
+                        className="h-10 rounded-md bg-light-purple text-xs font-dm text-dark-gray hover:bg-blue-periwinkle disabled:opacity-40 disabled:pointer-events-none"
+                    >
+                        {thumbBusy ? "Saving thumbnail…" : "Use current view as thumbnail"}
+                    </button>
+                    <p className="text-[11px] leading-snug text-purple-gray">
+                        Turn the model to the angle you want, then save. This is what people see in the library and when you share it.
+                        On a phone, close this panel and use the Thumbnail button instead.
                     </p>
                 </Group>
 

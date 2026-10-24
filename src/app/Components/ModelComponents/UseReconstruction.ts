@@ -12,7 +12,6 @@ const nodeOdm = (path: string) => `${NODEODM_URL}${path}?token=${NODEODM_TOKEN}`
 
 const CHUNK_SIZE = 3;
 
-// Point cloud generation options (unchanged from the page)
 const ODM_OPTIONS = [
     { name: "skip-orthophoto", value: true },
     { name: "use-3dmesh", value: true },
@@ -35,6 +34,10 @@ const ODM_OPTIONS = [
     { name: "mesh-size", value: 300000 },
 ];
 
+/**  status codes:
+ *   0 uploading | 10 queued | 20 running | 30 failed (or cancelled)
+ *   40 NodeODM done | 45 optimising (CloudCompare) | 50 ready to view */
+
 export type ReconstructionVisibility = "private" | "public";
 
 interface Options {
@@ -42,7 +45,6 @@ interface Options {
     name: string;
     description: string;
     visibility: ReconstructionVisibility;
-    /** Returns the canvas to screenshot for the thumbnail (see the note in the old page about preserveDrawingBuffer). */
     getPreviewCanvas: () => HTMLCanvasElement | null;
 }
 
@@ -67,7 +69,6 @@ export function useReconstruction({ datasetImages, name, description, visibility
     const compressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const runIdRef = useRef(0);
 
-    // Leaving the page cancels in-flight requests. The NodeODM task itself keeps running on the server.
     useEffect(() => () => {
         abortControllerRef.current?.abort();
         if (compressTimerRef.current) clearTimeout(compressTimerRef.current);
@@ -266,9 +267,10 @@ export function useReconstruction({ datasetImages, name, description, visibility
             }
 
             const saved = await response.json();
-            console.log("Saved: ",saved)
 
-            navigate(saved.id ? `/model-viewer/${saved.id}` : "/model-library");
+            navigate(saved.id ? `/model-viewer/${saved.id}` : "/model-viewer", {
+                state: { id: saved.id, modelUrl: saved.modelUrl, pointCloudUrl: saved?.plyUrl, fresh: true },
+            });
         } catch (error) {
             console.error("Save error:", error);
             setSaveError(error instanceof Error ? error.message : "Couldn't save the model.");
