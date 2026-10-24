@@ -40,6 +40,7 @@ export interface SerializedScene {
 
 export const SerializeSceneData = (manager: SceneManager) => {
     const objects: SerializedObject[] = [];
+    console.log("All Scene Objects: ", listSceneObjects);
 
     for (const node of listSceneObjects(manager.scene)) {
         const meta = getMeta(node);

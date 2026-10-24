@@ -1,9 +1,7 @@
+import { parseBox, type Box } from "./types.js";
 
-import { Buffer } from "buffer";
-import { parseBox, type Box } from "./types.ts";
- 
 /* ------------------------------ glTF subset ------------------------------ */
- 
+
 export interface GltfAccessor {
     bufferView?: number;
     byteOffset?: number;
@@ -60,33 +58,33 @@ export interface Gltf {
     extensionsUsed?: string[];
     [key: string]: unknown;
 }
- 
+
 export interface CropStats {
     trianglesBefore: number;
     trianglesAfter: number;
     verticesBefore: number;
     verticesAfter: number;
 }
- 
+
 interface Ctx {
     gltf: Gltf;
     bin: Buffer;
     newViews: Map<number, Buffer>;
     stats: CropStats;
 }
- 
+
 const CHUNK_JSON = 0x4e4f534a;
 const CHUNK_BIN = 0x004e4942;
 const COMPONENT_BYTES: Record<number, number> = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 const TYPE_COUNT: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT2: 4, MAT3: 9, MAT4: 16 };
 const UNSUPPORTED_EXTENSIONS = ["KHR_draco_mesh_compression", "EXT_meshopt_compression", "EXT_mesh_gpu_instancing"];
- 
+
 /* ---------------------------- GLB container ---------------------------- */
- 
+
 export function parseGlb(buf: Buffer): { gltf: Gltf; bin: Buffer } {
     if (buf.length < 20 || buf.readUInt32LE(0) !== 0x46546c67) throw new Error("Not a GLB file.");
     if (buf.readUInt32LE(4) !== 2) throw new Error("Only glTF 2.0 binary files are supported.");
- 
+
     let gltf: Gltf | null = null;
     let bin: Buffer | null = null;
     let off = 12;
@@ -102,7 +100,7 @@ export function parseGlb(buf: Buffer): { gltf: Gltf; bin: Buffer } {
     if (!bin) throw new Error("GLB has no binary chunk.");
     return { gltf, bin };
 }
- 
+
 export function writeGlb(gltf: Gltf, bin: Buffer): Buffer {
     const json = Buffer.from(JSON.stringify(gltf), "utf8");
     const jsonPad = (4 - (json.length % 4)) % 4;
@@ -110,7 +108,7 @@ export function writeGlb(gltf: Gltf, bin: Buffer): Buffer {
     const jsonLen = json.length + jsonPad;
     const binLen = bin.length + binPad;
     const out = Buffer.alloc(12 + 8 + jsonLen + 8 + binLen);
- 
+
     out.writeUInt32LE(0x46546c67, 0);
     out.writeUInt32LE(2, 4);
     out.writeUInt32LE(out.length, 8);
@@ -124,12 +122,12 @@ export function writeGlb(gltf: Gltf, bin: Buffer): Buffer {
     bin.copy(out, binStart + 8);
     return out;
 }
- 
+
 /* ------------------------------- matrices ------------------------------- */
 // column-major 4x4, as in glTF
- 
+
 const IDENTITY = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
- 
+
 export function composeTRS(n: GltfNode): Float64Array {
     if (n.matrix) return Float64Array.from(n.matrix);
     const [tx = 0, ty = 0, tz = 0] = n.translation ?? [];
@@ -145,7 +143,7 @@ export function composeTRS(n: GltfNode): Float64Array {
         tx, ty, tz, 1,
     ]);
 }
- 
+
 export function mul(a: Float64Array, b: Float64Array): Float64Array {
     const o = new Float64Array(16);
     for (let c = 0; c < 4; c++)
@@ -156,7 +154,7 @@ export function mul(a: Float64Array, b: Float64Array): Float64Array {
         }
     return o;
 }
- 
+
 /** Indices of the nodes the scene starts from. */
 export function sceneRoots(gltf: Gltf): number[] {
     const nodes = gltf.nodes ?? [];
@@ -165,12 +163,12 @@ export function sceneRoots(gltf: Gltf): number[] {
     const scene = gltf.scenes?.[gltf.scene ?? 0];
     return scene?.nodes ?? nodes.map((_, i) => i).filter((i) => !isChild.has(i));
 }
- 
+
 export function worldMatrices(gltf: Gltf): Map<number, Float64Array> {
     const nodes = gltf.nodes ?? [];
     const world = new Map<number, Float64Array>();
     const roots = sceneRoots(gltf);
- 
+
     const visit = (i: number, parent: Float64Array): void => {
         const m = mul(parent, composeTRS(nodes[i]));
         world.set(i, m);
@@ -179,27 +177,27 @@ export function worldMatrices(gltf: Gltf): Map<number, Float64Array> {
     roots.forEach((i) => visit(i, IDENTITY));
     return world;
 }
- 
+
 /* ------------------------------- accessors ------------------------------- */
- 
+
 function readPacked(gltf: Gltf, bin: Buffer, index: number): { acc: GltfAccessor; elemSize: number; data: Buffer } {
     const acc = gltf.accessors[index];
     if (acc.sparse) throw new Error("Sparse accessors on cropped geometry are not supported.");
     const compBytes = COMPONENT_BYTES[acc.componentType];
     const comps = TYPE_COUNT[acc.type];
     if (!compBytes || !comps) throw new Error("Unsupported accessor type.");
- 
+
     const elemSize = compBytes * comps;
     const data = Buffer.alloc(acc.count * elemSize);
     if (acc.bufferView === undefined) return { acc, elemSize, data };
- 
+
     const bv = gltf.bufferViews[acc.bufferView];
     const base = (bv.byteOffset ?? 0) + (acc.byteOffset ?? 0);
     const stride = bv.byteStride ?? elemSize;
     for (let i = 0; i < acc.count; i++) bin.copy(data, i * elemSize, base + i * stride, base + i * stride + elemSize);
     return { acc, elemSize, data };
 }
- 
+
 function readIndices(gltf: Gltf, bin: Buffer, index: number): Uint32Array {
     const { acc, data } = readPacked(gltf, bin, index);
     const out = new Uint32Array(acc.count);
@@ -209,7 +207,7 @@ function readIndices(gltf: Gltf, bin: Buffer, index: number): Uint32Array {
     else throw new Error("Unsupported index type.");
     return out;
 }
- 
+
 interface AccessorInfo {
     componentType: number;
     type: string;
@@ -220,39 +218,39 @@ interface AccessorInfo {
     target?: number;
     byteStride?: number;
 }
- 
+
 function addAccessor(ctx: Ctx, data: Buffer, info: AccessorInfo): number {
     const view: GltfBufferView = { buffer: 0, byteOffset: 0, byteLength: data.length };
     if (info.target) view.target = info.target;
     if (info.byteStride) view.byteStride = info.byteStride;
     const viewIndex = ctx.gltf.bufferViews.push(view) - 1;
     ctx.newViews.set(viewIndex, data);
- 
+
     const acc: GltfAccessor = { bufferView: viewIndex, byteOffset: 0, componentType: info.componentType, count: info.count, type: info.type };
     if (info.normalized) acc.normalized = true;
     if (info.min) acc.min = info.min;
     if (info.max) acc.max = info.max;
     return ctx.gltf.accessors.push(acc) - 1;
 }
- 
+
 /* ------------------------------- cropping ------------------------------- */
- 
+
 const inside = (box: Box, x: number, y: number, z: number): boolean =>
     x >= box.min[0] && x <= box.max[0] && y >= box.min[1] && y <= box.max[1] && z >= box.min[2] && z <= box.max[2];
- 
+
 /** Returns false when nothing of the primitive survives; otherwise rewrites it in place. */
 function cropPrimitive(ctx: Ctx, prim: GltfPrimitive, world: Float64Array, box: Box): boolean {
     const { gltf, bin } = ctx;
     const mode = prim.mode ?? 4;
     if (mode !== 4 && mode !== 0) throw new Error(`Unsupported primitive mode ${mode} (only triangles and points).`);
     if (prim.targets) throw new Error("Meshes with morph targets are not supported.");
- 
+
     const posIndex = prim.attributes.POSITION;
     const posAcc = posIndex === undefined ? undefined : gltf.accessors[posIndex];
     if (!posAcc || posAcc.componentType !== 5126 || posAcc.type !== "VEC3") {
         throw new Error("Only float POSITION data is supported (no quantized meshes).");
     }
- 
+
     const n = posAcc.count;
     const pos = readPacked(gltf, bin, posIndex).data;
     const wx = new Float64Array(n), wy = new Float64Array(n), wz = new Float64Array(n);
@@ -262,11 +260,11 @@ function cropPrimitive(ctx: Ctx, prim: GltfPrimitive, world: Float64Array, box: 
         wy[i] = world[1] * x + world[5] * y + world[9] * z + world[13];
         wz[i] = world[2] * x + world[6] * y + world[10] * z + world[14];
     }
- 
+
     const indices = prim.indices !== undefined ? readIndices(gltf, bin, prim.indices) : null;
     const count = indices ? indices.length : n;
     const at = (k: number): number => (indices ? indices[k] : k);
- 
+
     const kept: number[] = [];
     if (mode === 4) {
         ctx.stats.trianglesBefore += Math.floor(count / 3);
@@ -284,7 +282,7 @@ function cropPrimitive(ctx: Ctx, prim: GltfPrimitive, world: Float64Array, box: 
     }
     ctx.stats.verticesBefore += n;
     if (kept.length === 0) return false;
- 
+
     // Compact: the new vertex order is the order of first use
     const remap = new Int32Array(n).fill(-1);
     const order: number[] = [];
@@ -299,13 +297,13 @@ function cropPrimitive(ctx: Ctx, prim: GltfPrimitive, world: Float64Array, box: 
     }
     const m = order.length;
     ctx.stats.verticesAfter += m;
- 
+
     for (const [name, accIndex] of Object.entries(prim.attributes)) {
         const { acc, elemSize, data } = readPacked(gltf, bin, accIndex);
         const stride = Math.ceil(elemSize / 4) * 4; // vertex attributes must be 4-byte aligned
         const out = Buffer.alloc(m * stride);
         for (let j = 0; j < m; j++) data.copy(out, j * stride, order[j] * elemSize, order[j] * elemSize + elemSize);
- 
+
         const info: AccessorInfo = { componentType: acc.componentType, type: acc.type, count: m, normalized: acc.normalized, target: 34962 };
         if (stride !== elemSize) info.byteStride = stride;
         if (name === "POSITION") {
@@ -321,7 +319,7 @@ function cropPrimitive(ctx: Ctx, prim: GltfPrimitive, world: Float64Array, box: 
         }
         prim.attributes[name] = addAccessor(ctx, out, info);
     }
- 
+
     const use32 = m > 65535;
     const idxBuf = Buffer.alloc(newIndices.length * (use32 ? 4 : 2));
     for (let k = 0; k < newIndices.length; k++) {
@@ -333,9 +331,9 @@ function cropPrimitive(ctx: Ctx, prim: GltfPrimitive, world: Float64Array, box: 
     });
     return true;
 }
- 
+
 /* -------------------- drop unused data and repack the BIN -------------------- */
- 
+
 function repack(gltf: Gltf, bin: Buffer, newViews: Map<number, Buffer>): Buffer {
     // 1. accessors still referenced
     const usedAcc = new Set<number>();
@@ -348,7 +346,7 @@ function repack(gltf: Gltf, bin: Buffer, newViews: Map<number, Buffer>): Buffer 
         }
     for (const a of gltf.animations ?? []) for (const s of a.samplers) { mark(s.input); mark(s.output); }
     for (const s of gltf.skins ?? []) mark(s.inverseBindMatrices);
- 
+
     const accMap = new Map<number, number>();
     const accessors: GltfAccessor[] = [];
     gltf.accessors.forEach((acc, i) => {
@@ -357,7 +355,7 @@ function repack(gltf: Gltf, bin: Buffer, newViews: Map<number, Buffer>): Buffer 
             accessors.push(acc);
         }
     });
- 
+
     // 2. buffer views still referenced (by accessors, sparse data, embedded images)
     const usedViews = new Set<number>();
     accessors.forEach((a) => {
@@ -365,7 +363,7 @@ function repack(gltf: Gltf, bin: Buffer, newViews: Map<number, Buffer>): Buffer 
         if (a.sparse) { usedViews.add(a.sparse.indices.bufferView); usedViews.add(a.sparse.values.bufferView); }
     });
     (gltf.images ?? []).forEach((img) => { if (img.bufferView !== undefined) usedViews.add(img.bufferView); });
- 
+
     const viewMap = new Map<number, number>();
     const views: GltfBufferView[] = [];
     const chunks: Buffer[] = [];
@@ -381,7 +379,7 @@ function repack(gltf: Gltf, bin: Buffer, newViews: Map<number, Buffer>): Buffer 
         chunks.push(bytes);
         offset += bytes.length;
     });
- 
+
     // 3. rewrite references
     const acc = (i: number): number => accMap.get(i) as number;
     const view = (i: number): number => viewMap.get(i) as number;
@@ -400,27 +398,27 @@ function repack(gltf: Gltf, bin: Buffer, newViews: Map<number, Buffer>): Buffer 
         }
     });
     (gltf.images ?? []).forEach((img) => { if (img.bufferView !== undefined) img.bufferView = view(img.bufferView); });
- 
+
     const newBin = Buffer.concat(chunks);
     gltf.accessors = accessors;
     gltf.bufferViews = views;
     gltf.buffers = [{ byteLength: newBin.length }];
     return newBin;
 }
- 
+
 /* --------------------------------- public --------------------------------- */
- 
+
 export function cropGlb(input: Buffer, boxInput: unknown): { glb: Buffer; stats: CropStats } {
     const box = parseBox(boxInput);
     const { gltf, bin } = parseGlb(input);
- 
+
     for (const ext of gltf.extensionsUsed ?? []) {
         if (UNSUPPORTED_EXTENSIONS.includes(ext)) {
             throw new Error(`This GLB uses ${ext}, which can't be cropped. Crop before compressing, or export an uncompressed GLB.`);
         }
     }
     if (gltf.buffers.length !== 1 || gltf.buffers[0].uri) throw new Error("Expected a single embedded binary buffer.");
- 
+
     const world = worldMatrices(gltf);
     const users = new Map<number, number[]>();
     (gltf.nodes ?? []).forEach((node, i) => {
@@ -433,12 +431,12 @@ export function cropGlb(input: Buffer, boxInput: unknown): { glb: Buffer; stats:
     for (const [mesh, nodes] of users) {
         if (nodes.length > 1) throw new Error(`Mesh ${mesh} is instanced by ${nodes.length} nodes, which can't be cropped.`);
     }
- 
+
     const ctx: Ctx = {
         gltf, bin, newViews: new Map(),
         stats: { trianglesBefore: 0, trianglesAfter: 0, verticesBefore: 0, verticesAfter: 0 },
     };
- 
+
     // Crop every mesh that is actually placed in the scene
     const meshMap = new Map<number, number>();
     const meshes: GltfMesh[] = [];
@@ -453,7 +451,7 @@ export function cropGlb(input: Buffer, boxInput: unknown): { glb: Buffer; stats:
         }
     });
     if (meshes.length === 0) throw new Error("The crop box removes the whole model. Make it larger.");
- 
+
     gltf.meshes = meshes;
     (gltf.nodes ?? []).forEach((node) => {
         if (node.mesh === undefined) return;
@@ -461,7 +459,7 @@ export function cropGlb(input: Buffer, boxInput: unknown): { glb: Buffer; stats:
         if (mapped !== undefined) node.mesh = mapped;
         else delete node.mesh;
     });
- 
+
     const newBin = repack(gltf, bin, ctx.newViews);
     return { glb: writeGlb(gltf, newBin), stats: ctx.stats };
 }

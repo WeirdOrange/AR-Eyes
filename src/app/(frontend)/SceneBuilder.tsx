@@ -241,14 +241,14 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
  
     {isEditor && (
       <>
-        <div className="absolute right-20 top-2 z-101 flex items-center gap-4">
+        <div className="absolute right-12 top-2 z-101 flex items-center gap-4 font-barlow border-">
           <div data-tour="save-status">
             {saveLabel && <span className="text-xs font-dm text-dark-gray" role="status">{saveLabel}</span>}
             <button
               onClick={() => setShareOpen(true)}
               disabled={!canSave}
               title={canSave ? "Share this scene" : "Sign in as the owner to share"}
-              className="rounded-md bg-dark-gray text-light-white px-3 py-1 text-xs disabled:opacity-40"
+              className="rounded-md bg-dark-gray text-light-white px-3 py-1 text-xs disabled:opacity-40 border-2 border-gray"
             >
               Share
             </button>
@@ -266,14 +266,14 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
             title="Settings (Ctrl+,)"
-            className={`rounded-md bg-dark-gray p-1.5 text-light-white`}
+            className={`rounded-md bg-dark-gray p-1.5 text-light-white border-2 border-gray`}
           >
             <FiSettings />
           </button>
 
           <SettingsDialog open={settingsOpen} onClose={closeSettings} showShortcuts={isEditor} />
           
-          <div data-tour="toggle-2d" className="bg-dark-gray">
+          <div data-tour="toggle-2d" className="rounded-md px-3 py-1 bg-dark-gray text-sm border-2 border-gray">
             <button onClick={() => setisDrawing((prev) => !prev)}>{isDrawing ? (<p>Back to 3D</p>) : (<p>Floor Plan Canvas</p>) }</button>
             {isDrawing && isSceneReady && (
               <FloorPlanEditor manager={manager} isDrawingRef={isDrawing} onClose={() => setisDrawing(false)} setisDrawingRef={setisDrawing}/>

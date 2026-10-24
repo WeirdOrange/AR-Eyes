@@ -1,11 +1,12 @@
 export type Vec3 = [number, number, number];
 
+/** Axis-aligned box in a file's own coordinates. */
 export interface Box {
     min: Vec3;
     max: Vec3;
 }
 
-/** Validates untrusted input (it comes from an HTTP body). */
+/** Validates untrusted input (it comes from an HTTP body). Throws a message that is safe to show the user. */
 export function parseBox(value: unknown): Box {
     const isVec3 = (v: unknown): v is Vec3 =>
         Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === "number" && Number.isFinite(n));
@@ -20,8 +21,13 @@ export function parseBox(value: unknown): Box {
     return { min: b.min, max: b.max };
 }
 
+/** 16 numbers, column-major 4x4: the same layout as a glTF node `matrix`. */
 export type Mat4 = number[];
 
+/**
+ * Validates a transform that came from an HTTP body. Only a rotation with a UNIFORM positive scale (plus a move)
+ * is accepted: stretching, shearing or mirroring would silently break normals and triangle winding.
+ */
 export function parseTransform(value: unknown): Mat4 {
     if (!Array.isArray(value) || value.length !== 16 || !value.every((n) => typeof n === "number" && Number.isFinite(n))) {
         throw new Error("Transform must be 16 numbers (a column-major 4x4 matrix).");

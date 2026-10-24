@@ -7,6 +7,8 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { optimizePointCloud, rotateMesh } from './CloudCompareWorker';
+import { createEditHandlers } from './crop/editRoutes';
+import { editDeps } from "./crop/deps.js";
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '4000', 10);
@@ -73,6 +75,10 @@ app.post('/compress', async (req: Request, res: Response) => {
         return res.status(500).json({ error: error.message || 'Optimization failed' });
     }
 });
+
+const edits = createEditHandlers(editDeps);
+app.post("/apply-edits", express.json(), edits.apply);
+app.post("/restore-original", express.json(), edits.restore);
 
 interface SaveModelRequest {
     taskId: string;

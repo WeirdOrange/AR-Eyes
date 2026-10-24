@@ -1,5 +1,4 @@
-import { Buffer } from "buffer";
-import { parseHeader, TYPE_SIZE } from "./CropPly.ts";
+import { parseHeader, TYPE_SIZE } from "./cropPly.js";
 import { parseTransform } from "./types.js";
 
 export function transformPly(input: Buffer, transformInput: unknown): { ply: Buffer } {

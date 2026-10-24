@@ -10,6 +10,7 @@ import cameraImage from '../assets/TempImages/PhotogrammetryCamera.png'
 import sceneImage from '../assets/TempImages/SceneBuilder.png'
 import tempVideo from '../assets/TempImages/videoPlaceholder.mp4'
 import ProfileDropdown from "../Components/ProfileDropdown";
+import HeroSlider from "../Components/HeroSlider";
 
 export default function Home() {
     const { scrollY } = useScroll()
@@ -105,6 +106,9 @@ export default function Home() {
             </motion.header>
 
             <div className="h-auto bg-light-white">
+                
+                <HeroSlider />
+
                 <div className="h-screen md:h-[140vh] w-full relative flex flex-col items-center justify-center text-center text-black overflow-hidden z-0">
                     <motion.div
                         className="absolute top-0 left-0 w-full h-full overflow-hidden inset-0"

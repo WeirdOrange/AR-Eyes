@@ -17,5 +17,5 @@
   "include": [
     "src/**/*",
     "types/**/*"
-  ]
+, "../src/app/Components/ModelComponents/modelEdit"  ]
 }

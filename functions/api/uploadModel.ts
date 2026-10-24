@@ -26,14 +26,17 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         if (!env.R2_PUBLIC_DOMAIN?.startsWith("http")) {
             throw new Error("R2_PUBLIC_DOMAIN must be set and include https://");
         }
+        console.log("Starting upload model in page function")
 
         // Verify the Supabase session
         const token = request.headers.get("Authorization")?.replace("Bearer ", "");
         if (!token) return json({ success: false, error: "Unauthorized" }, 401);
+        console.log("finish token")
         const authRes = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
             headers: { Authorization: `Bearer ${token}`, apikey: env.SUPABASE_ANON_KEY },
         });
         if (!authRes.ok) return json({ success: false, error: "Unauthorized" }, 401);
+        console.log("finish auth res")
 
         const fileName = new URL(request.url).searchParams.get("fileName") || "unnamed_model.glb";
         const safeName = fileName.replace(/[^a-zA-Z0-9.-]/g, "_");
@@ -46,6 +49,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
         const key = `${crypto.randomUUID()}_${safeName}`;
         await env.R2_MODELS_BUCKET.put(key, request.body, { httpMetadata: { contentType } });
+        console.log("finish bucket entry")
 
         const base = env.R2_PUBLIC_DOMAIN.replace(/\/+$/, "");
         return json({ success: true, url: `${base}/${key}` });
