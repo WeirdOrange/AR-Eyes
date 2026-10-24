@@ -171,7 +171,7 @@ export function setOutline (
     node: TransformNode | null,
     on: boolean,
     color: Color3 = Color3.White(),
-    width = 0.05
+    width = 0.01
 ): void {
     if (!node) return;
 

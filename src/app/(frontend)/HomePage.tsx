@@ -46,7 +46,7 @@ export default function Home() {
     const handleLinkClick = () => setIsMobileMenuOpen(false);
 
     return (
-        <div className="h-auto overflow-x-hidden">
+        <div className="h-auto overflow-x-hidden bg-light-white">
             <motion.header
                 className="fixed top-0 left-0 right-0 pt-4 z-100 backdrop-blur-md bg-black/10"
                 animate={{
@@ -64,7 +64,7 @@ export default function Home() {
                     </div>
 
                     {/* Desktop Navigation */}
-                    <div className="hidden md:flex items-center gap-2 lg:gap-4">
+                    <div className="hidden ml-auto md:flex items-center gap-2 lg:gap-4">
                         <Link to="/" className={`text-sm text-light-white font-barlow rounded-md py-2 px-4 transition-colors ${isActive('/') ? 'font-bold bg-white/20' : 'hover:bg-blue hover:font-bold'}`}>
                             Home
                         </Link>

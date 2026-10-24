@@ -1,114 +1,89 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { FiBox, FiEdit2, FiGrid, FiShare2 } from "react-icons/fi";
 import { ModelSceneManager, DEFAULT_EDIT_STATE, editStatesEqual, normalizeEditState, type ModelEditState } from "../Components/ModelComponents/ModelSceneManager";
 import { ModelSidebar } from "../Components/ModelComponents/ModelSidebar";
 import ModelEditPanel from "../Components/ModelComponents/ModelEditPanel";
 import SharePanel from "../Components/ModelComponents/SharePanel";
-import {
-    fetchModel,
-    fetchSharedModel,
-    getCurrentUserId,
-    updateModel,
-    type ModelRecord,
-    type Visibility,
-} from "../Components/ModelComponents/ModelApi";
-import { resolveModelUrl } from "../Components/WebXRComponents/LoadModeltoScene";
-import { useTour } from "../Components/Tours/useTours";
-
-export type ModelViewMode = "edit" | "view";
+import { applyEdits, fetchModel, getCurrentUserId, restoreOriginalModel, updateModel, type ModelRecord, type Visibility } from "../Components/ModelComponents/ModelApi";
 
 export interface ModelViewerProps {
-    id: string;
-    mode?: ModelViewMode;
+    id?: string;
+    modelUrl: string;
+    pointCloudUrl?: string;
 }
 
 type Panel = "edit" | "share" | null;
 
-interface Notice {
-    text: string;
-    signIn?: boolean;
-}
+export default function ModelViewer () {
+    const reactCanvas = useRef(null);
+    const managerRef = useRef<ModelSceneManager|null>(null);
+    // const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
 
-export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
-    const reactCanvas = useRef<HTMLCanvasElement>(null);
-    const managerRef = useRef<ModelSceneManager | null>(null);
-    const location = useLocation();
-    useTour("model-viewer");
+    const { modelId } = useParams<{ modelId: string }>();
+    const state = useLocation().state as ModelViewerProps | null;
+    const id = modelId ?? state?.id;
 
     const [record, setRecord] = useState<ModelRecord | null>(null);
-    const [loadError, setLoadError] = useState<Notice | null>(null);
+    const [recordError, setRecordError] = useState<string | null>(null);
     const [userId, setUserId] = useState<string | null>(null);
-
+ 
     const [name, setName] = useState("");
     const [edit, setEdit] = useState<ModelEditState>(DEFAULT_EDIT_STATE);
     const [savedEdit, setSavedEdit] = useState<ModelEditState>(DEFAULT_EDIT_STATE);
     const editRef = useRef(edit);
-    useEffect(() => {
-        editRef.current = edit;
-    });
+    editRef.current = edit;
 
     const [baseSize, setBaseSize] = useState<{ x: number; y: number; z: number } | null>(null);
     const [sceneLoading, setSceneLoading] = useState(false);
     const [sceneError, setSceneError] = useState<string | null>(null);
     const [isPointCloudVisible, setIsPointCloudVisible] = useState(false);
-
+ 
     const [panel, setPanel] = useState<Panel>(null);
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
+    const [bakeBusy, setBakeBusy] = useState(false);
 
-    const modelUrl = record?.r2_model_path ? resolveModelUrl(record.r2_model_path) : "";
-    const pointCloudUrl = record?.r2_ply_path ? resolveModelUrl(record.r2_ply_path) : undefined;
-
+    const modelUrl = id ? record?.r2_model_path ?? "" : state?.modelUrl ?? "";
+    const pointCloudUrl = (id ? record?.r2_ply_path : state?.pointCloudUrl) || undefined;
+ 
     const isOwner = Boolean(record && userId && record.user_id === userId);
-    const canEdit = mode === "edit" && isOwner; // the view route never shows edit tools
     const savedName = record?.name ?? "";
     const dirty = !editStatesEqual(edit, savedEdit) || name.trim() !== savedName;
 
-    console.log("record: ", record)
-    console.log("userId: ", userId)
-
-    // Load the record for the id in the URL (same shape as SceneBuilder's load)
+    // Setup Basic Babylon Scene and Engine
     useEffect(() => {
+        if (!id) return;
+
         let cancelled = false;
         setRecord(null);
-        setLoadError(null);
-        setPanel(null);
+        setRecordError(null);
 
-        const load = async () => {
-            const [who, found] = await Promise.allSettled([
-                getCurrentUserId(),
-                mode === "edit" ? fetchModel(id) : fetchSharedModel(id),
-            ]);
-            if (cancelled) return;
-
-            const uid = who.status === "fulfilled" ? who.value : null;
-            setUserId(uid);
-
-            if (found.status === "rejected") {
-                console.error("Failed to load model: ", found.reason);
-                setLoadError({
-                    text: uid
-                        ? "This model isn't available. It may have been deleted, or it isn't shared with your account."
-                        : "This model isn't available. If it was shared with you, sign in with the email it was shared to.",
-                    signIn: !uid,
-                });
-                return;
-            }
-
-            const r = found.value;
-            const saved = normalizeEditState(r.edit_state);
-            setRecord(r);
-            setName(r.name);
-            setEdit(saved);
-            setSavedEdit(saved);
-        };
-
-        void load();
+        fetchModel(id)
+            .then((r) => {
+                if (cancelled) return;
+                const saved = normalizeEditState(r.edit_state);
+                setRecord(r);
+                setName(r.name);
+                setEdit(saved);
+                setSavedEdit(saved);
+            })
+            .catch((e: Error) => !cancelled && setRecordError(e.message));
+        
+        console.log("State: ", state)
+        console.log("Record: ", record)
+        console.log("UserId: ", userId)
         return () => { cancelled = true; };
-    }, [id, mode]);
+    }, [id])
 
-    // Build the Babylon scene once the record (and so the model URL) is known
+    useEffect(() => {
+        getCurrentUserId().then(setUserId).catch(() => setUserId(null));
+    }, [])
+
+    useEffect(() => {
+        if (record) console.debug("[viewer] owner check", { id, modelOwner: record.user_id, signedInUser: userId, isOwner });
+    }, [record, userId, isOwner, id]);
+
     useEffect(() => {
         if (!reactCanvas.current || !modelUrl) return;
 
@@ -134,7 +109,7 @@ export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
             editRef.current,
         );
         managerRef.current = manager;
-
+ 
         return () => {
             manager.dispose();
             if (managerRef.current === manager) managerRef.current = null;
@@ -158,7 +133,7 @@ export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
     };
 
     const handleSave = async () => {
-        if (!canEdit) return;
+        if (!id || !isOwner) return;
         setSaving(true);
         setSaveError(null);
         try {
@@ -174,8 +149,65 @@ export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
     };
 
     const handleVisibilityChange = async (visibility: Visibility) => {
+        if (!id) return;
         const updated = await updateModel(id, { visibility });
         setRecord(updated);
+    };
+ 
+    // Replace local state with a freshly loaded record. Because the file URL changes, the scene reloads from the new file.
+    const adoptRecord = (r: ModelRecord) => {
+        const saved = normalizeEditState(r.edit_state);
+        setRecord(r);
+        setName(r.name);
+        setEdit(saved);
+        setSavedEdit(saved);
+    };
+
+    const handleApplyEdits = async () => {
+        const manager = managerRef.current;
+        if (!id || !isOwner || !manager) return;
+
+        const crop = manager.getFileSpaceCropBoxes();
+        const transform = manager.getFileSpaceTransforms();
+        if (!crop && !transform) return;
+
+        // The model and its point cloud must change together, so both have to be loaded
+        const modelReady = (!crop || crop.model) && (!transform || transform.model);
+        const cloudReady = !pointCloudUrl || ((!crop || crop.pointCloud) && (!transform || transform.pointCloud));
+        if (!modelReady || !cloudReady) {
+            setSaveError(`The ${modelReady ? "point cloud" : "model"} is still loading. Try again in a moment.`);
+            return;
+        }
+
+        setBakeBusy(true);
+        setSaveError(null);
+        try {
+            // Save the name first, so it isn't lost when the record reloads
+            await updateModel(id, { name: name.trim() || savedName, edit_state: edit });
+            adoptRecord(await applyEdits(id, {
+                crop: crop && crop.model ? { model: crop.model, pointCloud: crop.pointCloud } : null,
+                transform: transform && transform.model ? { model: transform.model, pointCloud: transform.pointCloud } : null,
+            }));
+        } catch (e) {
+            setSaveError(e instanceof Error ? e.message : "Couldn't apply the changes.");
+        } finally {
+            setBakeBusy(false);
+        }
+    };
+
+    const handleRestoreOriginal = async () => {
+        if (!id || !isOwner) return;
+        if (!window.confirm("Restore the original files? The edited version will be removed.")) return;
+
+        setBakeBusy(true);
+        setSaveError(null);
+        try {
+            adoptRecord(await restoreOriginalModel(id));
+        } catch (e) {
+            setSaveError(e instanceof Error ? e.message : "Couldn't restore the original.");
+        } finally {
+            setBakeBusy(false);
+        }
     };
 
     const togglePointCloud = () => {
@@ -184,45 +216,52 @@ export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
         setIsPointCloudVisible(!isPointCloudVisible);
     };
 
-    if (loadError) {
+    if (!id && !state?.modelUrl) {
         return (
             <Message>
-                <p>{loadError.text}</p>
-                {loadError.signIn && (
-                    <Link to="/auth" state={{ from: location }} className="font-bold underline">Sign in</Link>
-                )}
+                <p>No model selected.</p>
                 <Link to="/Model-Library" className="underline">Back to the library</Link>
             </Message>
         );
     }
-    if (!record) {
+    if (id && recordError) {
+        return (
+            <Message>
+                <p>{recordError}</p>
+                <Link to="/Model-Library" className="underline">Back to the library</Link>
+            </Message>
+        );
+    }
+    if (id && !record) {
         return <Message><p>Loading 3D viewer…</p></Message>;
     }
-
-    const displayName = (canEdit ? name : record.name) || "Untitled model";
+ 
+    const displayName = (isOwner ? name : record?.name) || "Untitled model";
 
     return (
         <div className="w-screen h-dvh relative bg-linear-to-b from-white to-indigo-200 overflow-hidden">
             <ModelSidebar />
-
+ 
             {/* Title */}
             <div className="absolute top-4 left-36 right-4 z-30 pointer-events-none md:right-auto md:max-w-[40vw]">
                 <p className="inline-block max-w-full truncate rounded-sm border-[0.4px] border-indigo-300 bg-light-purple px-3 py-2 text-xs font-dm text-dark-gray">
                     {displayName}
-                    {dirty && canEdit && <span className="ml-2 text-purple-gray">· unsaved</span>}
+                    {dirty && isOwner && <span className="ml-2 text-purple-gray">· unsaved</span>}
                 </p>
             </div>
-
+ 
             {/* Toolbar: bottom of the screen on phones, top-right on desktop */}
-            <div data-tour="model-toolbar"
+            <div
                 className={`absolute z-30 gap-2 ${panel ? "hidden md:flex" : "flex"}
                             bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2
                             md:bottom-auto md:left-auto md:right-4 md:top-4 md:translate-x-0`}
             >
-                {canEdit && (
+                {isOwner && (
                     <ToolButton icon={FiEdit2} label="Edit" active={panel === "edit"} onClick={() => setPanel(panel === "edit" ? null : "edit")} />
                 )}
-                <ToolButton icon={FiShare2} label="Share" active={panel === "share"} onClick={() => setPanel(panel === "share" ? null : "share")} />
+                {id && (
+                    <ToolButton icon={FiShare2} label="Share" active={panel === "share"} onClick={() => setPanel(panel === "share" ? null : "share")} />
+                )}
                 {pointCloudUrl && (
                     <ToolButton
                         icon={isPointCloudVisible ? FiBox : FiGrid}
@@ -231,40 +270,38 @@ export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
                     />
                 )}
             </div>
-
-            {panel === "edit" && canEdit && (
-                <div>
-                    <ModelEditPanel
-                        name={name}
-                        onNameChange={setName}
-                        edit={edit}
-                        onEditChange={handleEditChange}
-                        baseSize={baseSize}
-                        onFitToView={() => managerRef.current?.fitToView()}
-                        onSave={handleSave}
-                        onClose={() => setPanel(null)}
-                        canSave={dirty && name.trim().length > 0}
-                        saving={saving}
-                        error={saveError}
-                    />
-                </div>
-                
+ 
+            {panel === "edit" && isOwner && (
+                <ModelEditPanel
+                    name={name}
+                    onNameChange={setName}
+                    edit={edit}
+                    onEditChange={handleEditChange}
+                    baseSize={baseSize}
+                    onFitToView={() => managerRef.current?.fitToView()}
+                    onSave={handleSave}
+                    onClose={() => setPanel(null)}
+                    canSave={dirty && name.trim().length > 0}
+                    saving={saving}
+                    error={saveError}
+                    onApplyEdits={handleApplyEdits}
+                    onRestoreOriginal={handleRestoreOriginal}
+                    hasOriginal={Boolean(record?.r2_model_original_path)}
+                    bakeBusy={bakeBusy}
+                />
             )}
-
-            {panel === "share" && (
-                <div data-tour="model-share">
-                    <SharePanel
-                        modelId={id}
-                        modelName={displayName}
-                        visibility={record.visibility ?? "private"}
-                        isOwner={isOwner}
-                        onVisibilityChange={handleVisibilityChange}
-                        onClose={() => setPanel(null)}
-                    />
-                </div>
-                
+ 
+            {panel === "share" && id && (
+                <SharePanel
+                    modelId={id}
+                    modelName={displayName}
+                    visibility={record?.visibility ?? "private"}
+                    isOwner={isOwner}
+                    onVisibilityChange={handleVisibilityChange}
+                    onClose={() => setPanel(null)}
+                />
             )}
-
+ 
             {sceneLoading && !sceneError && (
                 <div className="pointer-events-none absolute inset-0 z-10 grid place-content-center">
                     <p className="rounded-full bg-white/80 px-4 py-2 text-xs font-dm text-dark-gray shadow">Loading 3D model…</p>
@@ -275,7 +312,7 @@ export default function ModelViewer({ id, mode = "edit" }: ModelViewerProps) {
                     <p role="alert" className="rounded-lg bg-white/90 px-4 py-3 text-sm font-barlow text-red-700 shadow">{sceneError}</p>
                 </div>
             )}
-
+ 
             <div className="absolute inset-0 z-0">
                 <canvas ref={reactCanvas} className="block h-full w-full touch-none outline-none" />
             </div>
@@ -290,14 +327,14 @@ function Message({ children }: { children: ReactNode }) {
         </div>
     );
 }
-
+ 
 interface ToolButtonProps {
     icon: ComponentType<{ className?: string }>;
     label: string;
     onClick: () => void;
     active?: boolean;
 }
-
+ 
 function ToolButton({ icon: Icon, label, onClick, active }: ToolButtonProps) {
     return (
         <button

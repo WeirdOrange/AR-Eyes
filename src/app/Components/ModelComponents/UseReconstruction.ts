@@ -268,9 +268,7 @@ export function useReconstruction({ datasetImages, name, description, visibility
             const saved = await response.json();
             console.log("Saved: ",saved)
 
-            navigate(saved.id ? `/model-viewer/${saved.id}` : "/model-viewer", {
-                state: { id: saved.id, modelUrl: saved.modelUrl, pointCloudUrl: saved.plyUrl },
-            });
+            navigate(saved.id ? `/model-viewer/${saved.id}` : "/model-library");
         } catch (error) {
             console.error("Save error:", error);
             setSaveError(error instanceof Error ? error.message : "Couldn't save the model.");

@@ -1,5 +1,5 @@
 import { supabase } from "../../../api/Supabase";
-import type { ModelEditState } from "./ModelSceneManager";
+import type { FileBox, ModelEditState } from "./ModelSceneManager";
 
 export type Visibility = "private" | "whitelist" | "public";
 
@@ -11,6 +11,9 @@ export interface ModelRecord {
     r2_model_path: string;
     r2_thumbnail_path: string | null;
     r2_ply_path: string | null;
+    /** Set once a crop has been applied: the untouched files, kept so the crop can be undone. */
+    r2_model_original_path: string | null;
+    r2_ply_original_path: string | null;
     visibility: Visibility;
     edit_state: ModelEditState | null;
 }
@@ -44,8 +47,34 @@ export async function getCurrentUserId(): Promise<string | null> {
     return data.session?.user.id ?? null;
 }
 
-export async function fetchSharedModel(id: string): Promise<ModelRecord> {
-    const { data, error } = await supabase.rpc("get_shared_model", { p_id: id }).single();
-    if (error) throw error;
-    return data as ModelRecord;
+async function callWorker(path: string, body: unknown): Promise<void> {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) throw new Error("You must be signed in.");
+
+    const res = await fetch(`${import.meta.env.VITE_CLOUDCOMPARE_URL}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `The server couldn't do that (HTTP ${res.status}).`);
+    }
+}
+
+export interface FileEdits {
+    crop: { model: FileBox; pointCloud: FileBox | null } | null;
+    /** Rotation + scale as 4x4 matrices (16 numbers) in each file's own coordinates, or null. */
+    transform: { model: number[]; pointCloud: number[] | null } | null;
+}
+
+export async function applyEdits(id: string, edits: FileEdits): Promise<ModelRecord> {
+    await callWorker("/apply-edits", { modelId: id, ...edits });
+    return fetchModel(id);
+}
+
+export async function restoreOriginalModel(id: string): Promise<ModelRecord> {
+    await callWorker("/restore-original", { modelId: id });
+    return fetchModel(id);
 }

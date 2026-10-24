@@ -10,6 +10,7 @@ interface ModelEditPanelProps {
     onNameChange: (name: string) => void;
     edit: ModelEditState;
     onEditChange: (next: ModelEditState) => void;
+    // Size of the model in its own units at 100%, null until the model has loaded.
     baseSize: { x: number; y: number; z: number } | null;
     onFitToView: () => void;
     onSave: () => void;
@@ -17,6 +18,10 @@ interface ModelEditPanelProps {
     canSave: boolean;
     saving: boolean;
     error: string | null;
+    onApplyEdits: () => void;
+    onRestoreOriginal: () => void;
+    hasOriginal: boolean;
+    bakeBusy: boolean;
 }
 
 const wrapAngle = (deg: number) => {
@@ -26,6 +31,7 @@ const wrapAngle = (deg: number) => {
 
 export default function ModelEditPanel({
     name, onNameChange, edit, onEditChange, baseSize, onFitToView, onSave, onClose, canSave, saving, error,
+    onApplyEdits, onRestoreOriginal, hasOriginal, bakeBusy,
 }: ModelEditPanelProps) {
     const setScale = (scale: number) => onEditChange({ ...edit, scale: Math.min(100, Math.max(0.01, scale)) });
     const setRotation = (axis: "x" | "y" | "z", deg: number) =>
@@ -51,6 +57,11 @@ export default function ModelEditPanel({
         z: baseSize.z * edit.scale,
     };
 
+    const c = edit.crop;
+    const cropActive = c.minX > 0 || c.minY > 0 || c.minZ > 0 || c.maxX < 1 || c.maxY < 1 || c.maxZ < 1;
+    const sizeOrRotationChanged = Math.abs(edit.scale - 1) > 1e-6 || edit.rotation.x !== 0 || edit.rotation.y !== 0 || edit.rotation.z !== 0;
+    const pendingEdits = cropActive || sizeOrRotationChanged;
+
     return (
         <PanelSheet
             title="Edit model"
@@ -64,7 +75,7 @@ export default function ModelEditPanel({
                             onClick={() => onEditChange(DEFAULT_EDIT_STATE)}
                             className="h-10 flex-1 rounded-md bg-light-gray text-xs font-dm text-dark-gray hover:bg-gray-300"
                         >
-                            Reset to original
+                            Reset edits
                         </button>
                         <button
                             type="button"
@@ -79,11 +90,6 @@ export default function ModelEditPanel({
             }
         >
             <div className="flex flex-col gap-6 pt-2 text-left">
-                
-                <p className="text-[11px] leading-snug text-purple-gray">
-                    The blue box shows what stays. Cropping hides the rest for everyone who opens the model; the original file is untouched.
-                </p>
-                
                 {/* Name */}
                 <Group title="Name">
                     <input
@@ -179,6 +185,35 @@ export default function ModelEditPanel({
                             <p className="text-[11px] text-purple-gray">Keeping {Math.round(cropSpan(a) * 100)}% of the {a} axis</p>
                         </div>
                     ))}
+                    <p className="text-[11px] leading-snug text-purple-gray">
+                        The blue box previews what will stay.
+                    </p>
+                </Group>
+
+                {/* Save keeps these as adjustable viewer settings; this writes them into the files */}
+                <Group title="Make permanent">
+                    <p className="text-[11px] leading-snug text-purple-gray">
+                        "Save changes" keeps the crop, size and rotation as settings in this viewer. Applying writes them into the model files
+                        themselves, so AR and every 3D scene use the corrected model. Your original files are kept and can be restored.
+                    </p>
+                    <button
+                        type="button"
+                        onClick={onApplyEdits}
+                        disabled={!pendingEdits || bakeBusy || saving}
+                        className="h-10 rounded-md bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
+                    >
+                        {bakeBusy ? "Applying… this can take a minute" : "Apply to the model files"}
+                    </button>
+                    {hasOriginal && (
+                        <button
+                            type="button"
+                            onClick={onRestoreOriginal}
+                            disabled={bakeBusy}
+                            className="h-9 rounded-md bg-light-gray text-xs font-dm text-dark-gray hover:bg-gray-300 disabled:opacity-40 disabled:pointer-events-none"
+                        >
+                            Restore original files
+                        </button>
+                    )}
                 </Group>
             </div>
         </PanelSheet>
@@ -217,7 +252,7 @@ function SliderRow({ label, display, min, max, step, value, onChange }: SliderRo
                 <span>{label}</span>
                 <span className="tabular-nums text-purple-gray">{display}</span>
             </span>
-            {/* h-8 gives the thumb a finger-sized hit area on touch screens */}
+            
             <input
                 type="range"
                 min={min} max={max} step={step} value={value}

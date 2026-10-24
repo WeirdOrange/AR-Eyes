@@ -11,8 +11,14 @@ import {
     type IWebXRHitResult, type WebXRDefaultExperience,
     Ray,
     type WebXRHitTest,
+    PointerInfo,
+    Matrix,
 } from "@babylonjs/core";
 import { frameNode, getNodeBounds, type NodeBounds } from "./FrameCamera"; 
+export interface FileBox {
+    min: [number, number, number];
+    max: [number, number, number];
+}
 
 export interface CropBox {
     minX: number; maxX: number;
@@ -299,6 +305,67 @@ export class ModelSceneManager {
         frameNode(this.camera, this.contentRoot);
     }
  
+    public getFileSpaceTransforms(): { model: number[] | null; pointCloud: number[] | null } | null {
+        const { scale, rotation } = this.editState;
+        const unchanged = Math.abs(scale - 1) < 1e-6 && rotation.x === 0 && rotation.y === 0 && rotation.z === 0;
+        if (unchanged || !this.baseBounds) return null;
+
+        const toRad = Math.PI / 180;
+        const E = Matrix.Compose(
+            new Vector3(scale, scale, scale),
+            Quaternion.RotationYawPitchRoll(rotation.y * toRad, rotation.x * toRad, rotation.z * toRad),
+            Vector3.Zero(),
+        );
+        const centre = Vector3.Center(this.baseBounds.min, this.baseBounds.max);
+        const C = Matrix.Translation(-centre.x, -centre.y, -centre.z);
+
+        const build = (anchor: TransformNode | null): number[] | null => {
+            if (!anchor) return null;
+
+            let top = Matrix.Identity();
+            const kids = anchor.getChildren(undefined, true);
+            if (kids.length === 1 && kids[0] instanceof TransformNode) {
+                const contentWorld = this.contentRoot.computeWorldMatrix(true).clone();
+                top = kids[0].computeWorldMatrix(true).multiply(contentWorld.invert());
+            }
+            return Array.from(top.multiply(C).multiply(E).multiply(top.clone().invert()).m);
+        };
+
+        return { model: build(this.model), pointCloud: build(this.pointCloud) };
+    }
+
+    public getFileSpaceCropBoxes(): { model: FileBox | null; pointCloud: FileBox | null } | null {
+        const c = this.cropCorners();
+        if (!c || isDefaultCrop(this.editState.crop)) return null;
+
+        const corners: Vector3[] = [];
+        for (const x of [c.x0, c.x1]) for (const y of [c.y0, c.y1]) for (const z of [c.z0, c.z1]) corners.push(new Vector3(x, y, z));
+
+        const toFileBox = (anchor: TransformNode | null): FileBox | null => {
+            if (!anchor) return null;
+
+            // The loader's top node relative to contentRoot; its inverse takes contentRoot space back to file space.
+            let toFile = Matrix.Identity();
+            const kids = anchor.getChildren(undefined, true);
+            if (kids.length === 1 && kids[0] instanceof TransformNode) {
+                const contentWorld = this.contentRoot.computeWorldMatrix(true).clone();
+                const topRelative = kids[0].computeWorldMatrix(true).multiply(contentWorld.invert());
+                toFile = topRelative.clone().invert();
+            }
+
+            const min = new Vector3(Infinity, Infinity, Infinity);
+            const max = new Vector3(-Infinity, -Infinity, -Infinity);
+            for (const corner of corners) {
+                const p = Vector3.TransformCoordinates(corner, toFile);
+                min.minimizeInPlace(p);
+                max.maximizeInPlace(p);
+            }
+            return { min: [min.x, min.y, min.z], max: [max.x, max.y, max.z] };
+        };
+
+        return { model: toFileBox(this.model), pointCloud: toFileBox(this.pointCloud) };
+    }
+
     private cropCorners() {
         if (!this.baseBounds) return null;
         const { min, max } = this.baseBounds;
@@ -432,22 +499,22 @@ export class ModelSceneManager {
 
     private enterAR() {
         const size = this.getBaseSize();
-    this.arFit = 1;
-    this.arYaw = 0;
-    if (size) {
-        const longest = Math.max(size.x, size.y, size.z) * this.editState.scale;
-        const sizeWasSetByUser = Math.abs(this.editState.scale - 1) > 1e-3;
-        if (!sizeWasSetByUser && longest > 0 && (longest < 0.1 || longest > 10)) {
-            this.arFit = ModelSceneManager.AR_TARGET_METERS / longest;
+        this.arFit = 1;
+        this.arYaw = 0;
+        if (size) {
+            const longest = Math.max(size.x, size.y, size.z) * this.editState.scale;
+            const sizeWasSetByUser = Math.abs(this.editState.scale - 1) > 1e-3;
+            if (!sizeWasSetByUser && longest > 0 && (longest < 0.1 || longest > 10)) {
+                this.arFit = ModelSceneManager.AR_TARGET_METERS / longest;
+            }
+            const shown = longest * this.arFit;
+            this.arDistance = Math.min(5, Math.max(0.8, shown * 1.5));
         }
-        const shown = longest * this.arFit;
-        this.arDistance = Math.min(5, Math.max(0.8, shown * 1.5));
-    }
-    this.applyEditState(this.editState);
+        this.applyEditState(this.editState);
 
-    this.editRoot.position.setAll(0);
-    this.editRoot.setEnabled(false);   // shown on the first frame with a valid camera pose
-    this.setARPhase("searching");
+        this.editRoot.position.setAll(0);
+        this.editRoot.setEnabled(false);   // shown on the first frame with a valid camera pose
+        this.setARPhase("searching");
     }
  
     private exitAR() {
@@ -481,36 +548,36 @@ export class ModelSceneManager {
         this.editRoot.computeWorldMatrix(true);
     }
 
-    private updateARDrag() {
-        const xr = this.xrHelper;
-        const cam = xr?.baseExperience.camera;
-        if (!xr || !cam || !this.xrActiveInput || this.arPhase === null || !this.model) {
-            this.lastRayDir = null;
-            return;
-        }
-        const controller = xr.input.controllers.find((c) => c.inputSource === this.xrActiveInput);
-        if (!controller) return;
+    // private updateARDrag() {
+    //     const xr = this.xrHelper;
+    //     const cam = xr?.baseExperience.camera;
+    //     if (!xr || !cam || !this.xrActiveInput || this.arPhase === null || !this.model) {
+    //         this.lastRayDir = null;
+    //         return;
+    //     }
+    //     const controller = xr.input.controllers.find((c) => c.inputSource === this.xrActiveInput);
+    //     if (!controller) return;
 
-        const ray = new Ray(Vector3.Zero(), Vector3.Forward());
-        controller.getWorldPointerRayToRef(ray);
-        const dir = ray.direction.clone();
+    //     const ray = new Ray(Vector3.Zero(), Vector3.Forward());
+    //     controller.getWorldPointerRayToRef(ray);
+    //     const dir = ray.direction.clone();
 
-        if (this.lastRayDir) {
-            const right = cam.getDirection(Vector3.Right());
-            const dx = Vector3.Dot(dir.subtract(this.lastRayDir), right);
+    //     if (this.lastRayDir) {
+    //         const right = cam.getDirection(Vector3.Right());
+    //         const dx = Vector3.Dot(dir.subtract(this.lastRayDir), right);
 
-            this.dragAccum += dx;
-            if (!this.isARDragging && Math.abs(this.dragAccum) > ModelSceneManager.AR_DRAG_THRESHOLD) {
-                this.isARDragging = true;
-            }
-            if (this.isARDragging) {
-                this.lastDragTime = Date.now();               // stops the trailing "select" from toggling placement
-                this.arYaw -= dx * ModelSceneManager.AR_ROTATE_SPEED;   // flip the sign if it spins the wrong way
-                this.applyOrientation();
-            }
-        }
-        this.lastRayDir = dir;
-    }
+    //         this.dragAccum += dx;
+    //         if (!this.isARDragging && Math.abs(this.dragAccum) > ModelSceneManager.AR_DRAG_THRESHOLD) {
+    //             this.isARDragging = true;
+    //         }
+    //         if (this.isARDragging) {
+    //             this.lastDragTime = Date.now();               // stops the trailing "select" from toggling placement
+    //             this.arYaw -= dx * ModelSceneManager.AR_ROTATE_SPEED;   // flip the sign if it spins the wrong way
+    //             this.applyOrientation();
+    //         }
+    //     }
+    //     this.lastRayDir = dir;
+    // }
 
     private onXRSelect = () => {
         if (Date.now() - this.lastDragTime < 200) return;
@@ -558,53 +625,6 @@ export class ModelSceneManager {
                 if (state === WebXRState.IN_XR) this.enterAR();
                 else if (state === WebXRState.NOT_IN_XR) this.exitAR();
             });
-
-            let isDragging = false;
-            let distanceFromCamera = 2;
-
-            // this.scene.onPointerObservable.add((pointerInfo) => {
-            //     if (!this.model) return;
-            //     switch (pointerInfo.type) {
-            //         case PointerEventTypes.POINTERDOWN:
-            //             if (pointerInfo.pickInfo.hit && pointerInfo.pickInfo.pickedMesh === box) {
-            //                 isDragging = true;
-            //                 // Keep the current distance from the camera
-            //                 distanceFromCamera = Vector3.Distance(
-            //                     this.camera.position, 
-            //                     this.model.position
-            //                 );
-            //             }
-            //             break;
-                        
-            //         case PointerEventTypes.POINTERUP:
-            //             isDragging = false;
-            //             break;
-
-            //         case PointerEventTypes.POINTERMOVE:
-            //             if (isDragging) {
-            //                 // Slow rotation effect while dragging
-            //                 this.model.rotation.y += pointerInfo.event.movementX * 0.005;
-            //                 this.model.rotation.x += pointerInfo.event.movementY * 0.005;
-            //             }
-            //             break;
-            //     }
-            // });
-
-            // 4. Force the mesh to the middle of the screen every frame during drag
-            // this.scene.onBeforeRenderObservable.add(() => {
-            //     if (!this.model) return;
-            //     if (isDragging && xrHelper && xrHelper.baseExperience.camera) {
-            //         const xrCamera = xrHelper.baseExperience.camera;
-                    
-            //         const forwardRay = xrCamera.getForwardRay();
-                    
-            //         const targetPosition = forwardRay.origin.add(
-            //             forwardRay.direction.scale(distanceFromCamera)
-            //         );
-                    
-            //         this.model.position = Vector3.Lerp(this.model.position, targetPosition, 0.2);
-            //     }
-            // });
             
         } catch (error) {
             console.log("WebXR AR not supported or initialization failed: ", error)

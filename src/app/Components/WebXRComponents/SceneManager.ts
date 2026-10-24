@@ -20,7 +20,7 @@ import { GridMaterial } from "@babylonjs/materials/grid";
  
 import { MoveMeshCommand, ResizeMeshCommand, RotateMeshCommand } from "../WebXRComponents/Command.ts";
 import { SceneBuilderInput } from "./SceneBehaviors";
-import { useEditorStore, UseHistoryStore } from "./SceneStore";
+import { useEditorStore, UseHistoryStore, type Viewpoint } from "./SceneStore";
 import { setupCameraControls } from "./BBLCamera";
 import { canEdit, getMeta, markSystem, resolveSceneObject, setOutline, type SceneMode } from "./SceneObject";
 import { useSettingsStore, type CameraSettings } from "./SettingsStore.ts";
