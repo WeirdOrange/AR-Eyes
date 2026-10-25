@@ -18,6 +18,17 @@ const json = (body: object, status = 200) =>
         status,
         headers: { "Content-Type": "application/json" },
     });
+    
+export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
+    const bucket: any = env.R2_MODELS_BUCKET;
+    return json({
+        host: new URL(request.url).host,
+        envKeys: Object.keys(env),
+        bucketType: typeof bucket,
+        bucketHasPut: typeof bucket?.put,
+        publicDomainType: typeof env.R2_PUBLIC_DOMAIN,
+    });
+};
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     console.log("Testing deploy log")
