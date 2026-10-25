@@ -74,8 +74,8 @@ export default function AccountSettingsPage () {
         <>
             <NavigationBar />
             
-            <div className="bg-light-white w-full min-h-screen flex flex-col items-center pt-10 pb-32">
-                <div className="w-full max-w-2xl px-8">
+            <div className="w-dvw h-dvh flex items-center justify-center bg-light-white bg-linear-to-br from-indigo-50 to-white">
+                <div className="w-full max-w-2xl px-8 bg-white">
                     <h1 className="text-3xl font-bold font-barlow text-dark-black mb-2">Account Settings</h1>
                     <p className="text-gray-600 mb-8">Update your public profile details.</p>
 
@@ -101,7 +101,7 @@ export default function AccountSettingsPage () {
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 placeholder="Your username"
-                                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
+                                className="w-full px-4 py-2 font-mono text-dark-gray border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition"
                                 maxLength={50}
                             />
                         </div>
@@ -117,7 +117,7 @@ export default function AccountSettingsPage () {
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="3D Creator & AR Enthusiast..."
                                 rows={4}
-                                className="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition resize-y"
+                                className="w-full px-4 py-2 font-mono text-dark-gray border border-gray-300 rounded-md focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition resize-y"
                                 maxLength={250}
                             />
                             <p className="text-xs text-gray-400 mt-1 text-right">

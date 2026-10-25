@@ -10,6 +10,7 @@ export function CaptureScreen() {
     <div className="camera-view">
       <span data-tour="c-shots">Shots 24 / 80</span>
       <span data-tour="c-light">Light: even</span>
+      <span data-tour="c-bg">Background: Plain</span>
       <div data-tour="c-orbit" className="orbit-guide" />
       <div data-tour="c-overlap" className="overlap-meter">72%</div>
       <button data-tour="c-lock">AE/AF lock</button>

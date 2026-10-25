@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
-import { useTour } from "../Components/Tours/useTours.tsx";
 import { startTour } from "../Components/Tours/Tours";
 import { FiHelpCircle } from "react-icons/fi";
  
@@ -209,7 +208,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
     };
   }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
 
-  useTour(isEditor ? "scene-editor" : "scene-viewer", isSceneReady);
+  startTour(isEditor ? "scene-editor" : "scene-viewer", {force: isSceneReady});
 
   useEffect(() => {
     if (isEditor && !selectedSceneId && saveStatus === "saved") {

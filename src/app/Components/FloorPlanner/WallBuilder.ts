@@ -36,7 +36,7 @@ export function readWallOptions(raw: unknown): WallOptions {
         length: Math.max(num(o.length, 1), 0.1),
         height: clamp(num(o.height, 2.7), 0.5, 10),
         thickness: clamp(num(o.thickness, 0.2), 0.05, 1),
-        color: typeof o.color === "string" && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : undefined,
+        color: typeof o.color === "string" && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : DEFAULT_COLOR,
         type: o.type === "occluder" ? "occluder" : "physical",
         openings: openings.map((x: any): WallOpening => ({
             kind: x?.kind === "door" ? "door" : "window",

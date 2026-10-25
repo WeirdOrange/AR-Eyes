@@ -6,10 +6,11 @@ import Footer from "../Components/Footer.tsx";
 import tempImage from '../assets/TempImages/temp2.png'
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { supabase } from "../../api/Supabase.ts";
-import { generateThumbnail } from "../Components/ModelComponents/generateThumbnail.tsx";
 import { FiTrash2 } from "react-icons/fi";
-import { useTour } from "../Components/Tours/useTours.tsx";
+
+import { supabase } from "../../api/Supabase.ts";
+import { uploadModelAssets } from "../Components/ModelComponents/uploadModelAssets.ts";
+import { startTour } from "../Components/Tours/Tours.tsx";
 
 export default function ModelLibraryPage() {
     const navigate = useNavigate();
@@ -23,102 +24,32 @@ export default function ModelLibraryPage() {
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+
     const uploadModel = async (file: File) => {
-        console.log("Uploading model:", file);
+        setUploadError(null);
+        setUploadProgress(0);
         try {
-            const {data: {session}} = await supabase.auth.getSession();
-            const authHeaders = { Authorization: `Bearer ${session?.access_token}` };
-            if (!session) {
-                alert("You must log in to upload models.")
-                return;
-            }
-
-            const thumbnailBLOB = await generateThumbnail(file);
-            const thumbnailFile = new File([thumbnailBLOB], `${file.name}_thumb.jpg`, {type: 'image/jpeg'});
-
-            console.log("Uploading model and thumbnail to R2...");
-
-            const res = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(file.name)}`, {
-                method: "POST",
-                body: file,
-                headers: { ...authHeaders, 'Content-Type': 'model/gltf' }
-            });
-            console.log("Upload response:", res);
-            const uploadData = await res.json();
-            console.log("Upload response status:", uploadData);
-
-            const thumbRes = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(thumbnailFile.name)}`, {
-                method: "POST",
-                body: thumbnailFile,
-                headers: { ...authHeaders, 'Content-Type': 'application/octet-stream' }
-            });
-            const thumbData = await thumbRes.json();
-
-            if (!uploadData.success) {
-                throw new Error(uploadData.error || "MODEL R2 Upload failed");
-            }
-            if (!thumbData.success) {
-                throw new Error(thumbData.error || "THUMBNAIL R2 Upload failed");
-            }
-
-            const modelPayload = {
-                user_id: session.user.id,
-                name: file.name.split('.')[0], // Name without extension
-                description: "",
-                r2_model_path: uploadData.url,
-                r2_thumbnail_path: thumbData.url,
-                file_size_bytes: file.size,
-                visibility: 'public'
-            }
-            
-            const {data, error} = await supabase.from('models')
-                .insert([modelPayload])
-                .select()
-                .single();
-
-            console.log("Upload response data:", data);
-
-            if (data.success) {
-                console.log("Model uploaded successfully:", data.url);
-                setModels(prev => [data, ...prev]);
-            } else {
-                console.error("Error uploading model:", error);
-            }
+            const row = await uploadModelAssets(file, { onProgress: setUploadProgress });
+            setModels(prev => [row, ...prev]);
         } catch (error) {
-            console.error("Error parsing JSON:", error);
+            console.error("Model upload failed:", error);
+            setUploadError(error instanceof Error ? error.message : "Upload failed.");
+        } finally {
+            setUploadProgress(null);
         }
     }
 
     const handleModelUploadButton = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.currentTarget.files?.[0];
-        console.log("Selected file:", file);
-        if (!file || !userId) return;
-
-        if (file) {
-            uploadModel(file);
-        }
-        if (e.currentTarget) {
-            e.currentTarget.value = ""; // Reset the input value to allow re-uploading the same file
-        }
+        const input = e.currentTarget;
+        const file = input.files?.[0];
+        input.value = ""; // allow re-selecting the same file later
+        if (!file || !userId || uploadProgress !== null) return;
+        void uploadModel(file);
     }
-    
-    // const handleLoadModelViewer = async (model: any) => {
-    //     try {
-    //         // const modelUrl = encodeURIComponent(url.r2_model_path);
-    //         // const plyUrl = encodeURIComponent(url.r2_ply_path || "");
-    //         const dataToPass: ModelViewerProps = {
-    //             id: model.id,
-    //             mode: "edit"
-    //         };
 
-    //         navigate(`/model-viewer`, {state: dataToPass});
-            
-    //     } catch (error) {
-    //         console.error("Error loading model:", error);
-    //     }
-    // }
-
-    const handleDeleteModel = async (e: MouseEvent, model: any) => {
+    const handleDeleteModel = async (e: React.MouseEvent, model: any) => {
         e.stopPropagation();
 
         if (!window.confirm(`Are you sure you want to delete ${model.name}? This cannot be undone.`)) {
@@ -215,7 +146,7 @@ export default function ModelLibraryPage() {
         return () => subscription.unsubscribe();
     }, [])
 
-    useTour("model-library");
+    startTour("model-library");
     useEffect(() => {
         if (isLoadingAuth) return;
         console.log("Library Mode: ", viewMode)
@@ -260,6 +191,16 @@ export default function ModelLibraryPage() {
         <div className="bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
             <div className="pt-4 pl-8 pr-8 pb-32 w-full h-full text-center">
                 <div className="w-full h-full text-left">
+
+                    <div className="pt-4 w-full h-full text-center">
+                        <h1 className="text-4xl font-bold font-barlow text-dark-black">
+                            {viewMode === 'personal' ? 'Model Creation' : 'Discover Models'}
+                        </h1>
+                        <p className="text-xl text-dark-black">
+                            {viewMode === 'personal' ? 'Create and manage your 3D models here.' : 'Explore 3D creations from the community.'}
+                        </p>
+                    </div>
+                    
                     <div data-tour="model-tabs" className="flex items-center w-full gap-2 mb-4">
                         {userId ? (
                             <button 
@@ -296,15 +237,6 @@ export default function ModelLibraryPage() {
                         </button>
                     </div>
 
-                    <div className="pt-4 w-full h-full text-center">
-                        <h1 className="text-4xl font-bold font-barlow text-dark-black">
-                            {viewMode === 'personal' ? 'Model Creation' : 'Discover Models'}
-                        </h1>
-                        <p className="text-xl text-dark-black">
-                            {viewMode === 'personal' ? 'Create and manage your 3D models here.' : 'Explore 3D creations from the community.'}
-                        </p>
-                    </div>
-
                     <div className="pt-8 max-w-7xl grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                         {viewMode === 'personal' && (
                             <>
@@ -321,13 +253,14 @@ export default function ModelLibraryPage() {
                                 <div data-tour="upload-card" className="flex items-center justify-center w-full aspect-4/3 bg-blue-periwinkle rounded-3xl cursor-pointer shadow-sm hover:bg-[#D6DBFF] transition-colors duration-300 ease-in-out" >
                                     <button type="button" 
                                         className="text-center text-dark-purple w-full aspect-4/3 font-bold text-xl leading-tight"
+                                        disabled={uploadProgress !== null}
                                         onClick={() => fileInputRef.current?.click()}
                                     >
-                                        Import<br/>Models
+                                        {uploadProgress !== null ? `Uploading… ${uploadProgress}%` : <>Import<br/>Models</>}
                                     </button>
                                     <input
                                         type="file"
-                                        accept=".gltf,.glb"
+                                        accept=".glb"
                                         ref={fileInputRef}
                                         className="hidden"
                                         onChange={handleModelUploadButton}
@@ -335,14 +268,15 @@ export default function ModelLibraryPage() {
                                 </div>
                             </>
                         )}
+                        {uploadError && <p role="alert" className="col-span-full text-sm text-red-700">{uploadError}</p>}
                         {isLoadingData && <div className="col-span-full text-center py-10">Loading models...</div>}
 
                         {!isLoadingData && models.map((model) => (
-                            <div data-tour="model-card" key={model.id} onClick={() => navigate(`/Model-Viewer/${model.id}`)}>
+                            <div data-tour="model-card" className="relative group" key={model.id} onClick={() => navigate(`/Model-Viewer/${model.id}`)}>
                                 <LibraryContainers 
                                     name={model.name} 
                                     last_modified={formatDateTime(model.modified_at)}
-                                    avatar={model.public_profiles.name}
+                                    avatar={model.public_profiles?.name ?? "Unknown"}
                                     // Use stored thumbnail or fallback to temp image
                                     imageSrc={model.r2_thumbnail_path || tempImage} 
                                     ref={null} 

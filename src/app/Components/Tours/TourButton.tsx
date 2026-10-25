@@ -7,11 +7,6 @@ interface TourButtonProps {
     className?: string;
 }
 
-/**
- * Replays a tour on demand, even if the person has already finished it.
- * Steps whose elements aren't on the current page are skipped automatically,
- * so <TourButton tour="onboarding" /> shows just the overview cards when used outside the onboarding page.
- */
 export default function TourButton({ tour, label = "Replay intro", className = "" }: TourButtonProps) {
     return (
         <button

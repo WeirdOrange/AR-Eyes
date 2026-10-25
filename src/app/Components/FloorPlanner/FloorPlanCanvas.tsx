@@ -9,12 +9,13 @@ import { extrudeFloorPlan } from "./ExtrudeWall";
 import {
     DEFAULT_WALL_HEIGHT, EMPTY_PLAN, MIN_WALL_LENGTH,
     OPENING_DEFAULTS, OPENING_MARGIN, PX_PER_METER, WALL_HEIGHT_LIMITS,
-    WALL_THICKNESS, ZONE_DEFAULTS, distance, effectiveHeight, firstOpeningProblem,
+    WALL_THICKNESS, ZONE_DEFAULTS, ZONE_HEIGHT_LIMITS, ZONE_MIN, distance, effectiveHeight, firstOpeningProblem,
     projectOnWall, validateOpening, wallGeometry,
     type Corner, type FloorPlan, type Opening,
     type OpeningKind, type Point, type Wall,
+    type Zone,
 } from "./FloorPlanTypes";
-import { DEFAULT_WALL_COLOR } from "./WallBuilder";
+import { DEFAULT_WALL_COLOR, type WallType } from "./WallBuilder";
 import { ColorField } from "../WebXRComponents/ObjectProperty/ColorField";
 
 const SNAP_CORNER_M = 0.25;  // a new point this close to a corner snaps onto it

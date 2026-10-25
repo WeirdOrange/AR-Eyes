@@ -52,39 +52,6 @@ export const Sidebar = ({ manager, userId, ready = false }: SceneComponentProp &
 
   const toggleOpen = () => setOpen((value) => !value);
 
-  // const fetchModels = async () => {
-  //   try {
-  //       const response = await fetch("/api/fetchModel");
-  //       const data = await response.json();
-
-  //       if (data.success) {
-  //           const modelFiles = data.files.filter((f) => f.key.endsWith('.gltf') || f.key.endsWith('.glb') || f.key.endsWith('.obj'));
-  //           setModels(modelFiles);
-  //       }
-  //   } catch (error) {
-  //       console.error("Error fetching models:", error);
-  //   }
-  // }
-
-  // const handleChooseModel = () => {
-  //   setIsChoosing(true);
-  //   fetchModels();
-  // }
-
-  // const toggleOpen = () => {
-  //   if (open) {
-  //     setOpen(false);
-  //   } else {
-  //     setIsChoosing(true);
-  //     handleChooseModel();
-  //     setOpen(true);
-  //   }
-  // }
-
-  // useEffect(() => {
-  //   fetchModels();
-  // }, []);
-
   return (
     <>
     {isLoading && (

@@ -1,24 +1,6 @@
 import { useRef, useState } from "react";
-import { supabase } from "../../../api/Supabase";
 import { useAuth } from "../../Auth/AuthContext";
-import { generateThumbnail } from "../ModelComponents/generateThumbnail";
-
-const MAX_BYTES = 50 * 1024 * 1024;
-
-function putWithProgress(url: string, file: File, onProgress: (pct: number) => void): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("PUT", url);
-        xhr.setRequestHeader("Content-Type", "model/gltf-binary");
-        xhr.upload.onprogress = (e) => {
-            if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
-        };
-        xhr.onload = () =>
-            xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`));
-        xhr.onerror = () => reject(new Error("Network error during upload"));
-        xhr.send(file);
-    });
-}
+import { uploadModelAssets, validateModelFile } from "../UploadModelAssets";
 
 export function ModelUpload({ onUploaded }: { onUploaded: () => void }) {
     const { user } = useAuth();
@@ -29,66 +11,15 @@ export function ModelUpload({ onUploaded }: { onUploaded: () => void }) {
     const handleFile = async (file: File) => {
         setError(null);
         if (!user) return setError("Sign in to upload models.");
-        if (!/\.glb$/i.test(file.name)) return setError("Only .glb files are supported.");
-        if (file.size > MAX_BYTES) return setError("That file is over 50 MB.");
+        const problem = validateModelFile(file);
+        if (problem) return setError(problem);
 
         try {
             setProgress(0);
-            const { data: { session } } = await supabase.auth.getSession();
-            const authHeaders = { Authorization: `Bearer ${session?.access_token}` };
-
-            const thumbnailBLOB = await generateThumbnail(file);
-            const thumbnailFile = new File([thumbnailBLOB], `${file.name}_thumb.jpg`, {type: 'image/jpeg'});
-
-            console.log("Uploading model and thumbnail to R2...");
-
-            const res = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(file.name)}`, {
-                method: "POST",
-                body: file,
-                headers: { ...authHeaders, 'Content-Type': 'model/gltf' }
-            });
-            const uploadData = await res.json();
-            console.log("Upload response status:", uploadData);
-
-            const thumbRes = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(thumbnailFile.name)}`, {
-                method: "POST",
-                body: thumbnailFile,
-                headers: { ...authHeaders, 'Content-Type': 'application/octet-stream' }
-            });
-            const thumbData = await thumbRes.json();
-
-            if (!uploadData.success) {
-                throw new Error(uploadData.error || "MODEL R2 Upload failed");
-            }
-            if (!thumbData.success) {
-                throw new Error(thumbData.error || "THUMBNAIL R2 Upload failed");
-            }
-
-            const modelPayload = {
-                user_id: user.id,
-                name: file.name.split('.')[0], // Name without extension
-                description: "",
-                r2_model_path: uploadData.url,
-                r2_thumbnail_path: thumbData.url,
-                file_size_bytes: file.size,
-                visibility: 'public'
-            }
-            const {data, error} = await supabase.from('models')
-                .insert([modelPayload])
-                .select('*, public_profiles(name)')
-                .single();
-
-            console.log("Upload response data:", data);
-
-            if (data.success) {
-                console.log("Model uploaded successfully:", data.url);
-            } else {
-                console.error("Error uploading model:", data.error);
-            }
-            
+            await uploadModelAssets(file, { onProgress: setProgress });
             onUploaded();
         } catch (e) {
-            console.error("Model upload failed: ", e);
+            console.error("Model upload failed:", e);
             setError(e instanceof Error ? e.message : "Upload failed.");
         } finally {
             setProgress(null);

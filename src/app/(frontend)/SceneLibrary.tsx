@@ -7,7 +7,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
 import { FiTrash2 } from "react-icons/fi";
-import { useTour } from "../Components/Tours/useTours.tsx";
+import { startTour } from "../Components/Tours/Tours.tsx";
 
 export default function SceneLibraryPage() {
     const navigate = useNavigate();
@@ -17,7 +17,7 @@ export default function SceneLibraryPage() {
 
     const [scenes, setScenes] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
-    useTour("scene-library", !isLoadingAuth && !loading);
+    startTour("scene-library", {force: !isLoadingAuth && !loading});
 
     const handleDeleteScene = async (e: MouseEvent, scene: any) => {
         e.stopPropagation();
@@ -153,6 +153,18 @@ export default function SceneLibraryPage() {
         <div className="bg-light-white w-full min-h-screen items-center justify-center overflow-auto">
             <div className="pt-4 pl-8 pr-8 pb-32 w-full h-full text-center">
                 <div className="w-full h-full text-left">
+
+                    <div className="pt-4 w-full h-full text-center">
+                        <h1 className="text-4xl font-bold font-barlow text-dark-black">
+                            {viewMode === 'personal' ? 'Scene Creation' : 'Discover Scenes'}
+                        </h1>
+                        <p className="text-xl text-dark-black">
+                            {viewMode === 'personal' 
+                                ? 'Create and manage your Augmented Reality scenes here.' 
+                                : 'Explore AR scenes created by the community.'}
+                        </p>
+                    </div>
+                    
                     <div data-tour="scene-tabs" className="flex items-center w-full gap-2 mb-4">
                         {userId ? (
                             <button 
@@ -187,17 +199,6 @@ export default function SceneLibraryPage() {
                         >
                             Explore
                         </button>
-                    </div>
-
-                    <div className="pt-4 w-full h-full text-center">
-                        <h1 className="text-4xl font-bold font-barlow text-dark-black">
-                            {viewMode === 'personal' ? 'Scene Creation' : 'Discover Scenes'}
-                        </h1>
-                        <p className="text-xl text-dark-black">
-                            {viewMode === 'personal' 
-                                ? 'Create and manage your Augmented Reality scenes here.' 
-                                : 'Explore AR scenes created by the community.'}
-                        </p>
                     </div>
 
                     <div className="pt-8 max-w-7xl grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
