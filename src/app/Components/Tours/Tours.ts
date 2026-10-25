@@ -1,9 +1,10 @@
 import { driver, type DriveStep, type Driver } from "driver.js";
 import "driver.js/dist/driver.css";
 import "./tour.css";
-import { decoratePopover } from "./tourCard";
+import { decoratePopover } from "./TourCard";
 
 export type TourId =
+  | "onboarding"
   | "model-library"
   | "model-creation"
   | "camera-capture"
@@ -29,6 +30,20 @@ const PIPELINE = "Capture → Align → Reconstruct → Refine → Optimize → 
 const STAY = "Please stay on this page until processing finishes.";
 
 const tours: Record<TourId, TourStep[]> = {
+  /* ---------------- Onboarding ----------------
+   * Steps 1-5 are centred overview cards (no element), so this tour also works when replayed
+   * from any page. Steps 6-8 point at the onboarding form and are skipped everywhere else. */
+  onboarding: [
+    { popover: { title: "Welcome to AR-EYES", description: "Turn photos into 3D models, arrange them into scenes, and view them in AR. Here’s a quick look at how it works." } },
+    { popover: { title: "Photograph your subject", description: "Walk around an object and take overlapping photos with the guided camera, or upload photos you already have." } },
+    { notice: STAY, popover: { title: "We build the 3D model", description: "Our servers turn your photos into a model. It can take a while, and you’ll see its progress on the processing page." } },
+    { popover: { title: "Compose a scene", description: "Place your models in a scene, draw a floor plan to build rooms, and save viewpoints to show off the best angles." } },
+    { notice: "AR and VR need a WebXR-capable device and browser, plus an HTTPS connection.", popover: { title: "Share it, view it in AR", description: "Share a link or choose who can see your scene, then open it in AR or VR." } },
+    { element: t("onboarding-name"), clip: false, popover: { title: "Pick a display name", description: "This is how you’ll appear to other creators.", side: "right" } },
+    { element: t("onboarding-bio"), clip: false, popover: { title: "Add a short bio", description: "Optional. Tell people what you like to create.", side: "right" } },
+    { element: t("onboarding-submit"), clip: false, popover: { title: "Start creating", description: "Save your profile to open the Model Library.", side: "right" } },
+  ],
+
   /* ---------------- Models ---------------- */
   "model-library": [
     { popover: { title: "Welcome to the Model Library", description: "Create your own models here, or discover models made by others." } },
@@ -184,6 +199,15 @@ export function startTour(id: TourId, opts: { force?: boolean } = {}) {
     },
   });
   active.drive();
+}
+
+/** Close any running tour without marking it as seen. Call from a page's cleanup when it unmounts. */
+export function stopTour() {
+  if (!active) return;
+  replacing = true; // leaving the page is not "finishing" the tour
+  active.destroy();
+  replacing = false;
+  active = null;
 }
 
 export function resetTours() {

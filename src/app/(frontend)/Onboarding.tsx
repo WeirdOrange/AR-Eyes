@@ -2,6 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
 import { useAuth } from "../Auth/AuthContext.tsx";
+// Adjust these two paths to wherever you keep the tours folder.
+import { startTour, stopTour } from "../Components/Tours/Tours.ts";
+import TourButton from "../Components/Tours/TourButton.tsx";
 
 export default function Onboarding() {
     const navigate = useNavigate();
@@ -19,6 +22,16 @@ export default function Onboarding() {
        setDescription((current) => current || profile?.description || "");
 
     }, [profile, user]);
+
+    // Show the intro sequence the first time this page opens. startTour() does nothing if it
+    // has already been seen; the replay button below forces it.
+    useEffect(() => {
+        const timer = window.setTimeout(() => startTour("onboarding"), 600); // let the form render first
+        return () => {
+            window.clearTimeout(timer);
+            stopTour(); // don't leave the overlay behind when navigating away
+        };
+    }, []);
 
     const handleCompleteOnboarding = async (e: React.SyntheticEvent) => {
         e.preventDefault();
@@ -76,7 +89,7 @@ export default function Onboarding() {
                         </div>
                     )}
  
-                    <div>
+                    <div data-tour="onboarding-name">
                         <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
                             Display Name
                         </label>
@@ -92,7 +105,7 @@ export default function Onboarding() {
                         />
                     </div>
  
-                    <div>
+                    <div data-tour="onboarding-bio">
                         <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-1">
                             Bio (Optional)
                         </label>
@@ -109,6 +122,7 @@ export default function Onboarding() {
  
                     <button
                         type="submit"
+                        data-tour="onboarding-submit"
                         disabled={isSaving || !name.trim()}
                         className={`w-full py-3 rounded-lg font-bold text-white transition-all ${
                             isSaving || !name.trim()
@@ -119,6 +133,10 @@ export default function Onboarding() {
                         {isSaving ? "Saving..." : "Start Creating"}
                     </button>
                 </form>
+
+                <div className="mt-6 flex justify-center">
+                    <TourButton tour="onboarding" label="Replay intro" />
+                </div>
             </div>
         </div>
     );

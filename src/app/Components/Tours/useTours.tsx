@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { driver, type Config, type DriveStep, type Driver } from "driver.js";
-import { mountVideoCard } from "./mountVideoCard";
-import type { TourDef, TourStep } from "./types";
+import { mountVideoCard } from "./MountVideoCard";
+import type { TourDef, TourStep } from "./Types";
 
 const seenKey = (id: string) => `tour:${id}:seen`;
 
