@@ -6,6 +6,7 @@ import { UseHistoryStore } from "../WebXRComponents/SceneStore";
 import { AddExistingObjectCommand } from "../WebXRComponents/Command";
 import { effectiveHeight, MIN_WALL_LENGTH, WALL_THICKNESS, wallGeometry, type Corner, type FloorPlan, type Wall } from "./FloorPlanTypes";
 import { buildWall, type WallOptions } from "./WallBuilder";
+import { applyPrimitiveColor } from "../WebXRComponents/ObjectColor";
 
 export function createExtrudedWalls( 
     manager: SceneManager, 
@@ -77,34 +78,36 @@ export function extrudeFloorPlan(
     createdBy?: string | null
 ): number {
     if (!manager || manager.mode !== "edit") return 0;
- 
+
     const ids: string[] = [];
- 
+
     for (const wall of plan.walls) {
         const geo = wallGeometry(plan, wall);
         if (!geo || geo.length < MIN_WALL_LENGTH) continue;
- 
+
         const sx = geo.a.x, sz = -geo.a.y;
         const ex = geo.b.x, ez = -geo.b.y;
         const dx = ex - sx, dz = ez - sz;
- 
+
         const options: WallOptions = {
             length: geo.length,
             height: effectiveHeight(wall, defaultHeight),
             thickness: WALL_THICKNESS,
+            type: wall.type ?? "physical",
+            color: wall.color,
             openings: plan.openings
                 .filter((o) => o.wallId === wall.id)
                 .map(({ kind, offset, width, height, sill }) => ({ kind, offset, width, height, sill })),
         };
- 
+
         const id = uuidv4();
         const root = buildWall(manager.scene, id, options);
         root.position.set((sx + ex) / 2, 0, (sz + ez) / 2);
-        root.rotation.y = Math.atan2(dx, dz); // local +Z runs from the wall's start to its end
- 
+        root.rotation.y = Math.atan2(dx, dz);
+
         tagObject(root, {
             kind: "structure",
-            name: "Wall",
+            name: options.type === "occluder" ? "Occlusion wall" : "Wall",
             shape: "wall",
             shapeOptions: { ...options, openings: options.openings.map((o) => ({ ...o })) },
             locked: true,
@@ -112,7 +115,26 @@ export function extrudeFloorPlan(
         });
         ids.push(id);
     }
- 
+
+    // Furniture / section boxes become ordinary primitive boxes, named after their label.
+    for (const zone of plan.zones) {
+        const id = uuidv4();
+        const shapeOptions = { width: zone.width, height: zone.height, depth: zone.depth };
+        const mesh = MeshBuilder.CreateBox(id, shapeOptions, manager.scene);
+        // plan y runs down the page, world z is the other way (same mapping the walls use)
+        mesh.position.set(zone.x + zone.width / 2, zone.height / 2, -(zone.y + zone.depth / 2));
+        applyPrimitiveColor(mesh, zone.color);
+
+        tagObject(mesh, {
+            kind: "primitive",
+            name: zone.label.trim() || "Furniture",
+            shape: "box",
+            shapeOptions,
+            createdBy: createdBy ?? undefined,
+        });
+        ids.push(id);
+    }
+
     if (ids.length > 0) {
         UseHistoryStore.getState().executeCommand(new AddExistingObjectCommand(ids), manager);
     }

@@ -1,3 +1,6 @@
+import type { WallType } from "./WallBuilder";
+export type { WallType };
+
 export interface Point {
     x: number;
     y: number;
@@ -13,7 +16,9 @@ export interface Wall {
     id: string;
     startCornerId: string;
     endCornerId: string;
-    height?: number; // metres. undefined = use the plan's default wall height
+    height?: number;
+    type?: WallType;  // undefined = physical
+    color?: string;   // "#rrggbb"; undefined = default wall colour
 }
 
 export type OpeningKind = "door" | "window";
@@ -28,13 +33,29 @@ export interface Opening {
     sill: number;   // metres from the floor to the bottom of the opening
 }
 
+export interface Zone {
+    id: string;
+    label: string;
+    x: number;      // metres, left edge (plan space)
+    y: number;      // metres, top edge (plan space, y down)
+    width: number;  // metres along x
+    depth: number;  // metres along plan y
+    height: number; // metres, built height
+    color: string;
+}
+
 export interface FloorPlan {
     corners: Corner[];
     walls: Wall[];
     openings: Opening[];
+    zones: Zone[];
 }
 
-export const EMPTY_PLAN: FloorPlan = { corners: [], walls: [], openings: [] };
+export const EMPTY_PLAN: FloorPlan = { corners: [], walls: [], openings: [], zones: [] };
+
+export const ZONE_MIN = 0.2;
+export const ZONE_HEIGHT_LIMITS = { min: 0.05, max: 10 };
+export const ZONE_DEFAULTS = { height: 0.8, color: "#a78bfa" };
 
 export const PX_PER_METER = 50;       // drawing scale
 export const WALL_THICKNESS = 0.2;    // metres

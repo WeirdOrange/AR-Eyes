@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { useSceneMetaStore, type Visibility } from "./SceneStore";
+import { useSceneMetaStore, useViewPointStore, type Visibility } from "./SceneStore";
 
 export const VIEWER_BASE = "/s";
 export const EDITOR_BASE = "/Scene-Builder";
@@ -21,6 +21,9 @@ interface ShareDialogProps {
     saveNow: () => Promise<boolean>;
 }
 
+export const viewerUrl = (sceneId: string, viewpointId?: string | null) =>
+    `${window.location.origin}${VIEWER_BASE}/${sceneId}${viewpointId ? `?vp=${encodeURIComponent(viewpointId)}` : ""}`;
+
 export function ShareDialog({ open, onClose, sceneId, saveNow }: ShareDialogProps) {
     const title = useSceneMetaStore((s) => s.title);
     const visibility = useSceneMetaStore((s) => s.visibility);
@@ -33,7 +36,10 @@ export function ShareDialog({ open, onClose, sceneId, saveNow }: ShareDialogProp
     const qrRef = useRef<HTMLDivElement>(null);
     const linkRef = useRef<HTMLInputElement>(null);
 
-    const url = viewerUrl(sceneId);
+    const viewpoints = useViewPointStore((s) => s.viewpoints);
+    const [viewpointId, setViewpointId] = useState("");
+    const chosen = viewpoints.some((v) => v.id === viewpointId) ? viewpointId : ""; // deleted view falls back
+    const url = viewerUrl(sceneId, chosen || null);
     const shared = visibility !== "private";
 
     useEffect(() => {
@@ -161,6 +167,21 @@ export function ShareDialog({ open, onClose, sceneId, saveNow }: ShareDialogProp
  
                 {shared && !busy && !error && (
                     <div className="mt-2">
+                        {viewpoints.length > 0 && (
+                            <div className="mb-3">
+                                <label className="block text-xs font-medium" htmlFor="share-viewpoint">Open at</label>
+                                <select
+                                    id="share-viewpoint"
+                                    value={chosen}
+                                    onChange={(e) => { setViewpointId(e.target.value); void persist(() => {}); }}
+                                    className="mt-1 w-full rounded-md border border-gray-400 bg-white px-3 py-2 text-xs"
+                                >
+                                    <option value="">Scene start view</option>
+                                    {viewpoints.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+                                </select>
+                            </div>
+                        )}
+                        
                         <label className="block text-xs font-medium" htmlFor="share-link">Link</label>
                         <div className="mt-1 flex gap-2">
                             <input

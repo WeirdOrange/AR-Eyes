@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import type { SceneComponentProp } from "../WebXRComponents/ObjectProperty/ObjectProperty";
+import { ColorField } from "../WebXRComponents/ObjectProperty/ColorField";
 import { useEditorStore, UseHistoryStore } from "../WebXRComponents/SceneStore";
 import { UpdateWallCommand } from "../WebXRComponents/Command";
 import { canEdit, getMeta } from "../WebXRComponents/SceneObject";
-import { readWallOptions } from "./WallBuilder";
+import { DEFAULT_WALL_COLOR, readWallOptions, type WallOptions, type WallType } from "./WallBuilder";
 
 const MIN_HEIGHT = 0.5;
 const MAX_HEIGHT = 10;
@@ -23,8 +24,15 @@ export const WallProperty = ({ manager }: SceneComponentProp) => {
 
     const options = readWallOptions(getMeta(node)?.shapeOptions);
     const editable = canEdit(manager.mode, node);
+    const occluder = options.type === "occluder";
     const doors = options.openings.filter((o) => o.kind === "door").length;
     const windows = options.openings.length - doors;
+
+    const change = (patch: Partial<WallOptions>) => {
+        if (!editable) return;
+        setError(null);
+        executeCommand(new UpdateWallCommand(node.id, options, { ...options, ...patch }), manager);
+    };
 
     const commitHeight = (el: HTMLInputElement) => {
         if (!editable) return;
@@ -37,18 +45,14 @@ export const WallProperty = ({ manager }: SceneComponentProp) => {
         }
         if (value.toFixed(2) === options.height.toFixed(2)) {
             setError(null);
-            return; // focusing and leaving the field must not create an undo step
+            return;
         }
-
-        const tooTall = options.openings.find((o) => o.sill + o.height > value);
-        if (tooTall) {
+        if (options.openings.some((o) => o.sill + o.height > value)) {
             setError("A door or window on this wall is taller than that. It would be cut off.");
             el.value = options.height.toFixed(2);
             return;
         }
-
-        setError(null);
-        executeCommand(new UpdateWallCommand(node.id, options, { ...options, height: value }), manager);
+        change({ height: value });
     };
 
     return (
@@ -59,10 +63,37 @@ export const WallProperty = ({ manager }: SceneComponentProp) => {
                 <div className="grow border-t text-text"></div>
             </div>
 
+            <label htmlFor="wall-type" className="col-span-2 w-full pl-4 pr-2 mt-2 font-afacad text-left text-sm self-center">
+                Type
+            </label>
+            <select
+                id="wall-type"
+                value={options.type ?? "physical"}
+                disabled={!editable}
+                onChange={(e) => change({ type: e.target.value as WallType })}
+                className="w-auto text-purple-gray border border-text m-2 disabled:opacity-50"
+            >
+                <option value="physical">Physical</option>
+                <option value="occluder">Occlusion</option>
+            </select>
+            {occluder && (
+                <p className="col-span-3 pl-4 pr-4 font-afacad text-xs opacity-80 text-left">
+                    Invisible in AR, but hides virtual objects behind it. Use it for walls that already exist in the room.
+                </p>
+            )}
+
+            {!occluder && (
+                <ColorField
+                    label="Colour"
+                    value={options.color ?? DEFAULT_WALL_COLOR}
+                    disabled={!editable}
+                    onCommit={(hex) => change({ color: hex })}
+                />
+            )}
+
             <label htmlFor="wall-height" className="col-span-2 w-full pl-4 pr-2 mt-2 font-afacad text-left text-sm self-center">
                 Height (m)
             </label>
-            {/* key: remount after a change so the field shows the rebuilt wall's value */}
             <input
                 id="wall-height"
                 key={`${node.id}-${options.height}`}
@@ -84,7 +115,7 @@ export const WallProperty = ({ manager }: SceneComponentProp) => {
             </p>
             {!editable && (
                 <p className="col-span-3 pl-4 pr-4 mt-1 font-afacad text-xs opacity-80 text-left">
-                    Walls are locked when they're built. Unlock it to change the height.
+                    Walls are locked when they're built. Unlock it to change its type, colour or height.
                 </p>
             )}
             {error && (

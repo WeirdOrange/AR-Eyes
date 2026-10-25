@@ -11,6 +11,7 @@ import { SceneManager } from "./SceneManager";
 import { useEditorStore } from "./SceneStore";
 import { applyHiddenState, applyLockState, applyName, getMeta, tagObject } from "./SceneObject";
 import { populateWall, type WallOptions } from "../FloorPlanner/WallBuilder";
+import { applyPrimitiveColor, getPrimitiveColor } from "./ObjectColor";
 
 export interface InputCommand {
     // UNDO AND EXECUTE ACTIONS THROUGH COMMANDS
@@ -224,6 +225,28 @@ export class LockMeshCommand implements InputCommand {
     }
 }
 
+export class ChangeColorCommand implements InputCommand {
+    private meshId: string;
+    private color: string;
+    private previous: string | null | undefined; // undefined until first execute
+
+    constructor(meshId: string, color: string) {
+        this.meshId = meshId;
+        this.color = color;
+    }
+
+    execute(manager: SceneManager): void {
+        const node = findObject(manager, this.meshId);
+        if (!node) return;
+        if (this.previous === undefined) this.previous = getPrimitiveColor(node);
+        applyPrimitiveColor(node, this.color);
+    }
+
+    undo(manager: SceneManager): void {
+        const node = findObject(manager, this.meshId);
+        if (node) applyPrimitiveColor(node, this.previous ?? null);
+    }
+}
 export class AddExistingObjectCommand implements InputCommand {
     private ids: string[];
    

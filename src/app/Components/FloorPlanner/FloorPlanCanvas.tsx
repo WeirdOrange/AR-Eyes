@@ -9,11 +9,13 @@ import { extrudeFloorPlan } from "./ExtrudeWall";
 import {
     DEFAULT_WALL_HEIGHT, EMPTY_PLAN, MIN_WALL_LENGTH,
     OPENING_DEFAULTS, OPENING_MARGIN, PX_PER_METER, WALL_HEIGHT_LIMITS,
-    WALL_THICKNESS, distance, effectiveHeight, firstOpeningProblem,
+    WALL_THICKNESS, ZONE_DEFAULTS, distance, effectiveHeight, firstOpeningProblem,
     projectOnWall, validateOpening, wallGeometry,
     type Corner, type FloorPlan, type Opening,
     type OpeningKind, type Point, type Wall,
 } from "./FloorPlanTypes";
+import { DEFAULT_WALL_COLOR } from "./WallBuilder";
+import { ColorField } from "../WebXRComponents/ObjectProperty/ColorField";
 
 const SNAP_CORNER_M = 0.25;  // a new point this close to a corner snaps onto it
 const HIT_WALL_M = 0.3;      // how close the pointer must be to a wall to target it
@@ -26,20 +28,24 @@ const COLORS = {
     draft: "#6366f1",
     door: "#a16207",
     window: "#0ea5e9",
+    occluder: "#0891b2",
     ok: "#16a34a",
     bad: "#dc2626",
 };
- 
-type Tool = "select" | "wall" | "door" | "window";
+
+type Tool = "select" | "wall" | "door" | "window" | "zone";
  
 const TOOLS: { id: Tool; label: string; key: string; hint: string }[] = [
     { id: "select", label: "Select", key: "1", hint: "Click a wall, door or window to edit it. Delete removes it." },
     { id: "wall", label: "Wall", key: "2", hint: "Drag to draw a wall, or click to start and click again to keep going. Shift locks the angle. Esc or Enter finishes." },
+    { id: "zone", label: "Furniture", key: "5", hint: "Drag to draw a box for a piece of furniture or a section, then name it in the panel. It becomes a 3D box when you build." },
     { id: "door", label: "Door", key: "3", hint: "Move over a wall and click to place a door." },
     { id: "window", label: "Window", key: "4", hint: "Move over a wall and click to place a window." },
 ];
  
-type Selection = { kind: "wall" | "opening"; id: string } | null;
+type Selection = { kind: "wall" | "opening" | "zone"; id: string } | null;
+interface ZoneDraft { start: Point; current: Point }
+
 interface DraftPoint extends Point { cornerId?: string }
 
 interface Draft {
@@ -162,16 +168,25 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
     const [plan, setPlan] = useState<FloorPlan>(EMPTY_PLAN);
     const [past, setPast] = useState<FloorPlan[]>([]);
     const [future, setFuture] = useState<FloorPlan[]>([]);
+
     const [tool, setTool] = useState<Tool>("wall");
     const [defaultHeight, setDefaultHeight] = useState(DEFAULT_WALL_HEIGHT);
     const [snapStep, setSnapStep] = useState(0.1);
+
     const [selection, setSelection] = useState<Selection>(null);
     const [draft, setDraftState] = useState<Draft | null>(null);
     const [cursor, setCursor] = useState<{ px: Point; snap: DraftPoint } | null>(null);
+    
     const [ghost, setGhost] = useState<OpeningGhost | null>(null);
     const [hoverWallId, setHoverWallId] = useState<string | null>(null);
     const [size, setSize] = useState({ w: 800, h: 500 });
     const [notice, setNotice] = useState<string | null>(null);
+
+    const [zoneDraft, setZoneDraftState] = useState<ZoneDraft | null>(null);
+    const [newZoneId, setNewZoneId] = useState<string | null>(null);
+    const zoneDraftRef = useRef<ZoneDraft | null>(null);
+    const setZoneDraft = (d: ZoneDraft | null) => { zoneDraftRef.current = d; setZoneDraftState(d); };
+    const hasContent = plan.walls.length + plan.zones.length > 0;
  
     const containerRef = useRef<HTMLDivElement>(null);
     const draftRef = useRef<Draft | null>(null);
@@ -278,19 +293,58 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
  
     const deleteSelection = () => {
         if (!selection) return;
-        if (selection.kind === "opening") {
+        if (selection.kind === "zone") {
+            commit({ ...plan, zones: plan.zones.filter((z) => z.id !== selection.id) });
+        } else if (selection.kind === "opening") {
             commit({ ...plan, openings: plan.openings.filter((o) => o.id !== selection.id) });
         } else {
             const walls = plan.walls.filter((w) => w.id !== selection.id);
             const used = new Set(walls.flatMap((w) => [w.startCornerId, w.endCornerId]));
             commit({
-                corners: plan.corners.filter((c) => used.has(c.id)), // drop corners nothing uses any more
+                corners: plan.corners.filter((c) => used.has(c.id)),
                 walls,
                 openings: plan.openings.filter((o) => o.wallId !== selection.id),
+                zones: plan.zones,
             });
         }
         setSelection(null);
     };
+
+    const snapPoint = (p: Point): Point => ({ x: round(p.x, snapStep), y: round(p.y, snapStep) });
+
+    const addZone = (a: Point, b: Point): boolean => {
+        const width = Math.abs(a.x - b.x);
+        const depth = Math.abs(a.y - b.y);
+        if (width < ZONE_MIN || depth < ZONE_MIN) return false;
+        const zone: Zone = {
+            id: uuidv4(),
+            label: `Furniture ${plan.zones.length + 1}`,
+            x: Math.min(a.x, b.x),
+            y: Math.min(a.y, b.y),
+            width,
+            depth,
+            ...ZONE_DEFAULTS,
+        };
+        commit({ ...plan, zones: [...plan.zones, zone] });
+        setSelection({ kind: "zone", id: zone.id });
+        setNewZoneId(zone.id); // focus its label field so the user can type right away
+        return true;
+    };
+
+    const updateZone = (id: string, patch: Partial<Omit<Zone, "id">>): string | null => {
+        const z = plan.zones.find((x) => x.id === id);
+        if (!z) return null;
+        const next = { ...z, ...patch };
+        if (next.width < ZONE_MIN || next.depth < ZONE_MIN) return `At least ${ZONE_MIN} m.`;
+        if (next.height < ZONE_HEIGHT_LIMITS.min || next.height > ZONE_HEIGHT_LIMITS.max) {
+            return `Between ${ZONE_HEIGHT_LIMITS.min} and ${ZONE_HEIGHT_LIMITS.max} m.`;
+        }
+        commit({ ...plan, zones: plan.zones.map((x) => (x.id === id ? { ...next, label: next.label.trim().slice(0, 40) } : x)) });
+        return null;
+    };
+
+    const setWallProps = (id: string, patch: { type?: WallType; color?: string }) =>
+        commit({ ...plan, walls: plan.walls.map((w) => (w.id === id ? { ...w, ...patch } : w)) });
  
     const setWallHeight = (id: string, height: number | undefined): string | null => {
         if (height !== undefined && (height < WALL_HEIGHT_LIMITS.min || height > WALL_HEIGHT_LIMITS.max)) {
@@ -366,7 +420,12 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
             const pr = projectOnWall(p, geo);
             if (pr.dist <= HIT_WALL_M && (!best || pr.dist < best.dist)) best = { id: w.id, dist: pr.dist };
         }
-        return best ? { kind: "wall", id: best.id } : null;
+
+        if (best) return { kind: "wall", id: best.id };
+        for (const z of [...plan.zones].reverse()) {
+            if (p.x >= z.x && p.x <= z.x + z.width && p.y >= z.y && p.y <= z.y + z.depth) return { kind: "zone", id: z.id };
+        }
+        return null;
     };
  
     // A door / window sliding along the nearest wall, snapped to 5 cm, always kept inside the wall when it can fit.
@@ -409,7 +468,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
         return { px: pos, p: toPlan(pos), shift: e.evt.shiftKey };
     };
  
-    const cancelDraft = () => setDraft(null);
+    const cancelDraft = () => { setDraft(null); setZoneDraft(null); };
  
     const chooseTool = (next: Tool) => {
         setTool(next);
@@ -426,6 +485,12 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
  
         if (tool === "select") { setSelection(hitTest(info.p)); return; }
  
+        if (tool === "zone") {
+            const s = snapPoint(info.p);
+            setZoneDraft({ start: s, current: s });
+            return;
+        }
+
         if (tool === "door" || tool === "window") {
             const g = previewOpening(tool, info.p); // recomputed here: touch has no hover before the tap
             if (g) placeOpening(g); else setNotice("Place it on a wall.");
@@ -458,9 +523,16 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
             } else {
                 setCursor({ px: info.px, snap: snapStart(info.p) });
             }
+
+        } else if (tool === "zone") {
+            const zd = zoneDraftRef.current;
+            if (zd) setZoneDraft({ ...zd, current: snapPoint(info.p) });
+            setCursor({ px: info.px, snap: info.p });
+
         } else if (tool === "door" || tool === "window") {
             setGhost(previewOpening(tool, info.p));
             setCursor({ px: info.px, snap: info.p });
+
         } else {
             const hit = hitTest(info.p);
             setHoverWallId(hit?.kind === "wall" ? hit.id : null);
@@ -475,6 +547,16 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
     };
 
     const finishDrag = () => {
+        const zd = zoneDraftRef.current;
+        if (zd) {
+            setZoneDraft(null);
+            if (!addZone(zd.start, zd.current)) {
+                const hit = hitTest(zd.start);
+                if (hit) setSelection(hit);
+            }
+            return;
+        }
+
         const d = draftRef.current;
         if (!d || d.mode !== "drag") return;
         if (d.moved) {
@@ -503,7 +585,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
             if (mod && key === "y") { e.preventDefault(); redo(); return; }
             if (mod || e.altKey) return;
  
-            if (key === "escape") { if (draftRef.current) cancelDraft(); else setSelection(null); return; }
+            if (key === "escape") { if (draftRef.current || zoneDraftRef.current) cancelDraft(); else setSelection(null); return; }
             if (key === "enter") { cancelDraft(); return; } // finish a chain of walls
             if ((key === "delete" || key === "backspace") && selection) { e.preventDefault(); deleteSelection(); return; }
             const picked = TOOLS.find((t) => t.key === key);
@@ -516,7 +598,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
     
     const handleBuild = () => {
         const count = extrudeFloorPlan(manager, plan, defaultHeight, userId);
-        if (count === 0) { setNotice("Draw at least one wall first."); return; }
+        if (count === 0) { setNotice("Draw a wall or a furniture box first."); return; }
         onClose();
     };
  
@@ -613,11 +695,65 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
                                 Use the default height ({fmt(defaultHeight)})
                             </button>
                         )}
+                        <label className="mt-2 block">
+                            <span className="block text-xs font-medium">Type</span>
+                            <select
+                                value={wall.type ?? "physical"}
+                                onChange={(e) => setWallProps(wall.id, { type: e.target.value as WallType })}
+                                className="mt-1 w-full rounded-md border border-gray-300 bg-white px-2 py-1 text-xs"
+                            >
+                                <option value="physical">Physical wall</option>
+                                <option value="occluder">Occlusion only</option>
+                            </select>
+                        </label>
+                        {wall.type === "occluder" ? (
+                            <p className="mt-1 text-xs opacity-70">Invisible in AR, but hides virtual objects behind it. Use it for walls that already exist in the room.</p>
+                        ) : (
+                            <ColorField label="Colour" value={wall.color ?? DEFAULT_WALL_COLOR} onCommit={(hex) => setWallProps(wall.id, { color: hex })} />
+                        )}
+
                         <p className="mt-2 text-xs opacity-70">
                             {openings.length === 0 ? "No doors or windows." : `${openings.length} door${openings.length === 1 ? "" : "s"} / window${openings.length === 1 ? "" : "s"}.`}
                         </p>
                         <button type="button" onClick={deleteSelection} className="mt-3 rounded-md border border-red-300 px-3 py-1 text-xs text-red-700 hover:bg-red-50">
                             Delete wall
+                        </button>
+                    </>
+                );
+            }
+        }
+
+        if (selection?.kind === "zone") {
+            const z = plan.zones.find((x) => x.id === selection.id);
+            if (z) {
+                return (
+                    <>
+                        <h3 className="text-sm font-bold">Furniture box</h3>
+                        <label className="mt-2 block">
+                            <span className="block text-xs font-medium">Label</span>
+                            <input
+                                key={`${z.id}-${z.label}`}
+                                defaultValue={z.label}
+                                maxLength={40}
+                                placeholder="e.g. Sofa, dining table"
+                                autoFocus={newZoneId === z.id}
+                                onFocus={(e) => e.currentTarget.select()}
+                                onBlur={(e) => {
+                                    setNewZoneId(null);
+                                    if (e.currentTarget.value.trim() !== z.label) updateZone(z.id, { label: e.currentTarget.value });
+                                }}
+                                onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                                className="mt-1 w-full rounded-md border border-gray-300 bg-white px-2 py-1 text-xs"
+                            />
+                        </label>
+                        <ColorField label="Colour" value={z.color} onCommit={(hex) => updateZone(z.id, { color: hex })} />
+                        <NumberField label="Width" value={z.width} min={ZONE_MIN} onCommit={(v) => updateZone(z.id, { width: v })} />
+                        <NumberField label="Depth" value={z.depth} min={ZONE_MIN} onCommit={(v) => updateZone(z.id, { depth: v })} />
+                        <NumberField label="Height" value={z.height} min={ZONE_HEIGHT_LIMITS.min} max={ZONE_HEIGHT_LIMITS.max} onCommit={(v) => updateZone(z.id, { height: v })} />
+                        <NumberField label="Left edge (x)" value={z.x} onCommit={(v) => updateZone(z.id, { x: v })} />
+                        <NumberField label="Top edge (y)" value={z.y} onCommit={(v) => updateZone(z.id, { y: v })} />
+                        <button type="button" onClick={deleteSelection} className="mt-3 rounded-md border border-red-300 px-3 py-1 text-xs text-red-700 hover:bg-red-50">
+                            Delete box
                         </button>
                     </>
                 );
@@ -752,17 +888,38 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
                         </Layer>
  
                         <Layer listening={false}>
+                            {plan.zones.map((z) => {
+                                const p = toPx({ x: z.x, y: z.y });
+                                const selected = selection?.kind === "zone" && selection.id === z.id;
+                                return (
+                                    <Rect
+                                        key={z.id}
+                                        x={p.x}
+                                        y={p.y}
+                                        width={z.width * PX_PER_METER}
+                                        height={z.depth * PX_PER_METER}
+                                        fill={z.color}
+                                        opacity={0.35}
+                                        stroke={selected ? COLORS.selected : z.color}
+                                        strokeWidth={selected ? 2.5 : 1.5}
+                                        dash={[6, 4]}
+                                    />
+                                );
+                            })}
+
                             {plan.walls.map((w) => {
                                 const geo = wallGeometry(plan, w);
                                 if (!geo) return null;
                                 const a = toPx(geo.a);
                                 const b = toPx(geo.b);
+                                const occluder = w.type === "occluder";
                                 const selected = selection?.kind === "wall" && selection.id === w.id;
                                 return (
                                     <Line
                                         key={w.id}
                                         points={[a.x, a.y, b.x, b.y]}
-                                        stroke={selected ? COLORS.selected : hoverWallId === w.id ? COLORS.wallHover : COLORS.wall}
+                                        stroke={selected ? COLORS.selected : hoverWallId === w.id ? COLORS.wallHover : occluder ? COLORS.occluder : (w.color ?? COLORS.wall)}
+                                        dash={occluder ? [10, 6] : undefined}
                                         strokeWidth={wallThicknessPx}
                                         lineCap="square"
                                     />
@@ -778,6 +935,18 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
                         </Layer>
  
                         <Layer listening={false}>
+                            {zoneDraft && (() => {
+                                const a = toPx(zoneDraft.start);
+                                const b = toPx(zoneDraft.current);
+                                return (
+                                    <Rect
+                                        x={Math.min(a.x, b.x)} y={Math.min(a.y, b.y)}
+                                        width={Math.abs(a.x - b.x)} height={Math.abs(a.y - b.y)}
+                                        fill={ZONE_DEFAULTS.color} opacity={0.3}
+                                        stroke={COLORS.draft} strokeWidth={1.5} dash={[6, 4]}
+                                    />
+                                );
+                            })()}
                             {draft && distance(draft.start, draft.current) > 1e-6 && (() => {
                                 const a = toPx(draft.start);
                                 const b = toPx(draft.current);
@@ -823,6 +992,27 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
                             </div>
                         );
                     })}
+
+                    {plan.zones.map((z) => {
+                        const c = toPx({ x: z.x + z.width / 2, y: z.y + z.depth / 2 });
+                        return (
+                            <div
+                                key={`zone-label-${z.id}`}
+                                className="pointer-events-none absolute truncate rounded bg-white/80 px-1.5 py-0.5 text-center text-[11px] leading-none text-gray-800"
+                                style={{ left: c.x, top: c.y, transform: "translate(-50%, -50%)", maxWidth: Math.max(z.width * PX_PER_METER - 4, 24) }}
+                            >
+                                {z.label || "Furniture"}
+                            </div>
+                        );
+                    })}
+
+                    {zoneDraft && (() => {
+                        const w = Math.abs(zoneDraft.start.x - zoneDraft.current.x);
+                        const d = Math.abs(zoneDraft.start.y - zoneDraft.current.y);
+                        if (w < 0.01 && d < 0.01) return null;
+                        const p = toPx(zoneDraft.current);
+                        return <Tip x={p.x} y={p.y} area={size}><b>{fmt(w)}</b> × <b>{fmt(d)}</b></Tip>;
+                    })()}
  
                     {/* Live measurement while drawing */}
                     {draft && draftLength >= 0.01 && (() => {

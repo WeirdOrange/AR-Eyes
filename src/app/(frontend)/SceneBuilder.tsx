@@ -31,6 +31,7 @@ import { useSceneShortcuts } from "../Components/WebXRComponents/UseSceneShortcu
 import { SettingsDialog } from "../Components/WebXRComponents/SettingsDialog.tsx";
 import { FiSettings } from "react-icons/fi";
 import { ViewpointBar } from "../Components/WebXRComponents/ViewPointPanel.tsx";
+import { WebXRSessionManager } from "@babylonjs/core";
 
 export type objectProps = {
   itemID: string;
@@ -64,6 +65,12 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
   const [shareOpen, setShareOpen] = useState<boolean>(false);
  
   const [isDrawing, setisDrawing] = useState<boolean>(false);
+  
+  const [initialViewpointId, setInitialViewpointId] = useState<string | null>(null);
+  const [arSupported, setArSupported] = useState(false);
+  useEffect(() => {
+      WebXRSessionManager.IsSessionSupportedAsync("immersive-ar").then(setArSupported).catch(() => {});
+  }, []);
 
   const [session, setSession] = useState<Session | null>(null);
   const handleAuth = async (): Promise<Session | null> => {
@@ -127,10 +134,12 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
             await deserializeSceneData(sceneManager, data.scene_data);
             if (!isMounted) return;
 
-            if (!isEditor) {
-              const { viewpoints, startId } = useViewPointStore.getState();
-              const start = viewpoints.find((v) => v.id === startId);
-              if (start) sceneManager.applyViewpoint(start, false);
+            const { viewpoints, startId } = useViewPointStore.getState();
+            const wantedId = new URLSearchParams(window.location.search).get("vp");
+            const start = viewpoints.find((v) => v.id === wantedId) ?? viewpoints.find((v) => v.id === startId);
+            if (start) {
+                sceneManager.applyViewpoint(start, false);
+                setInitialViewpointId(start.id);
             }
           }
         } catch (error) {
@@ -230,9 +239,18 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
     {isEditor && <Sidebar manager={manager} userId={userId} ready={isSceneReady} />}
  
     {!isEditor && (
-      <div data-tour="viewer-bar">
+      <div data-tour="viewer-bar" id="xr-overlay" className="pointer-events-none absolute inset-0 z-20 [&>*]:pointer-events-auto">
         <ViewerBar editHref={userId && userId === ownerId ? editorPath(activeSceneId) : undefined} />
-      </div>
+        <ViewpointBar manager={manager} initialId={initialViewpointId} />
+        {arSupported && isSceneReady && (
+            <button
+                onClick={() => void manager?.enterAR()}
+                className="absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-dark-gray px-5 py-2 text-sm text-light-white shadow"
+            >
+                View in AR
+            </button>
+        )}
+    </div>
     )}
     {!isEditor && <div data-tour="viewpoint-bar"><ViewpointBar manager={manager} /></div>}
  
@@ -276,7 +294,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
           <div data-tour="toggle-2d" className="rounded-md px-3 py-1 bg-dark-gray text-sm border-2 border-gray">
             <button onClick={() => setisDrawing((prev) => !prev)}>{isDrawing ? (<p>Back to 3D</p>) : (<p>Floor Plan Canvas</p>) }</button>
             {isDrawing && isSceneReady && (
-              <FloorPlanEditor manager={manager} isDrawingRef={isDrawing} onClose={() => setisDrawing(false)} setisDrawingRef={setisDrawing}/>
+              <FloorPlanEditor manager={manager} userId={userId} onClose={() => setisDrawing(false)} />
             )}
           </div>
         </div>

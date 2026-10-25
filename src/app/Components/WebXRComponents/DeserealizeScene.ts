@@ -11,6 +11,8 @@ import { createPrimitive } from "./Command";
 import { importModel, resolveModelUrl } from "./LoadModeltoScene";
 import { getMeta, listSceneObjects, tagObject, type ObjectKind } from "./SceneObject";
 import { useViewPointStore, type Viewpoint } from "./SceneStore";
+import { buildWall, readWallOptions } from "../FloorPlanner/WallBuilder";
+import { applyPrimitiveColor, getPrimitiveColor } from "./ObjectColor";
 
 interface Vec3 {x: number, y: number, z: number};
 interface Quat extends Vec3 {w: number};
@@ -26,6 +28,7 @@ export interface SerializedObject {
     position: Vec3;
     rotation: Quat;
     scaling: Vec3;
+    color?: string;
     locked: boolean;
     createdBy?: string;
     createdAt?: string;
@@ -40,7 +43,7 @@ export interface SerializedScene {
 
 export const SerializeSceneData = (manager: SceneManager) => {
     const objects: SerializedObject[] = [];
-    console.log("All Scene Objects: ", listSceneObjects);
+    console.log("All Scene Objects: ", listSceneObjects(manager.scene));
 
     for (const node of listSceneObjects(manager.scene)) {
         const meta = getMeta(node);
@@ -64,6 +67,7 @@ export const SerializeSceneData = (manager: SceneManager) => {
             position: { x: node.position.x, y: node.position.y, z: node.position.z },
             rotation: { x: q.x, y: q.y, z: q.z, w: q.w },
             scaling: { x: node.scaling.x, y: node.scaling.y, z: node.scaling.z },
+            color: meta.kind === "primitive" ? getPrimitiveColor(node) ?? undefined : undefined,
             locked: meta.locked,
             createdBy: meta.createdBy,
             createdAt: meta.createdAt,
@@ -121,6 +125,8 @@ async function restoreObject(manager: SceneManager, o: SerializedObject): Promis
             placeholder.material = mat;
             node = placeholder;
         }
+    } else if (o.shape === "wall") {
+        node = buildWall(scene, o.id, readWallOptions(o.shapeOptions));
     } else if (o.shape) {
         node = createPrimitive(scene, o.id, o.shape, o.shapeOptions ?? {});
     }
@@ -139,6 +145,9 @@ async function restoreObject(manager: SceneManager, o: SerializedObject): Promis
         createdBy: o.createdBy,
         createdAt: o.createdAt,
     })
+    if (o.kind === "primitive" && o.color && /^#[0-9a-f]{6}$/i.test(o.color)) {
+        applyPrimitiveColor(node, o.color);
+    }
 }
 
 function restoreLegacy(manager: SceneManager, sceneData: any): void {

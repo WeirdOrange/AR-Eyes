@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { FiCrosshair, FiPlus, FiStar, FiTrash2 } from "react-icons/fi";
+import { useEffect, useRef, useState } from "react";
+import { FiCrosshair, FiPlus, FiSmartphone, FiStar, FiTrash2 } from "react-icons/fi";
 import { v4 as uuidv4 } from "uuid";
 import type { SceneManager } from "./SceneManager";
 import { useViewPointStore } from "./SceneStore";
@@ -110,13 +110,23 @@ export function ViewpointsPanel({ manager }: { manager: SceneManager | null }) {
 }
 
 // Viewer: a chip bar to jump between the saved views
-export function ViewpointBar({ manager }: { manager: SceneManager | null }) {
+export function ViewpointBar({ manager, initialId }: { manager: SceneManager | null; initialId?: string | null }) {
     const viewpoints = useViewPointStore((s) => s.viewpoints);
     const startId = useViewPointStore((s) => s.startId);
     const [activeId, setActiveId] = useState<string | null>(null);
+    const navRef = useRef<HTMLElement>(null);
+    const hasAny = viewpoints.length > 0;
 
-    if (viewpoints.length === 0) return null;
-    const current = activeId ?? startId;
+    useEffect(() => {
+        const el = navRef.current;
+        if (!el) return;
+        const stop = (e: Event) => e.preventDefault();
+        el.addEventListener("beforexrselect", stop);
+        return () => el.removeEventListener("beforexrselect", stop);
+    }, [hasAny]);
+
+    if (!hasAny) return null;
+    const current = activeId ?? initialId ?? startId;
 
     return (
         <nav
@@ -125,14 +135,26 @@ export function ViewpointBar({ manager }: { manager: SceneManager | null }) {
             style={{ marginBottom: "env(safe-area-inset-bottom)" }}
         >
             {viewpoints.map((v) => (
-                <button
-                    key={v.id}
-                    type="button"
-                    onClick={() => { setActiveId(v.id); manager?.applyViewpoint(v); }}
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs ${current === v.id ? "bg-dark-gray text-light-white" : "text-dark-gray hover:bg-light-blue"}`}
-                >
-                    {v.name}
-                </button>
+                <>
+                    <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => { setActiveId(v.id); manager?.applyViewpoint(v); }}
+                        className={`shrink-0 rounded-full px-3 py-1 text-xs ${current === v.id ? "bg-dark-gray text-light-white" : "text-dark-gray hover:bg-light-blue"}`}
+                    >
+                        {v.name}
+                    </button>
+                    <button
+                        type="button"
+                        aria-label="Start AR from this viewpoint"
+                        title="Start AR from this viewpoint"
+                        onClick={(e) => { e.stopPropagation(); void manager?.enterARAt(v); }}
+                        className="p-1"
+                    >
+                        <FiSmartphone />
+                    </button>
+                </>
+                
             ))}
         </nav>
     );

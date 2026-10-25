@@ -35,28 +35,7 @@ export function ModelUpload({ onUploaded }: { onUploaded: () => void }) {
         try {
             setProgress(0);
             const { data: { session } } = await supabase.auth.getSession();
-
-            // const res = await fetch("/api/uploadModel", {
-            //     method: "POST",
-            //     headers: {
-            //         "Content-Type": "application/json",
-            //         Authorization: `Bearer ${session?.access_token ?? ""}`,
-            //     },
-            //     body: JSON.stringify({ filename: file.name, size: file.size }),
-            // });
-            // if (!res.ok) throw new Error("Could not start the upload.");
-            // const { uploadUrl, key } = await res.json();
-
-            // await putWithProgress(uploadUrl, file, setProgress);
-
-            // const { error: dbError } = await supabase.from("models").insert({
-            //     user_id: user.id,
-            //     name: file.name.replace(/\.glb$/i, "").replace(/[-_]+/g, " ").trim() || "Model",
-            //     r2_model_path: key,
-            //     file_size_bytes: file.size,
-            //     visibility: "private",
-            // });
-            // if (dbError) throw dbError;
+            const authHeaders = { Authorization: `Bearer ${session?.access_token}` };
 
             const thumbnailBLOB = await generateThumbnail(file);
             const thumbnailFile = new File([thumbnailBLOB], `${file.name}_thumb.jpg`, {type: 'image/jpeg'});
@@ -66,7 +45,7 @@ export function ModelUpload({ onUploaded }: { onUploaded: () => void }) {
             const res = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(file.name)}`, {
                 method: "POST",
                 body: file,
-                headers: { 'Content-Type': 'model/gltf' }
+                headers: { ...authHeaders, 'Content-Type': 'model/gltf' }
             });
             const uploadData = await res.json();
             console.log("Upload response status:", uploadData);
@@ -74,7 +53,7 @@ export function ModelUpload({ onUploaded }: { onUploaded: () => void }) {
             const thumbRes = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(thumbnailFile.name)}`, {
                 method: "POST",
                 body: thumbnailFile,
-                headers: { 'Content-Type': 'application/octet-stream' }
+                headers: { ...authHeaders, 'Content-Type': 'application/octet-stream' }
             });
             const thumbData = await thumbRes.json();
 
@@ -96,7 +75,7 @@ export function ModelUpload({ onUploaded }: { onUploaded: () => void }) {
             }
             const {data, error} = await supabase.from('models')
                 .insert([modelPayload])
-                .select()
+                .select('*, public_profiles(name)')
                 .single();
 
             console.log("Upload response data:", data);

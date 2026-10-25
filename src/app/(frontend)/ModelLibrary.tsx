@@ -26,8 +26,9 @@ export default function ModelLibraryPage() {
     const uploadModel = async (file: File) => {
         console.log("Uploading model:", file);
         try {
-            const {data: {user}} = await supabase.auth.getUser();
-            if (!user) {
+            const {data: {session}} = await supabase.auth.getSession();
+            const authHeaders = { Authorization: `Bearer ${session?.access_token}` };
+            if (!session) {
                 alert("You must log in to upload models.")
                 return;
             }
@@ -40,15 +41,16 @@ export default function ModelLibraryPage() {
             const res = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(file.name)}`, {
                 method: "POST",
                 body: file,
-                headers: { 'Content-Type': 'model/gltf' }
+                headers: { ...authHeaders, 'Content-Type': 'model/gltf' }
             });
+            console.log("Upload response:", res);
             const uploadData = await res.json();
             console.log("Upload response status:", uploadData);
 
             const thumbRes = await fetch(`/api/uploadModel?fileName=${encodeURIComponent(thumbnailFile.name)}`, {
                 method: "POST",
                 body: thumbnailFile,
-                headers: { 'Content-Type': 'application/octet-stream' }
+                headers: { ...authHeaders, 'Content-Type': 'application/octet-stream' }
             });
             const thumbData = await thumbRes.json();
 
@@ -60,7 +62,7 @@ export default function ModelLibraryPage() {
             }
 
             const modelPayload = {
-                user_id: user.id,
+                user_id: session.user.id,
                 name: file.name.split('.')[0], // Name without extension
                 description: "",
                 r2_model_path: uploadData.url,

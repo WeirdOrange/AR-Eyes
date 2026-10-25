@@ -12,7 +12,7 @@ import {
     Quaternion,
     TransformNode,
     PointerDragBehavior,
-    type Mesh,
+    type Mesh, Matrix,
     Observer,
     // DynamicTexture, Layer  <- import these again if you re-enable the background below
     } from "@babylonjs/core";
@@ -20,7 +20,9 @@ import { GridMaterial } from "@babylonjs/materials/grid";
  
 import { MoveMeshCommand, ResizeMeshCommand, RotateMeshCommand } from "../WebXRComponents/Command.ts";
 import { SceneBuilderInput } from "./SceneBehaviors";
-import { useEditorStore, UseHistoryStore, type Viewpoint } from "./SceneStore";
+import { ViewpointGhost } from "./ViewPointGhost";
+import { occluderFirst, setOccluderXR } from "../FloorPlanner/WallBuilder";
+import { useEditorStore, UseHistoryStore, useViewPointStore, type Viewpoint } from "./SceneStore";
 import { setupCameraControls } from "./BBLCamera";
 import { canEdit, getMeta, markSystem, resolveSceneObject, setOutline, type SceneMode } from "./SceneObject";
 import { useSettingsStore, type CameraSettings } from "./SettingsStore.ts";
@@ -50,16 +52,20 @@ export class SceneManager {
     private groundPlane: Mesh;
     private hookedGizmos = new WeakSet<object>();
     private outlined: TransformNode | null = null;
-    private unsubscribeSelection: (() => void) | null = null;
 
-    // public attachPositionHistory: (gizmoAxis:any) => void;
-    // public attachRotationHistory: (gizmoAxis:any) => void;
-    // public attachRescaleHistory: (gizmoAxis:any) => void;
+    private ghost: ViewpointGhost | null = null;
+    private unsubscribeViewpoints: (() => void) | null = null;
+
+    private unsubscribeSelection: (() => void) | null = null;
+    private xrHelper: WebXRDefaultExperience | null = null;
+    private xrRig: TransformNode | null = null;
+    private currentViewpoint: Viewpoint | null = null;
 
     constructor(canvas: HTMLCanvasElement, mode: SceneMode = "edit") {
         this.mode = mode;
         this.engine = new Engine(canvas, true);
         this.scene = new Scene(this.engine);
+        this.scene.setRenderingOrder(0, occluderFirst);
         this.scene.fogMode = 3;
 
         // Scene Input Controls
@@ -111,7 +117,7 @@ export class SceneManager {
         this.groundPlane = gridPlane;
 
         const centerWorld: Vector3 = gridPlane.getBoundingInfo().boundingSphere.centerWorld;
-        const marker = MeshBuilder.CreateGeodesic("center",{size: 0.2 }, this.scene);
+        const marker = MeshBuilder.CreateGeodesic("center",{size: 0.05 }, this.scene);
         marker.position.copyFrom(centerWorld);
         
         const markerMat = new StandardMaterial("markerMat", this.scene);
@@ -121,6 +127,15 @@ export class SceneManager {
         marker.material = markerMat;
         marker.setParent(gridPlane);
         markSystem(marker);
+
+        this.ghost = new ViewpointGhost(this.scene);
+        this.unsubscribeViewpoints = useViewPointStore.subscribe((state) => {
+            const id = this.currentViewpoint?.id;
+            if (!id) return;
+            const vp = state.viewpoints.find((v) => v.id === id) ?? null;
+            this.currentViewpoint = vp;
+            this.ghost?.show(vp);
+        });
 
         if (this.mode === "edit") this.initEditing();
 
@@ -220,15 +235,29 @@ export class SceneManager {
 
     public captureViewpoint(): Pick<Viewpoint, "position" | "rotation"> {
         const r = (n: number) => Math.round(n * 1000) / 1000;
-        const p = this.camera.position;
-        const q = this.camera.rotation;
+        let p: Vector3, yaw: number, pitch: number;
+        if (this.inXR && this.xrHelper) {
+            const cam = this.xrHelper.baseExperience.camera;
+            p = cam.globalPosition;
+            const d = cam.getForwardRay(1).direction;
+            yaw = Math.atan2(d.x, d.z);
+            pitch = Math.asin(-d.y);
+        } else {
+            p = this.camera.position;
+            yaw = this.camera.rotation.y;
+            pitch = this.camera.rotation.x;
+        }
         return {
             position: { x: r(p.x), y: r(p.y), z: r(p.z) },
-            rotation: { x: r(q.x), y: r(q.y), z: r(q.z) },
+            rotation: { x: r(pitch), y: r(yaw), z: 0 },
         };
     }
 
     public applyViewpoint(vp: Viewpoint, animate = true): void {
+        this.currentViewpoint = vp;
+        this.ghost?.show(vp);
+        if (this.inXR) { this.anchorXRToViewpoint(vp); return; }
+
         const cam = this.camera;
         if (this.cameraFlight) {
             this.scene.onBeforeRenderObservable.remove(this.cameraFlight);
@@ -353,6 +382,58 @@ export class SceneManager {
     }
 
     // WebXR Settings
+    public get inXR(): boolean {
+        return this.xrHelper?.baseExperience.state === WebXRState.IN_XR;
+    }
+
+    private anchorXRToViewpoint(vp: Viewpoint): void {
+        const rig = this.xrRig;
+        const xrCam = this.xrHelper?.baseExperience.camera;
+        if (!rig || !xrCam || !xrCam.rotationQuaternion) return;
+
+        // xrCam.position / rotationQuaternion are LOCAL to the rig = the raw real-world pose
+        const fwd = new Vector3(0, 0, 1).rotateByQuaternionToRef(xrCam.rotationQuaternion, new Vector3());
+        const localYaw = Math.atan2(fwd.x, fwd.z);
+        const theta = vp.rotation.y - localYaw;
+
+        rig.rotationQuaternion = null;
+        rig.rotation.set(0, theta, 0);
+
+        const p = xrCam.position;
+        const rotated = Vector3.TransformCoordinates(new Vector3(p.x, 0, p.z), Matrix.RotationY(theta));
+        rig.position.set(vp.position.x - rotated.x, 0, vp.position.z - rotated.z); // y stays 0: real floor = scene floor
+    }
+
+    private anchorWhenTracking(): void {
+        const xr = this.xrHelper;
+        if (!xr) return;
+        const sm = xr.baseExperience.sessionManager;
+        let frames = 0;
+        const obs = sm.onXRFrameObservable.add(() => {
+            const tracking = xr.baseExperience.camera.position.y > 0.2;
+            if (!tracking && ++frames < 120) return;
+            sm.onXRFrameObservable.remove(obs);
+            if (this.currentViewpoint) this.anchorXRToViewpoint(this.currentViewpoint);
+        });
+    }
+
+    public async enterAR(): Promise<boolean> {
+        const xr = this.xrHelper;
+        if (!xr) return false;
+        try {
+            await xr.baseExperience.enterXRAsync("immersive-ar", "local-floor", xr.renderTarget);
+            return true;
+        } catch (e) {
+            console.error("Could not start AR", e);
+            return false;
+        }
+    }
+
+    public enterARAt(vp?: Viewpoint | null): Promise<boolean> {
+        if (vp) this.currentViewpoint = vp;   // set synchronously, before the session request
+        return this.enterAR();
+    }
+
     private async WebXRHelper(): Promise<any> {
         let xrHelper: WebXRDefaultExperience;
         console.log("Initializing WebXR AR...");
@@ -364,52 +445,34 @@ export class SceneManager {
                 },
                 optionalFeatures: true
             });
+            this.xrHelper = xrHelper;
             console.log("WebXR AR successfully initialized.");
 
-            // const featuresManager = xrHelper.baseExperience.featuresManager;
+            const rig = new TransformNode("xrRig", this.scene);
+            xrHelper.baseExperience.camera.parent = rig;
+            this.xrRig = rig;
 
-            // Ring Marker for hit-test placement
-            // const marker = MeshBuilder.CreateDisc("marker", {radius: 0.001, tessellation:12}, this.scene);
-            // const markerMaterial = new StandardMaterial("markerMat", this.scene);
-            // markerMaterial.diffuseColor = new Color3(0,1,0);
-            // marker.material = markerMaterial;
-            // marker.isVisible = false;
-            
-            // const hitTestFeature = featuresManager.enableFeature(
-            //     WebXRFeatureName.HIT_TEST,
-            //     'latest',
-            //     { entityTypes: ["plane"]}
-            // ) as WebXRHitTest;
-
-            // let lastHitResult: IWebXRHitResult | null = null;
-            // hitTestFeature.onHitTestResultObservable.add((results) => {
-            //     if (results.length > 0) {
-            //         // surface detected
-            //         marker.isVisible = true;
-            //         lastHitResult = results[0];
-
-            //         marker.position.copyFrom(lastHitResult.position);
-            //         if (lastHitResult.rotationQuaternion) {
-            //             marker.rotationQuaternion = lastHitResult.rotationQuaternion;
-            //         }
-            //     } else {
-            //         marker.isVisible = false;
-            //         lastHitResult = null;
-            //     }
-            // });
-
-            // Drop Mesh on Mobile Screen Tap
-            xrHelper.baseExperience.sessionManager.onXRFrameObservable.add(() => {
-
-            });
+            try {
+                xrHelper.baseExperience.featuresManager.enableFeature(
+                    WebXRFeatureName.DOM_OVERLAY, "latest", { element: "#xr-overlay" }, true, false
+                );
+            } catch (e) {
+                console.warn("DOM overlay unavailable", e);
+            }
 
             // On State Change Observable
             xrHelper.baseExperience.onStateChangedObservable.add((state) => {
-                console.log("WebXR State Changed: ", state);
-                if (state === 2) {
-                    console.log("WebXR AR Session Started.");
-                } else if (state === 1) {
-                    console.log("WebXR AR Session Ended.");
+                if (state === WebXRState.IN_XR) {
+                    this.groundPlane.setEnabled(false);
+                    this.scene.fogMode = Scene.FOGMODE_NONE;
+                    this.scene.clearColor = new Color4(0, 0, 0, 0);
+                    this.anchorWhenTracking();
+                } else if (state === WebXRState.NOT_IN_XR) {
+                    this.groundPlane.setEnabled(true);
+                    this.scene.fogMode = Scene.FOGMODE_LINEAR;
+                    this.scene.clearColor = previousClearColor;
+                    rig.position.setAll(0);
+                    rig.rotation.setAll(0);
                 }
             });
 
@@ -420,25 +483,18 @@ export class SceneManager {
                     this.groundPlane.setEnabled(false);
                     this.scene.fogMode = Scene.FOGMODE_NONE;
                     this.scene.clearColor = new Color4(0, 0, 0, 0);
+                    this.ghost?.setSuppressed(true);
+                    setOccluderXR(this.scene, true);
                     console.log("WebXR AR Session Started.");
                 } else if (state === WebXRState.NOT_IN_XR) {
                     this.groundPlane.setEnabled(true);
                     this.scene.fogMode = Scene.FOGMODE_LINEAR;
                     this.scene.clearColor = previousClearColor;
+                    this.ghost?.setSuppressed(false);
+                    setOccluderXR(this.scene, false);
                     console.log("WebXR AR Session Ended.");
                 }
             });
-
-            // this.scene.onPointerDown = (evt, pickInfo) => {
-            //     if (xrHelper?.baseExperience.state === 2 && lastHitResult && marker.isVisible) {
-            //         const box = MeshBuilder.CreateBox("droppedBox", {size:0.1}, this.scene);
-            //         box.position.copyFrom(lastHitResult.position);
-
-            //         const boxMat = new StandardMaterial("boxMat", this.scene);
-            //         boxMat.diffuseColor = Color3.Random();
-            //         box.material = boxMat;
-            //     }
-            // }
         } catch (error) {
             console.log("WebXR AR not supported or initialization failed: ", error)
         }

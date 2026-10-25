@@ -1,4 +1,6 @@
-import { Color3, Mesh, MeshBuilder, StandardMaterial, TransformNode, type Scene } from "@babylonjs/core";
+import { AbstractMesh, Color3, Mesh, MeshBuilder, StandardMaterial, SubMesh, TransformNode, type Scene } from "@babylonjs/core";
+
+export type WallType = "physical" | "occluder"
 
 export interface WallOpening {
     kind: "door" | "window";
@@ -9,12 +11,15 @@ export interface WallOpening {
 }
 
 export interface WallOptions {
-    length: number;     // metres, measured along the centre line
-    height: number;     // metres
-    thickness: number;  // metres
+    length: number;
+    height: number;
+    thickness: number;
     openings: WallOpening[];
-    color?: string;     // "#rrggbb"
+    color?: string;
+    type?: WallType; // undefined = "physical"
 }
+
+export const DEFAULT_WALL_COLOR = "#e8e6e1";
 
 const MIN_OPENING = 0.3;
 const END_MARGIN = 0.1;      // solid wall kept between an opening and a corner
@@ -32,6 +37,7 @@ export function readWallOptions(raw: unknown): WallOptions {
         height: clamp(num(o.height, 2.7), 0.5, 10),
         thickness: clamp(num(o.thickness, 0.2), 0.05, 1),
         color: typeof o.color === "string" && /^#[0-9a-f]{6}$/i.test(o.color) ? o.color : undefined,
+        type: o.type === "occluder" ? "occluder" : "physical",
         openings: openings.map((x: any): WallOpening => ({
             kind: x?.kind === "door" ? "door" : "window",
             offset: num(x?.offset, 0),
@@ -60,12 +66,46 @@ function material(scene: Scene, name: string, setup: (m: StandardMaterial) => vo
     setup(m);
     return m;
 }
-
-const wallMaterial = (scene: Scene, color: string) =>
-    material(scene, `wall_${color}`, (m) => {
-        m.diffuseColor = Color3.FromHexString(color);
+const wallMaterial = (scene: Scene, color: string) => {
+    const c = color.toLowerCase();
+    return material(scene, `wall_${c}`, (m) => {
+        m.diffuseColor = Color3.FromHexString(c);
         m.specularColor = new Color3(0.08, 0.08, 0.08);
     });
+};
+
+// Occluders: a faint ghost in the editor, depth-only (invisible) in AR.
+const occluderMeshes = new WeakSet<AbstractMesh>(); // a WeakSet, so no metadata that could confuse getMeta
+const xrScenes = new WeakSet<Scene>();
+
+function styleOccluder(m: StandardMaterial, inXR: boolean) {
+    if (inXR) {
+        m.disableColorWrite = true;  // writes depth, draws no colour
+        m.alpha = 1;
+    } else {
+        m.disableColorWrite = false;
+        m.diffuseColor = new Color3(0.2, 0.7, 0.9);
+        m.alpha = 0.3;
+    }
+}
+
+const occluderMaterial = (scene: Scene) =>
+    material(scene, "wall_occluder", (m) => {
+        m.backFaceCulling = false;
+        styleOccluder(m, xrScenes.has(scene));
+    });
+
+export function setOccluderXR(scene: Scene, inXR: boolean): void {
+    if (inXR) xrScenes.add(scene); else xrScenes.delete(scene);
+    const m = scene.getMaterialByName("wall_occluder");
+    if (m instanceof StandardMaterial) styleOccluder(m, inXR);
+}
+
+// Occluders must draw first so their depth hides everything behind them.
+export function occluderFirst(a: SubMesh, b: SubMesh): number {
+    const rank = (s: SubMesh) => (occluderMeshes.has(s.getMesh()) ? 0 : 1);
+    return rank(a) - rank(b) || a.getMesh().uniqueId - b.getMesh().uniqueId;
+}
 
 const glassMaterial = (scene: Scene) =>
     material(scene, "wall_glass", (m) => {
@@ -87,7 +127,7 @@ const doorMaterial = (scene: Scene) =>
     });
 
 /** Merges pieces into one mesh (one draw call) and parents it to the wall. Pieces are in wall-local space. */
-function mergeInto(root: TransformNode, pieces: (Mesh | null)[], mat: StandardMaterial, name: string): void {
+function mergeInto(root: TransformNode, pieces: (Mesh | null)[], mat: StandardMaterial, name: string, occluder = false): void {
     const list = pieces.filter((p): p is Mesh => p !== null);
     if (list.length === 0) return;
     const merged = list.length === 1 ? list[0] : Mesh.MergeMeshes(list, true, true);
@@ -95,6 +135,7 @@ function mergeInto(root: TransformNode, pieces: (Mesh | null)[], mat: StandardMa
     merged.name = name;
     merged.material = mat;
     merged.parent = root;
+    if (occluder) occluderMeshes.add(merged);
 }
 
 /** Fills `root` with the wall's meshes. Call it on an empty node (buildWall) or after clearing its children. */
@@ -150,8 +191,13 @@ export function populateWall(root: TransformNode, options: WallOptions): void {
         cursor = z1;
     }
     solids.push(box("segment", cursor, length + thickness / 2, 0, height));
-
-    mergeInto(root, solids, wallMaterial(scene, options.color ?? DEFAULT_COLOR), `${id}_wall`);
+    
+    if (options.type === "occluder") {
+        mergeInto(root, solids, occluderMaterial(scene), `${id}_occluder`, true);
+        for (const p of [...frames, ...glass, ...leaves]) p?.dispose();
+        return;
+    }
+    mergeInto(root, solids, wallMaterial(scene, options.color ?? DEFAULT_WALL_COLOR), `${id}_wall`);
     mergeInto(root, frames, frameMaterial(scene), `${id}_frames`);
     mergeInto(root, glass, glassMaterial(scene), `${id}_glass`);
     mergeInto(root, leaves, doorMaterial(scene), `${id}_doors`);
