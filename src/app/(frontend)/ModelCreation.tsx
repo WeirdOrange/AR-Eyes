@@ -9,7 +9,7 @@ import performance from '../assets/performance.png';
 import exporting from '../assets/export.png';
 import upload from '../assets/upload.png';
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DragNDropBox from "../Components/DragNDrop.tsx";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -29,7 +29,10 @@ const pipelineContent = [
 
 export default function ModelLibraryPage() {
     const isDesktop = useMediaQuery("(min-width: 768px)");
-    startTour("model-creation");
+
+    useEffect(() => {
+        startTour("model-creation");
+    }, [])
     
     // Upload Images
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);

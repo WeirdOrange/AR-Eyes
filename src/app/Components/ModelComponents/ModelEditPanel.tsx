@@ -6,7 +6,7 @@ import {
 } from "./ModelSceneManager";
 
 interface ModelEditPanelProps {
-     name: string;
+    name: string;
     onNameChange: (name: string) => void;
     edit: ModelEditState;
     onEditChange: (next: ModelEditState) => void;

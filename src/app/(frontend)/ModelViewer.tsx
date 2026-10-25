@@ -6,6 +6,9 @@ import { ModelSidebar } from "../Components/ModelComponents/ModelSidebar";
 import ModelEditPanel from "../Components/ModelComponents/ModelEditPanel";
 import SharePanel from "../Components/ModelComponents/SharePanel";
 import { applyEdits, fetchModel, getCurrentUserId, restoreOriginalModel, setThumbnail, updateModel, type ModelRecord, type Visibility } from "../Components/ModelComponents/ModelApi";
+import { canEdit } from "../Components/WebXRComponents/SceneObject";
+import { uploadModelThumbnail } from "../../api/ThumbnailHelper";
+import type { SceneBuilderPageProps } from "./SceneBuilder";
 
 export interface ModelViewerProps {
     id?: string;
@@ -16,7 +19,7 @@ export interface ModelViewerProps {
 
 type Panel = "edit" | "share" | null;
 
-export default function ModelViewer ({ selectedModelId, mode = "edit" }: SceneBuilderPageProps) {
+export default function ModelViewer ({ selectedSceneId, mode = "edit" }: SceneBuilderPageProps) {
     const reactCanvas = useRef(null);
     const managerRef = useRef<ModelSceneManager|null>(null);
     // const [isSceneReady, setIsSceneReady] = useState<boolean>(false);
@@ -24,7 +27,7 @@ export default function ModelViewer ({ selectedModelId, mode = "edit" }: SceneBu
     const { modelId } = useParams<{ modelId: string }>();
     const state = useLocation().state as ModelViewerProps | null;
     const navigate = useNavigate();
-    const id = selectedModelId || modelId || state?.id;
+    const id = selectedSceneId || modelId || state?.id;
 
     const [record, setRecord] = useState<ModelRecord | null>(null);
     const [recordError, setRecordError] = useState<string | null>(null);
@@ -256,6 +259,25 @@ export default function ModelViewer ({ selectedModelId, mode = "edit" }: SceneBu
         }
     };
 
+    const handleSetThumbnail = async () => {
+        const manager = managerRef.current;
+        if (!manager || !canEdit || thumbPending) return;
+
+        setThumbPending(true);
+        setSaveError(null);
+        manager.setCropBoxVisible(false); // keep the blue crop-box lines out of the picture
+        try {
+            const url = await uploadModelThumbnail(id, manager);
+            const updated = await updateModel(id, { r2_thumbnail_path: url });
+            setRecord(updated);
+        } catch (e) {
+            setSaveError(e instanceof Error ? e.message : "Couldn't set the thumbnail.");
+        } finally {
+            manager.setCropBoxVisible(panel === "edit");
+            setThumbPending(false);
+        }
+    };
+
     const togglePointCloud = () => {
         if (isPointCloudVisible) managerRef.current?.updatePointCloudToModel();
         else managerRef.current?.updateModelToPointCloud();
@@ -333,9 +355,11 @@ export default function ModelViewer ({ selectedModelId, mode = "edit" }: SceneBu
                     onApplyEdits={handleApplyEdits}
                     onRestoreOriginal={handleRestoreOriginal}
                     hasOriginal={Boolean(record?.r2_model_original_path)}
-                    bakeBusy={bakeBusy} thumbnailUrl={null} onSetThumbnail={function (): void {
-                        throw new Error("Function not implemented.");
-                    } } thumbBusy={false}                />
+                    bakeBusy={bakeBusy} 
+                    thumbnailUrl={null} 
+                    onSetThumbnail={handleSetThumbnail} 
+                    thumbBusy={false}
+                    />
             )}
  
             {panel === "share" && id && (

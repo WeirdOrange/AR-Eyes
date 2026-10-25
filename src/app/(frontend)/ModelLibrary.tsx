@@ -142,11 +142,11 @@ export default function ModelLibraryPage() {
                 setViewMode('explore');
             }
         })
+        startTour("model-library");
 
         return () => subscription.unsubscribe();
     }, [])
 
-    startTour("model-library");
     useEffect(() => {
         if (isLoadingAuth) return;
         console.log("Library Mode: ", viewMode)

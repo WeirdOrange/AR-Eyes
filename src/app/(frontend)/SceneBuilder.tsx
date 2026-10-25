@@ -40,7 +40,7 @@ export type objectProps = {
   depth?: number;
 };
 
-interface SceneBuilderPageProps {
+export interface SceneBuilderPageProps {
   selectedSceneId?: string;
   mode?: SceneMode;
 }
@@ -193,6 +193,8 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
 
     const handleResize = () => sceneManager.engine.resize();
     window.addEventListener("resize", handleResize)
+    
+    startTour(isEditor ? "scene-editor" : "scene-viewer", {force: isSceneReady});
 
     return () => {
       isMounted = false;
@@ -208,7 +210,6 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
     };
   }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
 
-  startTour(isEditor ? "scene-editor" : "scene-viewer", {force: isSceneReady});
 
   useEffect(() => {
     if (isEditor && !selectedSceneId && saveStatus === "saved") {
