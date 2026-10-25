@@ -1,7 +1,7 @@
 export interface Env {
     R2_MODELS_BUCKET: R2Bucket;
     R2_PUBLIC_DOMAIN: string;
-    SUPABASE_ANON_KEY: string;
+    R2_SUPABASE_ANON_KEY: string;
 }
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -19,17 +19,6 @@ const json = (body: object, status = 200) =>
         headers: { "Content-Type": "application/json" },
     });
     
-export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
-    const bucket: any = env.R2_MODELS_BUCKET;
-    return json({
-        host: new URL(request.url).host,
-        envKeys: Object.keys(env),
-        bucketType: typeof bucket,
-        bucketHasPut: typeof bucket?.put,
-        publicDomainType: typeof env.R2_PUBLIC_DOMAIN,
-    });
-};
-
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     console.log("Testing deploy log")
     try {
@@ -39,7 +28,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         }
         console.log("R2_MODELS_BUCKET", env.R2_MODELS_BUCKET)
         console.log("R2_PUBLIC_DOMAIN", env.R2_PUBLIC_DOMAIN)
-        console.log("SUPABASE_ANON_KEY", env.SUPABASE_ANON_KEY)
+        console.log("R2_SUPABASE_ANON_KEY", env.R2_SUPABASE_ANON_KEY)
         console.log("Starting upload model in page function")
 
         // Verify the Supabase session
@@ -47,7 +36,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         if (!token) return json({ success: false, error: "Unauthorized" }, 401);
         console.log("finish token")
         const authRes = await fetch(`https://db.weirdorange.me/auth/v1/user`, {
-            headers: { Authorization: `Bearer ${token}`, apikey: env.SUPABASE_ANON_KEY },
+            headers: { Authorization: `Bearer ${token}`, apikey: env.R2_SUPABASE_ANON_KEY },
         });
         if (!authRes.ok) return json({ success: false, error: "Unauthorized" }, 401);
         console.log("finish auth res")
