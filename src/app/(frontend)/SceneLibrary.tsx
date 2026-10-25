@@ -7,7 +7,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
 import { FiTrash2 } from "react-icons/fi";
-import { startTour } from "../Components/Tours/Tours.tsx";
+import { startTour } from "../Components/Tours/Tours.ts";
 
 export default function SceneLibraryPage() {
     const navigate = useNavigate();

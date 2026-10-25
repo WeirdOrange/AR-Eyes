@@ -15,7 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 import { useMediaQuery } from "../Components/ModelComponents/UseMediaQuery.ts";
-import { startTour } from "../Components/Tours/Tours.tsx";
+import { startTour } from "../Components/Tours/Tours.ts";
 // import { supabaseClient } from '../../supabaseClient.ts';
 
 const pipelineContent = [

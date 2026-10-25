@@ -9,8 +9,8 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { FiTrash2 } from "react-icons/fi";
 
 import { supabase } from "../../api/Supabase.ts";
-import { uploadModelAssets } from "../Components/ModelComponents/uploadModelAssets.ts";
-import { startTour } from "../Components/Tours/Tours.tsx";
+import { startTour } from "../Components/Tours/Tours.ts";
+import { uploadModelAssets } from "../Components/UploadModelAssets.ts";
 
 export default function ModelLibraryPage() {
     const navigate = useNavigate();
