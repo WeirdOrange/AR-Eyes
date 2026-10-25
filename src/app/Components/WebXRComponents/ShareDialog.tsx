@@ -5,7 +5,8 @@ import { useSceneMetaStore, useViewPointStore, type Visibility } from "./SceneSt
 export const VIEWER_BASE = "/s";
 export const EDITOR_BASE = "/Scene-Builder";
 
-export const viewerUrl = (sceneId: string) => `${window.location.origin}${VIEWER_BASE}/${sceneId}`;
+export const viewerUrl = (sceneId: string, viewpointId?: string | null) =>
+    `${window.location.origin}${VIEWER_BASE}/${sceneId}${viewpointId ? `?vp=${encodeURIComponent(viewpointId)}` : ""}`;
 export const editorPath = (sceneId: string) => `${EDITOR_BASE}/${sceneId}`;
 
 const OPTIONS: { value: Visibility; label: string; hint: string }[] = [
@@ -20,9 +21,6 @@ interface ShareDialogProps {
     sceneId: string;
     saveNow: () => Promise<boolean>;
 }
-
-export const viewerUrl = (sceneId: string, viewpointId?: string | null) =>
-    `${window.location.origin}${VIEWER_BASE}/${sceneId}${viewpointId ? `?vp=${encodeURIComponent(viewpointId)}` : ""}`;
 
 export function ShareDialog({ open, onClose, sceneId, saveNow }: ShareDialogProps) {
     const title = useSceneMetaStore((s) => s.title);
@@ -181,7 +179,7 @@ export function ShareDialog({ open, onClose, sceneId, saveNow }: ShareDialogProp
                                 </select>
                             </div>
                         )}
-                        
+
                         <label className="block text-xs font-medium" htmlFor="share-link">Link</label>
                         <div className="mt-1 flex gap-2">
                             <input
