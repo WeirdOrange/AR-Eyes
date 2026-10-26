@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { SceneComponentProp } from "./ObjectProperty";
 import { useEditorStore, UseHistoryStore } from "../SceneStore";
 import { ChangeColorCommand } from "../Command";
-import { canEdit, getMeta } from "../SceneObject";
+import {  getMeta } from "../SceneObject";
 import { getPrimitiveColor } from "../ObjectColor";
 import { ColorField } from "./ColorField";
 
@@ -26,7 +26,7 @@ export const ColorProperty = ({ manager }: SceneComponentProp) => {
             <ColorField
                 label="Colour"
                 value={getPrimitiveColor(node) ?? "#ffffff"}
-                disabled={!canEdit(manager.mode, node)}
+                disabled={manager.mode !== "edit"}
                 onCommit={(hex) => UseHistoryStore.getState().executeCommand(new ChangeColorCommand(node.id, hex), manager)}
             />
         </div>

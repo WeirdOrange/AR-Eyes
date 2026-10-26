@@ -31,6 +31,7 @@ import { SettingsDialog } from "../Components/WebXRComponents/SettingsDialog.tsx
 import { FiSettings } from "react-icons/fi";
 import { ViewpointBar } from "../Components/WebXRComponents/ViewPointPanel.tsx";
 import { WebXRSessionManager } from "@babylonjs/core";
+import { QuickColorBar } from "../Components/WebXRComponents/ObjectProperty/QuickColorBar.tsx";
 
 export type objectProps = {
   itemID: string;
@@ -245,7 +246,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
         {arSupported && isSceneReady && (
             <button
                 onClick={() => void manager?.enterAR()}
-                className="absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-dark-gray px-5 py-2 text-sm text-light-white shadow"
+                className="absolute bottom-24 w-full h-full left-1/2 -translate-x-1/2 rounded-full bg-dark-gray px-5 py-2 text-sm text-light-white shadow"
             >
                 View in AR
             </button>
@@ -256,12 +257,13 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
  
     {/* Editor: properties panel. Viewer: read-only info sheet. */}
     <ShowObjectProperty manager={manager} />
+    {isEditor && isSceneReady && <QuickColorBar manager={manager} />}
  
     {isEditor && (
       <>
         <div className="absolute right-12 top-2 z-101 flex items-center gap-4 font-barlow border-">
           <div data-tour="save-status">
-            {saveLabel && <span className="text-xs font-dm text-dark-gray" role="status">{saveLabel}</span>}
+            {saveLabel && <span className="text-sm font-dm text-dark-gray" role="status">{saveLabel}</span>}
             <button
               onClick={() => setShareOpen(true)}
               disabled={!canSave}

@@ -151,8 +151,8 @@ export function ShareDialog({ open, onClose, sceneId, saveNow }: ShareDialogProp
                                     onChange={() => changeVisibility(o.value)}
                                 />
                                 <span>
-                                    <span className="block text-sm font-medium">{o.label}</span>
-                                    <span className="block text-xs opacity-70">{o.hint}</span>
+                                    <span className="block text-sm font-medium w-full">{o.label}</span>
+                                    <span className="block text-xs opacity-70 w-full">{o.hint}</span>
                                 </span>
                             </label>
                         ))}

@@ -84,12 +84,12 @@ interface SaveModelRequest {
     taskId: string;
     name: string;
     description?: string;
-    quality?: string;
+    visibility: string;
     screenshotBase64?: string;
 }
 
 app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Response) => {
-    const { taskId, name, description, quality, screenshotBase64 } = req.body;
+    const { taskId, name, description, visibility, screenshotBase64 } = req.body;
 
     if (!taskId || !name) {
         return res.status(400).json({error: 'Missing required fields: taskId, name'});
@@ -193,7 +193,7 @@ app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Resp
                 r2_ply_path: plyUrl,
                 r2_thumbnail_path: screenshotUrl,
                 file_size_bytes: fileSizeBytes,
-                visibility: 'public', // TODO: PRIVACY SETTINGS
+                visibility: visibility, 
                 created_at: new Date().toISOString(),
                 modified_at: new Date().toISOString()
             }]);

@@ -80,19 +80,10 @@ export const Mesh2AppearanceProperty = ({ manager }: SceneComponentProp) => {
     const inputClass = "w-auto text-purple-gray border border-text m-2 text-center disabled:opacity-50";
 
     return (
-        <div className="property-content-2 grid grid-cols-3">
+        <div className="property-content-2 grid grid-cols-2">
             <label className="meshWidth w-full pl-4 pr-4 mt-2 flex gap-2 font-afacad text-left text-sm">
                 Width:
             </label>
-
-            <label className="meshLength w-full pl-4 pr-4 mt-2 flex gap-2 font-afacad text-left text-sm">
-                Length:
-            </label>
-
-            <label className="meshHeight w-full pl-4 pr-4 mt-2 flex gap-2 font-afacad text-left text-sm">
-                Height:
-            </label>
-
             <input
                 type="number" step="0.1"
                 ref={widthRef}
@@ -101,6 +92,10 @@ export const Mesh2AppearanceProperty = ({ manager }: SceneComponentProp) => {
                 onKeyDown={handleKeyDown}
                 className={`meshWidth ${inputClass}`}
             />
+
+            <label className="meshLength w-full pl-4 pr-4 mt-2 flex gap-2 font-afacad text-left text-sm">
+                Length:
+            </label>
             <input
                 type="number" step="0.1"
                 ref={lengthRef}
@@ -109,6 +104,10 @@ export const Mesh2AppearanceProperty = ({ manager }: SceneComponentProp) => {
                 onKeyDown={handleKeyDown}
                 className={`meshLength ${inputClass}`}
             />
+
+            <label className="meshHeight w-full pl-4 pr-4 mt-2 flex gap-2 font-afacad text-left text-sm">
+                Height:
+            </label>
             <input
                 type="number" step="0.1"
                 ref={heightRef}
@@ -117,14 +116,6 @@ export const Mesh2AppearanceProperty = ({ manager }: SceneComponentProp) => {
                 onKeyDown={handleKeyDown}
                 className={`meshHeight ${inputClass}`}
             />
-
-            <div></div>
-            <div></div>
-            <div className="grid grid-cols-3">
-                <div></div>
-                <TbLockDown />
-                <TbLockPin />
-            </div>
         </div>
     )
 }

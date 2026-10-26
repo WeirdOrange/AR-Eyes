@@ -14,7 +14,7 @@ const s3 = (): S3Client =>
     (s3Client ??= new S3Client({
         region: "auto",
         endpoint: `https://${env("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`,
-        credentials: { accessKeyId: env("R2_ACCESS_KEY_ID"), secretAccessKey: env("R2_SECRET_ACCESS_KEY") },
+        credentials: { accessKeyId: env("R2_ACCESS_KEY"), secretAccessKey: env("R2_SECRET_KEY") },
     }));
 
 let supabaseClient: SupabaseClient | null = null;
@@ -23,8 +23,6 @@ const supabaseAdmin = (): SupabaseClient =>
         auth: { persistSession: false, autoRefreshToken: false },
     }));
 
-// Same rule ModelLibrary.tsx uses to turn a stored URL back into a bucket key. Your keys have no folder
-// (the upload function stores `${uuid}_${name}` at the bucket root), so this just drops the leading "/".
 const keyOf = (stored: string): string => new URL(stored).pathname.substring(1);
 
 export const editDeps: EditDeps = {
@@ -52,8 +50,6 @@ export const editDeps: EditDeps = {
     },
 
     async write({ buffer, contentType, nameHint }) {
-        // Same naming as your upload function: `${uuid}_${safeName}` at the bucket root, no prefix.
-        // nameHint only contains letters, digits, "-" and ".", the characters your safeName allows.
         const Key = `${randomUUID()}_${nameHint}`;
         await s3().send(new PutObjectCommand({ Bucket: env("R2_BUCKET_NAME"), Key, Body: buffer, ContentType: contentType }));
         return `${env("R2_PUBLIC_DOMAIN").replace(/\/+$/, "")}/${Key}`;

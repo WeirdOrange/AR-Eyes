@@ -7,6 +7,8 @@ import { getMeta } from "../SceneObject";
 import { Mesh1LayoutProperty } from "./Mesh1Layout";
 import { Mesh2AppearanceProperty } from "./Mesh2Size";
 import { ObjectInfoSheet } from "../ObjectInfoSheet";
+import { WallProperty } from "../../FloorPlanner/WallProperty";
+import { ColorProperty } from "./ColorProperty";
 
 export type SceneComponentProp = {
   manager: SceneManager | null;
@@ -30,6 +32,7 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
 
   const meta = getMeta(node);
   const locked = !!meta?.locked;
+  const isWall = meta?.shape === "wall";
 
   const handleToggleLock = () => {
     executeCommand(new LockMeshCommand(selectedMeshId, !locked), manager);
@@ -41,7 +44,7 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
   };
 
   return (
-    <div className="absolute flex flex-col z-100 w-1/3 md:w-1/5 max-h-[96%] right-4 top-12 bg-steel-gray overflow-hidden rounded-xl">
+    <div className="absolute flex flex-col z-100 w-1/3 md:w-1/5 max-h-[96%] right-4 top-20 bg-light-white overflow-hidden rounded-xl">
       <h2 className="pt-3 font-afacad">Properties</h2>
       <div className="flex flex-col gap-2 text-sm overflow-y-auto overflow-x-hidden
         [&::-webkit-scrollbar]:w-1
@@ -50,16 +53,14 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
         [&::-webkit-scrollbar-thumb]:rounded-full
         [&::-webkit-scrollbar-thumb]:bg-scrollbar-thumb">
 
-        <div className="bg-trendy-blue mt-2 ml-4 mr-4 h-24 rounded-md">
-
-        </div>
         <h3 className="text-sm -mb-1 text-text font-afacad text-right pr-4 truncate">
           {meta?.name ?? selectedMeshId}
         </h3>
 
-        <div className="w-auto mb-4">
+        <div className="w-auto mb-4 text-dark-gray">
           <Mesh1LayoutProperty manager={manager} />
           <Mesh2AppearanceProperty manager={manager} />
+          {isWall ? <WallProperty manager={manager} /> : <ColorProperty manager={manager} />}
 
           <div className="w-full pl-4 pr-4 mt-4 flex flex-col gap-1">
             <button

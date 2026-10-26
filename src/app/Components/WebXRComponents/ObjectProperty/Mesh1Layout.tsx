@@ -76,7 +76,7 @@ export const Mesh1LayoutProperty = ({ manager }: SceneComponentProp) => {
             <div className="grow border-t text-text"></div>
         </div>
 
-        <div className="property-content grid grid-cols-3">
+        <div className="property-content grid grid-cols-2">
             {([["x", xRef], ["y", yRef], ["z", zRef]] as const).map(([axis, ref]) => (
                 <div key={axis} className={`${axis} w-full pl-4 pr-4 mt-2 flex gap-2`}>
                     <label className="w-fit font-afacad text-left text-sm">

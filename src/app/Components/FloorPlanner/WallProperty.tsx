@@ -28,8 +28,8 @@ export const WallProperty = ({ manager }: SceneComponentProp) => {
     const doors = options.openings.filter((o) => o.kind === "door").length;
     const windows = options.openings.length - doors;
 
-    const change = (patch: Partial<WallOptions>) => {
-        if (!editable) return;
+    const change = (patch: Partial<WallOptions>, ignoreLock = false) => {
+        if (!editable && !ignoreLock) return;
         setError(null);
         executeCommand(new UpdateWallCommand(node.id, options, { ...options, ...patch }), manager);
     };
@@ -86,8 +86,8 @@ export const WallProperty = ({ manager }: SceneComponentProp) => {
                 <ColorField
                     label="Colour"
                     value={options.color ?? DEFAULT_WALL_COLOR}
-                    disabled={!editable}
-                    onCommit={(hex) => change({ color: hex })}
+                    disabled={manager.mode !== "edit"}
+                    onCommit={(hex) => change({ color: hex }, true)}
                 />
             )}
 

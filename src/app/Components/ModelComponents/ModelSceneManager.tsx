@@ -148,8 +148,8 @@ export class ModelSceneManager {
         // Camera
         this.camera = new ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 10, Vector3.Zero(), this.scene);
         this.camera.attachControl(canvas, true);
-        this.camera.wheelPrecision = 100
-        this.camera.speed = 100
+        this.camera.wheelPrecision = 50
+        this.camera.speed = 50
         
         // Lighting
         const light = new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
@@ -532,7 +532,7 @@ export class ModelSceneManager {
                 this.arFit = ModelSceneManager.AR_TARGET_METERS / longest;
             }
             const shown = longest * this.arFit;
-            this.arDistance = Math.min(5, Math.max(0.8, shown * 1.5));
+            this.arDistance = Math.min(5, Math.max(0.4, shown * 1.5));
         }
         this.applyEditState(this.editState);
 
