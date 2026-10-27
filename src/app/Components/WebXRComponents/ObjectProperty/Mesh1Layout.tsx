@@ -66,17 +66,17 @@ export const Mesh1LayoutProperty = ({ manager }: SceneComponentProp) => {
         if (e.key === "Enter") e.currentTarget.blur(); // blur commits
     };
 
-    const inputClass = "w-full text-purple-gray -mr-2 disabled:opacity-50";
+    const inputClass = "w-auto text-dark-gray border border-text m-2 text-center disabled:opacity-50";
 
     return (
         <>
-        <div className="properties relative flex items-center pl-2 pr-2 -mb-1">
+        <div className="properties relative flex items-center pl-2 pr-2 mb-1">
             <div className="grow border-t "></div>
             <span className="shrink mx-4 font-afacad">Layout</span>
             <div className="grow border-t"></div>
         </div>
 
-        <div className="property-content grid grid-cols-2">
+        <div className="property-content grid grid-cols-2 pl-2 pr-2">
             {([["x", xRef], ["y", yRef], ["z", zRef]] as const).map(([axis, ref]) => (
                 <>
                     <label className="w-fit font-afacad text-left text-sm">

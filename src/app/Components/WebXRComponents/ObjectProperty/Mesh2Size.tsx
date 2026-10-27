@@ -77,7 +77,7 @@ export const Mesh2AppearanceProperty = ({ manager }: SceneComponentProp) => {
         if (e.key === "Enter") e.currentTarget.blur(); // blur commits (once)
     };
 
-    const inputClass = "w-auto text-purple-gray border border-text m-2 text-center disabled:opacity-50";
+    const inputClass = "w-auto text-dark-gray border border-text m-2 text-center disabled:opacity-50";
 
     return (
         <div className="property-content-2 grid grid-cols-2">

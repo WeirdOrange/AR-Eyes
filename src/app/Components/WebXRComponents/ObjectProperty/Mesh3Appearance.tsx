@@ -60,7 +60,7 @@ export const Mesh1LayoutProperty = ({ manager }: SceneComponentProp) => {
                 type="number" 
                 ref={xRef} 
                 onChange={(e) => handlePositionChange("x", e.target.value)} 
-                className="w-auto text-purple-gray"
+                className="w-auto text-dark-gray"
                 />
             </div>
             <div className="y w-full pl-4 pr-4 mt-2 flex gap-2">
@@ -71,7 +71,7 @@ export const Mesh1LayoutProperty = ({ manager }: SceneComponentProp) => {
                 type="number" 
                 ref={yRef}
                 onChange={(e) => handlePositionChange("y", e.target.value)} 
-                className="w-auto text-purple-gray"
+                className="w-auto text-dark-gray"
                 />
             </div>
             <div className="z w-full pl-4 pr-4 mt-2 flex gap-2">
@@ -82,7 +82,7 @@ export const Mesh1LayoutProperty = ({ manager }: SceneComponentProp) => {
                 type="number"
                 ref={zRef}
                 onChange={(e) => handlePositionChange("z", e.target.value)} 
-                className="w-auto text-purple-gray"
+                className="w-auto text-dark-gray"
                 />
             </div>
         </div>
