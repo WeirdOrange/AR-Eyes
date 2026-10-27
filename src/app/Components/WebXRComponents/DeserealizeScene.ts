@@ -13,6 +13,7 @@ import { getMeta, listSceneObjects, tagObject, type ObjectKind } from "./SceneOb
 import { useViewPointStore, type Viewpoint } from "./SceneStore";
 import { buildWall, readWallOptions } from "../FloorPlanner/WallBuilder";
 import { applyPrimitiveColor, getPrimitiveColor } from "./ObjectColor";
+import { readFloorPlan, useFloorPlanStore, type SavedFloorPlan } from "../FloorPlanner/FloorPlanStore";
 
 interface Vec3 {x: number, y: number, z: number};
 interface Quat extends Vec3 {w: number};
@@ -39,6 +40,7 @@ export interface SerializedScene {
     objects: SerializedObject[];
     viewpoints?: Viewpoint[];
     startViewpointId?: string | null;
+    floorPlan?: SavedFloorPlan;
 }
 
 export const SerializeSceneData = (manager: SceneManager) => {
@@ -75,7 +77,11 @@ export const SerializeSceneData = (manager: SceneManager) => {
     }
 
     const { viewpoints, startId } = useViewPointStore.getState();
-    return { version: 2, objects, viewpoints, startViewpointId: startId };
+    const fp = useFloorPlanStore.getState();
+    const floorPlan = fp.plan.walls.length + fp.plan.zones.length > 0 || fp.builtIds.length > 0
+        ? { plan: fp.plan, defaultHeight: fp.defaultHeight, builtIds: fp.builtIds, builtSignature: fp.builtSignature }
+        : undefined;
+    return { version: 2, objects, viewpoints, startViewpointId: startId, floorPlan };
 }
 
 const isNum = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -87,6 +93,11 @@ function loadViewpoints(sceneData: any): void {
     const list: Viewpoint[] = Array.isArray(sceneData.viewpoints) ? sceneData.viewpoints.filter(isViewpoint) : [];
     const start = list.some((v) => v.id === sceneData.startViewpointId) ? sceneData.startViewpointId : null;
     useViewPointStore.getState().setAll(list, start);
+}
+
+function loadFloorPlan(sceneData: any): void {
+    const saved = readFloorPlan(sceneData.floorPlan);
+    if (saved) useFloorPlanStore.getState().load(saved);
 }
 
 function applyTransform(node: TransformNode, o: {position: Vec3; rotation: any; scaling: Vec3}): void {

@@ -76,7 +76,7 @@ export default function App() {
             </Route>
             
             {/* Testing */}
-            <Route path="/Test" element={<AuthenticationPage />} />
+            <Route path="/Test" element={<ConnectCameraPage />} />
         </Routes>
       </Router>
     </AuthProvider>

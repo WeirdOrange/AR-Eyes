@@ -1,5 +1,5 @@
 import { Circle, Group, Layer, Line, Rect, Shape, Stage } from "react-konva";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { v4 as uuidv4 } from "uuid";
 import type { Context } from "konva/lib/Context";
 import type { KonvaEventObject } from "konva/lib/Node";
@@ -17,10 +17,45 @@ import {
 } from "./FloorPlanTypes";
 import { DEFAULT_WALL_COLOR, type WallType } from "./WallBuilder";
 import { ColorField } from "../WebXRComponents/ObjectProperty/ColorField";
+import { planSignature, useFloorPlanStore } from "./FloorPlanStore";
 
-const SNAP_CORNER_M = 0.25;  // a new point this close to a corner snaps onto it
-const HIT_WALL_M = 0.3;      // how close the pointer must be to a wall to target it
 const CLICK_DRAG_PX = 4;     // movement beyond this turns a click into a drag
+const SNAP_CORNER_PX = 12;  // snap radius is now in pixels, so it feels the same at every zoom
+const HIT_WALL_PX = 15;
+
+interface View { zoom: number; cx: number; cy: number } // cx, cy = plan point (metres) at the middle of the canvas
+const DEFAULT_VIEW: View = { zoom: 1, cx: 0, cy: 0 };
+const ZOOM_MIN = 0.25;
+const ZOOM_MAX = 6;
+const ZOOM_STEP = 1.25;
+const PAN_LIMIT_M = 200;
+
+const clampZoom = (z: number) => Math.min(Math.max(z, ZOOM_MIN), ZOOM_MAX);
+const clampCentre = (n: number) => Math.min(Math.max(n, -PAN_LIMIT_M), PAN_LIMIT_M);
+
+// Zoom so the plan point under `anchor` (canvas pixels) stays under it.
+function zoomAround(v: View, area: { w: number; h: number }, anchor: Point, nextZoom: number): View {
+    const zoom = clampZoom(nextZoom);
+    if (zoom === v.zoom) return v;
+    const s0 = PX_PER_METER * v.zoom;
+    const s1 = PX_PER_METER * zoom;
+    const dx = anchor.x - area.w / 2;
+    const dy = anchor.y - area.h / 2;
+    return { zoom, cx: clampCentre(v.cx + dx / s0 - dx / s1), cy: clampCentre(v.cy + dy / s0 - dy / s1) };
+}
+
+function panBy(v: View, dxPx: number, dyPx: number): View {
+    const s = PX_PER_METER * v.zoom;
+    return { ...v, cx: clampCentre(v.cx - dxPx / s), cy: clampCentre(v.cy - dyPx / s) };
+}
+
+// Metres between minor grid lines: 0.5 m at 100%, coarser when zoomed out, finer when zoomed in.
+function gridStep(scale: number): number {
+    let step = 0.5;
+    while (step * scale < 12) step *= 2;
+    while (step * scale > 80) step /= 2;
+    return step;
+}
 
 const COLORS = {
     wall: "#475569",
@@ -39,9 +74,9 @@ type Tool = "select" | "wall" | "door" | "window" | "zone";
 const TOOLS: { id: Tool; label: string; key: string; hint: string }[] = [
     { id: "select", label: "Select", key: "1", hint: "Click a wall, door or window to edit it. Delete removes it." },
     { id: "wall", label: "Wall", key: "2", hint: "Drag to draw a wall, or click to start and click again to keep going. Shift locks the angle. Esc or Enter finishes." },
-    { id: "zone", label: "Furniture", key: "5", hint: "Drag to draw a box for a piece of furniture or a section, then name it in the panel. It becomes a 3D box when you build." },
-    { id: "door", label: "Door", key: "3", hint: "Move over a wall and click to place a door." },
-    { id: "window", label: "Window", key: "4", hint: "Move over a wall and click to place a window." },
+    { id: "zone", label: "Furniture", key: "3", hint: "Drag to draw a box for a piece of furniture or a section, then name it in the panel. It becomes a 3D box when you build." },
+    { id: "door", label: "Door", key: "4", hint: "Move over a wall and click to place a door." },
+    { id: "window", label: "Window", key: "5", hint: "Move over a wall and click to place a window." },
 ];
  
 type Selection = { kind: "wall" | "opening" | "zone"; id: string } | null;
@@ -74,10 +109,8 @@ const isTypingTarget = (t: EventTarget | null) => {
     return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
 };
 
-function makeGridDrawer(w: number, h: number, major: boolean) {
-    const step = PX_PER_METER / 2;
-    const ox = w / 2;
-    const oy = h / 2;
+function makeGridDrawer(w: number, h: number, major: boolean, scale: number, ox: number, oy: number) {
+    const step = gridStep(scale) * scale;
     return (ctx: Context, shape: KonvaShape) => {
         ctx.beginPath();
         for (let k = -Math.ceil(ox / step); k <= Math.ceil((w - ox) / step); k++) {
@@ -166,12 +199,12 @@ interface FloorPlanEditorProps {
 }
 
 export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlanEditorProps) {
-    const [plan, setPlan] = useState<FloorPlan>(EMPTY_PLAN);
+    const [plan, setPlan] = useState<FloorPlan>(() => useFloorPlanStore.getState().plan);
     const [past, setPast] = useState<FloorPlan[]>([]);
     const [future, setFuture] = useState<FloorPlan[]>([]);
 
     const [tool, setTool] = useState<Tool>("wall");
-    const [defaultHeight, setDefaultHeight] = useState(DEFAULT_WALL_HEIGHT);
+    const [defaultHeight, setDefaultHeight] = useState(() => useFloorPlanStore.getState().defaultHeight);
     const [snapStep, setSnapStep] = useState(0.1);
 
     const [selection, setSelection] = useState<Selection>(null);
@@ -180,6 +213,8 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
     
     const [ghost, setGhost] = useState<OpeningGhost | null>(null);
     const [hoverWallId, setHoverWallId] = useState<string | null>(null);
+    const measured = useRef(false);
+    measured.current = true;
     const [size, setSize] = useState({ w: 800, h: 500 });
     const [notice, setNotice] = useState<string | null>(null);
 
@@ -197,6 +232,21 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
         draftRef.current = d;
         setDraftState(d);
     };
+    useEffect(() => {
+        useFloorPlanStore.getState().setPlan(plan, defaultHeight);
+    }, [plan, defaultHeight]);
+
+    const builtIds = useFloorPlanStore((s) => s.builtIds);
+    const builtSignature = useFloorPlanStore((s) => s.builtSignature);
+    const signature = useMemo(() => planSignature(plan, defaultHeight), [plan, defaultHeight]);
+    const unbuilt = (hasContent || builtIds.length > 0) && signature !== builtSignature;
+
+    const fitted = useRef(false);
+    useEffect(() => {
+        if (fitted.current || !measured.current) return;
+        fitted.current = true;
+        if (hasContent) fitToContent();
+    }, [size]);
 
     useEffect(() => {
         const el = containerRef.current;
@@ -208,13 +258,45 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
         return () => observer.disconnect();
     }, []);
 
-    const ox = size.w / 2;
-    const oy = size.h / 2;
-    const toPx = (p: Point): Point => ({ x: ox + p.x * PX_PER_METER, y: oy + p.y * PX_PER_METER });
-    const toPlan = (px: Point): Point => ({ x: (px.x - ox) / PX_PER_METER, y: (px.y - oy) / PX_PER_METER });
- 
-    const minorGrid = useMemo(() => makeGridDrawer(size.w, size.h, false), [size.w, size.h]);
-    const majorGrid = useMemo(() => makeGridDrawer(size.w, size.h, true), [size.w, size.h]);
+    const [view, setView] = useState<View>(DEFAULT_VIEW);
+    const viewRef = useRef(view);
+    const sizeRef = useRef(size);
+    useEffect(() => { viewRef.current = view; sizeRef.current = size; });
+    // Updates the ref immediately so several wheel events in one frame don't overwrite each other.
+    const commitView = useCallback((v: View) => { viewRef.current = v; setView(v); }, []);
+
+    const scale = PX_PER_METER * view.zoom; // pixels per metre
+    const hitWallM = Math.max(WALL_THICKNESS / 2, HIT_WALL_PX / scale);
+
+    const toPx = (p: Point): Point => ({ x: size.w / 2 + (p.x - view.cx) * scale, y: size.h / 2 + (p.y - view.cy) * scale });
+    const toPlan = (px: Point): Point => ({ x: view.cx + (px.x - size.w / 2) / scale, y: view.cy + (px.y - size.h / 2) / scale });
+    const { x: ox, y: oy } = toPx({ x: 0, y: 0 }); // where the plan's origin sits on screen (the origin cross uses these)
+
+    const minorGrid = useMemo(() => makeGridDrawer(size.w, size.h, false, scale, ox, oy), [size.w, size.h, scale, ox, oy]);
+    const majorGrid = useMemo(() => makeGridDrawer(size.w, size.h, true, scale, ox, oy), [size.w, size.h, scale, ox, oy]);
+
+    const zoomBy = (factor: number) => {
+        const s = sizeRef.current;
+        commitView(zoomAround(viewRef.current, s, { x: s.w / 2, y: s.h / 2 }, viewRef.current.zoom * factor));
+    };
+
+    const fitToContent = () => {
+        const pts: Point[] = [
+            ...plan.corners,
+            ...plan.zones.flatMap((z) => [{ x: z.x, y: z.y }, { x: z.x + z.width, y: z.y + z.depth }]),
+        ];
+        if (pts.length === 0) { commitView(DEFAULT_VIEW); return; }
+        const xs = pts.map((p) => p.x);
+        const ys = pts.map((p) => p.y);
+        const minX = Math.min(...xs), maxX = Math.max(...xs);
+        const minY = Math.min(...ys), maxY = Math.max(...ys);
+        const pad = 80; // px of breathing room
+        const zoom = clampZoom(Math.min(
+            (size.w - pad) / (Math.max(maxX - minX, 1) * PX_PER_METER),
+            (size.h - pad) / (Math.max(maxY - minY, 1) * PX_PER_METER),
+        ));
+        commitView({ zoom, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 });
+    };
 
     const commit = (next: FloorPlan) => {
         setPast((p) => [...p.slice(-49), plan]);
@@ -240,7 +322,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
 
     const nearestCorner = (p: Point): Corner | null => {
         let best: Corner | null = null;
-        let bestDist = SNAP_CORNER_M;
+        let bestDist = SNAP_CORNER_PX / scale;
         for (const c of plan.corners) {
             const d = distance(c, p);
             if (d < bestDist) { best = c; bestDist = d; }
@@ -410,7 +492,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
             const geo = wall ? wallGeometry(plan, wall) : null;
             if (!geo) continue;
             const pr = projectOnWall(p, geo);
-            if (Math.abs(pr.s - o.offset) <= o.width / 2 + 0.05 && pr.dist <= WALL_THICKNESS / 2 + 0.15) {
+            if (Math.abs(pr.s - o.offset) <= o.width / 2 + 0.05 && pr.dist <= hitWallM) {
                 return { kind: "opening", id: o.id };
             }
         }
@@ -419,7 +501,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
             const geo = wallGeometry(plan, w);
             if (!geo) continue;
             const pr = projectOnWall(p, geo);
-            if (pr.dist <= HIT_WALL_M && (!best || pr.dist < best.dist)) best = { id: w.id, dist: pr.dist };
+            if (pr.dist <= hitWallM && (!best || pr.dist < best.dist)) best = { id: w.id, dist: pr.dist };
         }
 
         if (best) return { kind: "wall", id: best.id };
@@ -436,7 +518,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
             const geo = wallGeometry(plan, wall);
             if (!geo) continue;
             const pr = projectOnWall(p, geo);
-            if (pr.dist < HIT_WALL_M && (!best || pr.dist < best.dist)) best = { wall, length: geo.length, s: pr.s, dist: pr.dist };
+            if (pr.dist <= hitWallM && (!best || pr.dist < best.dist)) best = { wall, length: geo.length, s: pr.s, dist: pr.dist };
         }
         if (!best) return null;
  
@@ -470,6 +552,116 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
     };
  
     const cancelDraft = () => { setDraft(null); setZoneDraft(null); };
+    const cancelDraftRef = useRef(cancelDraft);
+    useEffect(() => { cancelDraftRef.current = cancelDraft; });
+
+    const spaceRef = useRef(false);
+    const [spaceHeld, setSpaceHeld] = useState(false);
+
+    useEffect(() => {
+        const set = (v: boolean) => { spaceRef.current = v; setSpaceHeld(v); };
+        const down = (e: KeyboardEvent) => {
+            if (e.code !== "Space" || isTypingTarget(e.target) || (e.target as HTMLElement | null)?.tagName === "BUTTON") return;
+            e.preventDefault();
+            set(true);
+        };
+        const up = (e: KeyboardEvent) => { if (e.code === "Space") set(false); };
+        const blur = () => set(false);
+        window.addEventListener("keydown", down);
+        window.addEventListener("keyup", up);
+        window.addEventListener("blur", blur);
+        return () => {
+            window.removeEventListener("keydown", down);
+            window.removeEventListener("keyup", up);
+            window.removeEventListener("blur", blur);
+        };
+    }, []);
+
+    // Wheel zoom, middle-mouse / Space pan, two-finger pinch + pan.
+    useEffect(() => {
+        const el = containerRef.current;
+        if (!el) return;
+
+        const pointers = new Map<number, Point>();
+        let pinch: { dist: number; mid: Point } | null = null;
+        let pan: { id: number; last: Point } | null = null;
+
+        const local = (e: MouseEvent): Point => {
+            const r = el.getBoundingClientRect();
+            return { x: e.clientX - r.left, y: e.clientY - r.top };
+        };
+        const twoFingers = () => {
+            const [a, b] = [...pointers.values()];
+            return { dist: Math.hypot(a.x - b.x, a.y - b.y), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+        };
+
+        const onWheel = (e: WheelEvent) => {
+            e.preventDefault();
+            const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+            const k = e.ctrlKey ? 0.01 : 0.0015; // trackpad pinch arrives as ctrl+wheel with small deltas
+            const v = viewRef.current;
+            commitView(zoomAround(v, sizeRef.current, local(e), v.zoom * Math.exp(-dy * k)));
+        };
+
+        const onDown = (e: PointerEvent) => {
+            if ((e.target as Element).closest("[data-zoom-ui]")) return;
+            pointers.set(e.pointerId, local(e));
+
+            if (pointers.size >= 2) {
+                e.stopPropagation();      // an extra finger must not start drawing
+                cancelDraftRef.current(); // and whatever the first finger began is dropped
+                pan = null;
+                pinch = pointers.size === 2 ? twoFingers() : null;
+                return;
+            }
+            if (e.button === 1 || (e.button === 0 && spaceRef.current)) {
+                e.preventDefault();
+                e.stopPropagation();
+                pan = { id: e.pointerId, last: local(e) };
+            }
+        };
+
+        const onMove = (e: PointerEvent) => {
+            if (!pointers.has(e.pointerId)) return; // plain mouse hover isn't tracked
+            const p = local(e);
+            pointers.set(e.pointerId, p);
+
+            if (pointers.size >= 2) {
+                e.stopPropagation();
+                if (!pinch || pinch.dist < 1) return;
+                const now = twoFingers();
+                let v = zoomAround(viewRef.current, sizeRef.current, pinch.mid, viewRef.current.zoom * (Math.max(now.dist, 1) / pinch.dist));
+                v = panBy(v, now.mid.x - pinch.mid.x, now.mid.y - pinch.mid.y);
+                pinch = now;
+                commitView(v);
+                return;
+            }
+            if (pan && pan.id === e.pointerId) {
+                e.stopPropagation();
+                commitView(panBy(viewRef.current, p.x - pan.last.x, p.y - pan.last.y));
+                pan = { id: pan.id, last: p };
+            }
+        };
+
+        const onUp = (e: PointerEvent) => {
+            pointers.delete(e.pointerId);
+            pinch = pointers.size === 2 ? twoFingers() : null;
+            if (pan && pan.id === e.pointerId) pan = null;
+        };
+
+        el.addEventListener("wheel", onWheel, { passive: false });
+        el.addEventListener("pointerdown", onDown, true);
+        el.addEventListener("pointermove", onMove, true);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+        return () => {
+            el.removeEventListener("wheel", onWheel);
+            el.removeEventListener("pointerdown", onDown, true);
+            el.removeEventListener("pointermove", onMove, true);
+            window.removeEventListener("pointerup", onUp);
+            window.removeEventListener("pointercancel", onUp);
+        };
+    }, [commitView]);
  
     const chooseTool = (next: Tool) => {
         setTool(next);
@@ -589,6 +781,9 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
             if (key === "escape") { if (draftRef.current || zoneDraftRef.current) cancelDraft(); else setSelection(null); return; }
             if (key === "enter") { cancelDraft(); return; } // finish a chain of walls
             if ((key === "delete" || key === "backspace") && selection) { e.preventDefault(); deleteSelection(); return; }
+            if (mod && (key === "+" || key === "=")) { e.preventDefault(); zoomBy(ZOOM_STEP); return; }
+            if (mod && (key === "-" || key === "_")) { e.preventDefault(); zoomBy(1 / ZOOM_STEP); return; }
+            if (key === "0") { e.preventDefault(); fitToContent(); return; }
             const picked = TOOLS.find((t) => t.key === key);
             if (picked) chooseTool(picked.id);
         };
@@ -598,8 +793,16 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
 
     
     const handleBuild = () => {
-        const count = extrudeFloorPlan(manager, plan, defaultHeight, userId);
-        if (count === 0) { setNotice("Draw a wall or a furniture box first."); return; }
+        if (!manager) return;
+        if (!hasContent && builtIds.length === 0) { setNotice("Draw a wall or a furniture box first."); return; }
+
+        const live = builtIds.filter((id) => manager.getObject(id)?.isEnabled());
+        if (live.length > 0 && !window.confirm(
+            "This replaces the walls and furniture boxes built from this plan. " +
+            "Changes you made to them in 3D (moving a box, recolouring a wall) will be lost. Continue?"
+        )) return;
+
+        extrudeFloorPlan(manager, plan, defaultHeight, userId);
         onClose();
     };
  
@@ -607,16 +810,16 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
         if (plan.walls.length > 0 && !window.confirm("Discard this floor plan? Its walls haven't been built yet.")) return;
         onClose();
     };
- 
+
     const clearAll = () => {
-        if (plan.walls.length === 0) return;
-        if (!window.confirm("Remove everything from this floor plan?")) return;
+        if (!hasContent) return;
+        if (!window.confirm("Remove everything from this floor plan? What's already built in 3D stays until you rebuild.")) return;
         commit(EMPTY_PLAN);
         setSelection(null);
         setDraft(null);
     };
 
-    const wallThicknessPx = WALL_THICKNESS * PX_PER_METER;
+    const wallThicknessPx = WALL_THICKNESS * scale;
     const totalLength = plan.walls.reduce((sum, w) => sum + (wallGeometry(plan, w)?.length ?? 0), 0);
     const hint = TOOLS.find((t) => t.id === tool)?.hint ?? "";
     const draftLength = draft ? distance(draft.start, draft.current) : 0;
@@ -634,8 +837,8 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
  
         const a = toPx(geo.a);
         const t = wallThicknessPx;
-        const x0 = (o.offset - o.width / 2) * PX_PER_METER;
-        const w = o.width * PX_PER_METER;
+        const x0 = (o.offset - o.width / 2) * scale;
+        const w = o.width * scale;
         const tint = style.ghost ? (style.ok ? COLORS.ok : COLORS.bad) : o.kind === "door" ? COLORS.door : COLORS.window;
  
         const swing: number[] = [];
@@ -811,7 +1014,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
         <div role="dialog" aria-modal="true" aria-label="Floor plan editor" className="fixed inset-0 z-110 flex flex-col bg-light-white font-dm text-dark-gray">
             {/* Toolbar */}
             <div className="flex flex-wrap items-center gap-2 overflow-x-auto border-b border-gray-300 bg-white px-3 py-2 text-xs">
-                <button type="button" onClick={requestClose} className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-100">
+                <button type="button" onClick={onClose} className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-100">
                     ← Back to 3D
                 </button>
  
@@ -856,6 +1059,19 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
                 </button>
  
                 <div className="ml-auto" />
+
+                {unbuilt && (
+                    <span className="rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-amber-900">Changes not in 3D yet</span>
+                )}
+                <button
+                    type="button"
+                    onClick={handleBuild}
+                    disabled={(!hasContent && builtIds.length === 0) || !manager}
+                    className="rounded-md bg-dark-gray px-4 py-1.5 font-bold text-light-white disabled:opacity-40"
+                >
+                    {builtIds.length > 0 ? "Update 3D" : "Build walls"}
+                </button>
+
                 <button
                     type="button"
                     onClick={handleBuild}
@@ -871,7 +1087,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
                 <div
                     ref={containerRef}
                     className="relative min-h-0 flex-1 select-none overflow-hidden bg-white"
-                    style={{ touchAction: "none", cursor: tool === "select" ? "default" : "crosshair" }}
+                    style={{ touchAction: "none", cursor: spaceHeld ? "grab" : tool === "select" ? "default" : "crosshair" }}
                 >
                     <Stage
                         width={size.w}
@@ -897,8 +1113,8 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
                                         key={z.id}
                                         x={p.x}
                                         y={p.y}
-                                        width={z.width * PX_PER_METER}
-                                        height={z.depth * PX_PER_METER}
+                                        width={z.width * scale}
+                                        height={z.depth * scale}
                                         fill={z.color}
                                         opacity={0.35}
                                         stroke={selected ? COLORS.selected : z.color}
@@ -983,6 +1199,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
                         let deg = (geo.angle * 180) / Math.PI;
                         if (deg > 90 || deg <= -90) deg += 180; // keep the text upright
                         const emphasised = (selection?.kind === "wall" && selection.id === w.id) || hoverWallId === w.id;
+                        if (!geo || geo.length * scale < 36) return null;
                         return (
                             <div
                                 key={`label-${w.id}`}
@@ -1000,7 +1217,7 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
                             <div
                                 key={`zone-label-${z.id}`}
                                 className="pointer-events-none absolute truncate rounded bg-white/80 px-1.5 py-0.5 text-center text-[11px] leading-none text-gray-800"
-                                style={{ left: c.x, top: c.y, transform: "translate(-50%, -50%)", maxWidth: Math.max(z.width * PX_PER_METER - 4, 24) }}
+                                style={{ left: c.x, top: c.y, transform: "translate(-50%, -50%)", maxWidth: Math.max(z.width * scale - 4, 24) }}
                             >
                                 {z.label || "Furniture"}
                             </div>
@@ -1047,6 +1264,37 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
                             <b>{fmt(hoveredGeo.length)}</b> long · {fmt(effectiveHeight(hoveredWall, defaultHeight))} high
                         </Tip>
                     )}
+
+                    <div data-zoom-ui className="absolute right-2 top-2 z-20 flex items-center overflow-hidden rounded-md border border-gray-300 bg-white/95 text-xs shadow">
+                        <button
+                            type="button"
+                            aria-label="Zoom out"
+                            title="Zoom out (-)"
+                            onClick={() => zoomBy(1 / ZOOM_STEP)}
+                            disabled={view.zoom <= ZOOM_MIN + 1e-6}
+                            className="px-2.5 py-1.5 hover:bg-gray-100 disabled:opacity-40"
+                        >
+                            −
+                        </button>
+                        <button
+                            type="button"
+                            title="Fit the plan to the screen (0)"
+                            onClick={fitToContent}
+                            className="min-w-12 border-x border-gray-300 px-2 py-1.5 tabular-nums hover:bg-gray-100"
+                        >
+                            {Math.round(view.zoom * 100)}%
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Zoom in"
+                            title="Zoom in (+)"
+                            onClick={() => zoomBy(ZOOM_STEP)}
+                            disabled={view.zoom >= ZOOM_MAX - 1e-6}
+                            className="px-2.5 py-1.5 hover:bg-gray-100 disabled:opacity-40"
+                        >
+                            +
+                        </button>
+                    </div>
  
                     {notice && (
                         <div role="status" className="absolute left-1/2 top-2 z-30 max-w-[90%] -translate-x-1/2 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs text-amber-900 shadow">

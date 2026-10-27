@@ -3,10 +3,11 @@ import type { SceneManager } from "../WebXRComponents/SceneManager";
 import {v4 as uuidv4} from 'uuid';
 import { tagObject } from "../WebXRComponents/SceneObject";
 import { UseHistoryStore } from "../WebXRComponents/SceneStore";
-import { AddExistingObjectCommand } from "../WebXRComponents/Command";
+import { AddExistingObjectCommand, RebuildFloorPlanCommand } from "../WebXRComponents/Command";
 import { effectiveHeight, MIN_WALL_LENGTH, WALL_THICKNESS, wallGeometry, type Corner, type FloorPlan, type Wall } from "./FloorPlanTypes";
 import { buildWall, type WallOptions } from "./WallBuilder";
 import { applyPrimitiveColor } from "../WebXRComponents/ObjectColor";
+import { useFloorPlanStore, planSignature } from "./FloorPlanStore";
 
 export function createExtrudedWalls( 
     manager: SceneManager, 
@@ -135,8 +136,13 @@ export function extrudeFloorPlan(
         ids.push(id);
     }
 
-    if (ids.length > 0) {
-        UseHistoryStore.getState().executeCommand(new AddExistingObjectCommand(ids), manager);
+    const store = useFloorPlanStore.getState();
+    if (ids.length > 0 || store.builtIds.length > 0) {
+        UseHistoryStore.getState().executeCommand(
+            new RebuildFloorPlanCommand(store.builtIds, ids, store.builtSignature, planSignature(plan, defaultHeight)),
+            manager
+        );
     }
+    return ids.length;
     return ids.length;
 }

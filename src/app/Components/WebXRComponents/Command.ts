@@ -12,6 +12,7 @@ import { useEditorStore } from "./SceneStore";
 import { applyHiddenState, applyLockState, applyName, getMeta, tagObject } from "./SceneObject";
 import { populateWall, type WallOptions } from "../FloorPlanner/WallBuilder";
 import { applyPrimitiveColor, getPrimitiveColor } from "./ObjectColor";
+import { useFloorPlanStore } from "../FloorPlanner/FloorPlanStore";
 
 export interface InputCommand {
     // UNDO AND EXECUTE ACTIONS THROUGH COMMANDS
@@ -332,4 +333,43 @@ export class UpdateWallCommand implements InputCommand {
  
     execute(manager: SceneManager): void { this.apply(manager, this.next); }
     undo(manager: SceneManager): void { this.apply(manager, this.previous); }
+}
+
+export class RebuildFloorPlanCommand implements InputCommand {
+    private oldIds: string[];
+    private newIds: string[];
+    private oldSignature: string | null;
+    private newSignature: string;
+    private hidden: string[] = []; // only the old objects this command actually hid
+
+    constructor(oldIds: string[], newIds: string[], oldSignature: string | null, newSignature: string) {
+        this.oldIds = [...oldIds];
+        this.newIds = [...newIds];
+        this.oldSignature = oldSignature;
+        this.newSignature = newSignature;
+    }
+
+    execute(manager: SceneManager): void {
+        this.hidden = [];
+        for (const id of this.oldIds) {
+            const node = findObject(manager, id);
+            if (!node || !node.isEnabled()) continue; // already deleted in 3D: leave it deleted
+            node.setEnabled(false);
+            this.hidden.push(id);
+            deselectIfSelected(id);
+        }
+        for (const id of this.newIds) findObject(manager, id)?.setEnabled(true);
+        useFloorPlanStore.getState().setBuilt(this.newIds, this.newSignature);
+    }
+
+    undo(manager: SceneManager): void {
+        for (const id of this.newIds) {
+            const node = findObject(manager, id);
+            if (!node) continue;
+            node.setEnabled(false);
+            deselectIfSelected(id);
+        }
+        for (const id of this.hidden) findObject(manager, id)?.setEnabled(true);
+        useFloorPlanStore.getState().setBuilt(this.oldIds, this.oldSignature);
+    }
 }

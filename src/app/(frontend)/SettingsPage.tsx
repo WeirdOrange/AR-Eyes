@@ -74,7 +74,7 @@ export default function AccountSettingsPage () {
         <>
             <NavigationBar />
             
-            <div className="w-dvw h-dvh flex items-center justify-center bg-light-white bg-linear-to-br from-indigo-50 to-white">
+            <div className="w-svw h-svh flex items-center justify-center bg-light-white bg-linear-to-br from-indigo-50 to-white pt-4 pb-4">
                 <div className="w-full max-w-2xl px-8 bg-white">
                     <h1 className="text-3xl font-bold font-barlow text-dark-black mb-2">Account Settings</h1>
                     <p className="text-gray-600 mb-8">Update your public profile details.</p>

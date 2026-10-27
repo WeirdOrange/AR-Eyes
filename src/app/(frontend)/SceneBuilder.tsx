@@ -4,34 +4,37 @@ import { Link, useLocation } from "react-router-dom";
 
 import { startTour } from "../Components/Tours/Tours";
 import { FiHelpCircle } from "react-icons/fi";
+import { FiSettings } from "react-icons/fi";
+import { WebXRSessionManager } from "@babylonjs/core";
+import { v4 as uuidv4 } from 'uuid';
  
+import { supabase } from "../../api/Supabase.ts";
+import type { Session } from "@supabase/supabase-js";
+
 import { SceneManager } from "../Components/WebXRComponents/SceneManager.ts";
 import type { SceneMode } from "../Components/WebXRComponents/SceneObject.ts";
+
 import {
-  useEditorStore,
-  UseHistoryStore,
-  useSceneMetaStore,
-  useViewPointStore,
+  useEditorStore, UseHistoryStore,
+  useSceneMetaStore, useViewPointStore,
   type Visibility,
 } from "../Components/WebXRComponents/SceneStore.ts";
+import { useAutoSave } from "../Components/WebXRComponents/AutoSaving.ts";
+import { deserializeSceneData } from "../Components/WebXRComponents/DeserealizeScene.ts";
+import { useFloorPlanStore } from "../Components/FloorPlanner/FloorPlanStore.ts";
  
-import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty/ObjectProperty.tsx";
 import { Sidebar } from "../Components/WebXRComponents/SceneSidebar.tsx";
 import { ToolsTab } from "../Components/WebXRComponents/ToolTab.tsx";
-import { ShareDialog, editorPath } from "../Components/WebXRComponents/ShareDialog.tsx";
-import { ViewerBar } from "../Components/WebXRComponents/Viewbar.tsx";
 import FloorPlanEditor from "../Components/FloorPlanner/FloorPlanCanvas.tsx";
-import { v4 as uuidv4 } from 'uuid';
-import { supabase } from "../../api/Supabase.ts";
-import { useAutoSave } from "../Components/WebXRComponents/AutoSaving.ts";
-import type { Session } from "@supabase/supabase-js";
-import { deserializeSceneData } from "../Components/WebXRComponents/DeserealizeScene.ts";
 import { useSceneShortcuts } from "../Components/WebXRComponents/UseSceneShortcuts.ts";
 import { SettingsDialog } from "../Components/WebXRComponents/SettingsDialog.tsx";
-import { FiSettings } from "react-icons/fi";
-import { ViewpointBar } from "../Components/WebXRComponents/ViewPointPanel.tsx";
-import { WebXRSessionManager } from "@babylonjs/core";
 import { QuickColorBar } from "../Components/WebXRComponents/ObjectProperty/QuickColorBar.tsx";
+
+import ShowObjectProperty from "../Components/WebXRComponents/ObjectProperty/ObjectProperty.tsx";
+import { ShareDialog, editorPath } from "../Components/WebXRComponents/ShareDialog.tsx";
+import { ViewerBar } from "../Components/WebXRComponents/Viewbar.tsx";
+import { ViewpointBar } from "../Components/WebXRComponents/ViewPointPanel.tsx";
+
 
 export type objectProps = {
   itemID: string;
@@ -100,6 +103,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
   useEffect(() => {
     if (!reactCanvas.current) return;
     let isMounted = true;
+    useFloorPlanStore.getState().reset();
     const meta = useSceneMetaStore.getState();
     meta.reset();
     
@@ -208,6 +212,7 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
       useEditorStore.getState().setSelectedMeshId(null);
       useSceneMetaStore.getState().reset();
       useViewPointStore.getState().reset();
+      useFloorPlanStore.getState().reset();
     };
   }, []); // Note to self: DO NOT ADD ANYTHING HERE TO MAKE IT LOAD AGAIN
 
