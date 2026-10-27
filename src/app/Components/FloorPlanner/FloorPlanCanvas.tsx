@@ -1013,73 +1013,75 @@ export default function FloorPlanEditor ({ manager, onClose, userId }: FloorPlan
     return (
         <div role="dialog" aria-modal="true" aria-label="Floor plan editor" className="fixed inset-0 z-110 flex flex-col bg-light-white font-dm text-dark-gray">
             {/* Toolbar */}
-            <div className="flex flex-wrap items-center gap-2 overflow-x-auto border-b border-gray-300 bg-white px-3 py-2 text-xs">
-                <button type="button" onClick={onClose} className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-100">
-                    ← Back to 3D
-                </button>
- 
-                <div role="group" aria-label="Tools" className="flex gap-1">
-                    {TOOLS.map((t) => (
-                        <button
-                            key={t.id}
-                            type="button"
-                            aria-pressed={tool === t.id}
-                            title={`${t.label} (${t.key})`}
-                            onClick={() => chooseTool(t.id)}
-                            className={`rounded-md border px-3 py-1 ${tool === t.id ? "border-dark-gray bg-dark-gray text-light-white" : "border-gray-300 hover:bg-gray-100"}`}
+            <div className="flex-col flex-wrap items-center gap-2 overflow-x-auto border-b border-gray-300 bg-white px-3 py-2 text-xs">
+                <div>
+                    <button type="button" onClick={onClose} className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-100">
+                        ← Back to 3D
+                    </button>
+    
+                    <div role="group" aria-label="Tools" className="flex gap-1">
+                        {TOOLS.map((t) => (
+                            <button
+                                key={t.id}
+                                type="button"
+                                aria-pressed={tool === t.id}
+                                title={`${t.label} (${t.key})`}
+                                onClick={() => chooseTool(t.id)}
+                                className={`rounded-md border px-3 py-1 ${tool === t.id ? "border-dark-gray bg-dark-gray text-light-white" : "border-gray-300 hover:bg-gray-100"}`}
+                            >
+                                {t.label} <span className="opacity-60">{t.key}</span>
+                            </button>
+                        ))}
+                    </div>
+    
+                    <div className="flex gap-1">
+                        <button type="button" onClick={undo} disabled={past.length === 0} title="Undo (Ctrl+Z)" className="rounded-md border border-gray-300 px-2 py-1 hover:bg-gray-100 disabled:opacity-40">↶</button>
+                        <button type="button" onClick={redo} disabled={future.length === 0} title="Redo (Ctrl+Shift+Z)" className="rounded-md border border-gray-300 px-2 py-1 hover:bg-gray-100 disabled:opacity-40">↷</button>
+                    </div>
+    
+                    <label className="flex items-center gap-1">
+                        Snap
+                        <select
+                            value={String(snapStep)}
+                            onChange={(e) => setSnapStep(parseFloat(e.target.value))}
+                            className="rounded-md border border-gray-300 bg-white px-1 py-1"
                         >
-                            {t.label} <span className="opacity-60">{t.key}</span>
-                        </button>
-                    ))}
+                            <option value="0.5">0.5 m</option>
+                            <option value="0.25">0.25 m</option>
+                            <option value="0.1">0.1 m</option>
+                            <option value="0">Off</option>
+                        </select>
+                    </label>
+    
+                    <NumberField inline label="Wall height" value={defaultHeight} min={WALL_HEIGHT_LIMITS.min} max={WALL_HEIGHT_LIMITS.max} onCommit={changeDefaultHeight} />
+    
+                    <button type="button" onClick={clearAll} disabled={plan.walls.length === 0} className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-100 disabled:opacity-40">
+                        Clear
+                    </button>
                 </div>
- 
-                <div className="flex gap-1">
-                    <button type="button" onClick={undo} disabled={past.length === 0} title="Undo (Ctrl+Z)" className="rounded-md border border-gray-300 px-2 py-1 hover:bg-gray-100 disabled:opacity-40">↶</button>
-                    <button type="button" onClick={redo} disabled={future.length === 0} title="Redo (Ctrl+Shift+Z)" className="rounded-md border border-gray-300 px-2 py-1 hover:bg-gray-100 disabled:opacity-40">↷</button>
-                </div>
- 
-                <label className="flex items-center gap-1">
-                    Snap
-                    <select
-                        value={String(snapStep)}
-                        onChange={(e) => setSnapStep(parseFloat(e.target.value))}
-                        className="rounded-md border border-gray-300 bg-white px-1 py-1"
+                
+                <div>
+                    {unbuilt && (
+                        <span className="rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-amber-900">Changes not in 3D yet</span>
+                    )}
+                    <button
+                        type="button"
+                        onClick={handleBuild}
+                        disabled={(!hasContent && builtIds.length === 0) || !manager}
+                        className="rounded-md bg-dark-gray px-4 py-1.5 font-bold text-light-white disabled:opacity-40"
                     >
-                        <option value="0.5">0.5 m</option>
-                        <option value="0.25">0.25 m</option>
-                        <option value="0.1">0.1 m</option>
-                        <option value="0">Off</option>
-                    </select>
-                </label>
- 
-                <NumberField inline label="Wall height" value={defaultHeight} min={WALL_HEIGHT_LIMITS.min} max={WALL_HEIGHT_LIMITS.max} onCommit={changeDefaultHeight} />
- 
-                <button type="button" onClick={clearAll} disabled={plan.walls.length === 0} className="rounded-md border border-gray-300 px-3 py-1 hover:bg-gray-100 disabled:opacity-40">
-                    Clear
-                </button>
- 
-                <div className="ml-auto" />
+                        {builtIds.length > 0 ? "Update 3D" : "Build walls"}
+                    </button>
 
-                {unbuilt && (
-                    <span className="rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-amber-900">Changes not in 3D yet</span>
-                )}
-                <button
-                    type="button"
-                    onClick={handleBuild}
-                    disabled={(!hasContent && builtIds.length === 0) || !manager}
-                    className="rounded-md bg-dark-gray px-4 py-1.5 font-bold text-light-white disabled:opacity-40"
-                >
-                    {builtIds.length > 0 ? "Update 3D" : "Build walls"}
-                </button>
-
-                <button
-                    type="button"
-                    onClick={handleBuild}
-                    disabled={plan.walls.length === 0 || !manager}
-                    className="rounded-md bg-dark-gray px-4 py-1.5 font-bold text-light-white disabled:opacity-40"
-                >
-                    Build walls
-                </button>
+                    <button
+                        type="button"
+                        onClick={handleBuild}
+                        disabled={plan.walls.length === 0 || !manager}
+                        className="rounded-md bg-dark-gray px-4 py-1.5 font-bold text-light-white disabled:opacity-40"
+                    >
+                        Build walls
+                    </button>
+                </div>
             </div>
  
             <div className="flex min-h-0 flex-1 flex-col md:flex-row">

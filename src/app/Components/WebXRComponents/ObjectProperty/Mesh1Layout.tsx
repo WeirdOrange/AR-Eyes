@@ -71,14 +71,14 @@ export const Mesh1LayoutProperty = ({ manager }: SceneComponentProp) => {
     return (
         <>
         <div className="properties relative flex items-center pl-2 pr-2 -mb-1">
-            <div className="grow border-t text-text"></div>
-            <span className="shrink mx-4 text-text font-afacad">Layout</span>
-            <div className="grow border-t text-text"></div>
+            <div className="grow border-t "></div>
+            <span className="shrink mx-4 font-afacad">Layout</span>
+            <div className="grow border-t"></div>
         </div>
 
         <div className="property-content grid grid-cols-2">
             {([["x", xRef], ["y", yRef], ["z", zRef]] as const).map(([axis, ref]) => (
-                <div key={axis} className={`${axis} w-full pl-4 pr-4 mt-2 flex gap-2`}>
+                <>
                     <label className="w-fit font-afacad text-left text-sm">
                         {axis.toUpperCase()}:
                     </label>
@@ -91,7 +91,7 @@ export const Mesh1LayoutProperty = ({ manager }: SceneComponentProp) => {
                         onKeyDown={handleKeyDown}
                         className={inputClass}
                     />
-                </div>
+                </>
             ))}
         </div>
         </>

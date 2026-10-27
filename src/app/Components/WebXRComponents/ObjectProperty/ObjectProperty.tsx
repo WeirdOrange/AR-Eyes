@@ -44,7 +44,7 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
   };
 
   return (
-    <div className="absolute flex flex-col z-100 w-1/3 md:w-1/5 max-h-[96%] right-4 top-20 bg-light-white overflow-hidden rounded-xl">
+    <div className="absolute flex flex-col z-100 w-1/3 md:w-1/5 max-h-[96%] right-4 top-20 bg-light-white overflow-hidden rounded-xl text-dark-gray">
       <h2 className="pt-3 font-afacad">Properties</h2>
       <div className="flex flex-col gap-2 text-sm overflow-y-auto overflow-x-hidden
         [&::-webkit-scrollbar]:w-1
@@ -53,7 +53,7 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
         [&::-webkit-scrollbar-thumb]:rounded-full
         [&::-webkit-scrollbar-thumb]:bg-scrollbar-thumb">
 
-        <h3 className="text-sm -mb-1 text-text font-afacad text-right pr-4 truncate">
+        <h3 className="text-sm -mb-1 text-dark-gray font-afacad text-right pr-4 truncate">
           {meta?.name ?? selectedMeshId}
         </h3>
 
@@ -65,7 +65,7 @@ export default function ShowObjectProperty({ manager }: SceneComponentProp) {
           <div className="w-full pl-4 pr-4 mt-4 flex flex-col gap-1">
             <button
               onClick={handleToggleLock}
-              className="font-afacad text-sm rounded-md py-2 border border-text hover:bg-black/10"
+              className="font-afacad text-sm rounded-md py-2 border border-dark-gray hover:bg-black/10"
             >
               {locked ? "Unlock object" : "Lock object"}
             </button>

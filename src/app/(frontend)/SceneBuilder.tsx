@@ -262,7 +262,6 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
  
     {/* Editor: properties panel. Viewer: read-only info sheet. */}
     <ShowObjectProperty manager={manager} />
-    {isEditor && isSceneReady && <QuickColorBar manager={manager} />}
  
     {isEditor && (
       <>
