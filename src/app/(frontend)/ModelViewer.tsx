@@ -80,7 +80,6 @@ export default function ModelViewer ({ selectedSceneId, mode = "edit" }: SceneBu
                 setRecord(r);
                 setName(r.name);
                 setEdit(saved);
-                setSavedEdit(saved);
             })
             .catch((e: Error) => !cancelled && setRecordError(e.message));
         
@@ -170,10 +169,9 @@ export default function ModelViewer ({ selectedSceneId, mode = "edit" }: SceneBu
         setSaving(true);
         setSaveError(null);
         try {
-            const updated = await updateModel(id, { name: name.trim(), edit_state: edit });
+            const updated = await updateModel(id, { name: name.trim() });
             setRecord(updated);
             setName(updated.name);
-            setSavedEdit(edit);
         } catch (e) {
             setSaveError(e instanceof Error ? e.message : "Couldn't save your changes.");
         } finally {

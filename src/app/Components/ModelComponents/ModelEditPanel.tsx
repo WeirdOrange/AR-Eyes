@@ -103,7 +103,16 @@ export default function ModelEditPanel({
                         onChange={(e) => onNameChange(e.target.value)}
                         placeholder="Model name"
                         className="h-10 w-full rounded-md border border-indigo-300 bg-white px-3 text-sm font-barlow outline-none focus-visible:ring-2 focus-visible:ring-blue-lavender"
-                    />
+                    >
+                        <button
+                            type="button"
+                            onClick={onSave}
+                            disabled={!canSave || saving}
+                            className="px-2 py-1 flex-1 rounded-md self-end bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
+                        >
+                            {saving ? "Saving…" : "Save changes"}
+                        </button>
+                    </input >
                 </Group>
 
                 {/* Size */}
@@ -118,9 +127,9 @@ export default function ModelEditPanel({
                     {fullSize ? (
                         <>
                             <div className="grid grid-cols-3 gap-2">
-                                <NumberField label="Width" value={fullSize.x} onCommit={(v) => setScale(v / baseSize!.x)} />
-                                <NumberField label="Height" value={fullSize.y} onCommit={(v) => setScale(v / baseSize!.y)} />
-                                <NumberField label="Depth" value={fullSize.z} onCommit={(v) => setScale(v / baseSize!.z)} />
+                                <NumberField label="Width (m)" value={fullSize.x} onCommit={(v) => setScale(v / baseSize!.x)} />
+                                <NumberField label="Height (m)" value={fullSize.y} onCommit={(v) => setScale(v / baseSize!.y)} />
+                                <NumberField label="Depth (m)" value={fullSize.z} onCommit={(v) => setScale(v / baseSize!.z)} />
                             </div>
                             <p className="text-[11px] leading-snug text-purple-gray">
                                 Photogrammetry models have no real-world scale. Type one measured dimension and the rest follows, proportionally.

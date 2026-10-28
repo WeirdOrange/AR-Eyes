@@ -67,6 +67,7 @@ export class SceneManager {
         this.scene = new Scene(this.engine);
         this.scene.setRenderingOrder(0, occluderFirst);
         this.scene.fogMode = 3;
+        this.scene.clearColor = new Color4(0, 0, 0, 0);
 
         // Scene Input Controls
         this.inputManager = new SceneBuilderInput(this.scene);
