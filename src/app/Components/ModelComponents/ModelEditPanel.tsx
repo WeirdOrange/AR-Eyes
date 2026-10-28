@@ -103,16 +103,15 @@ export default function ModelEditPanel({
                         onChange={(e) => onNameChange(e.target.value)}
                         placeholder="Model name"
                         className="h-10 w-full rounded-md border border-indigo-300 bg-white px-3 text-sm font-barlow outline-none focus-visible:ring-2 focus-visible:ring-blue-lavender"
+                    />
+                    <button
+                        type="button"
+                        onClick={onSave}
+                        disabled={!canSave || saving}
+                        className="px-2 py-1 flex-1 rounded-md self-end bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
                     >
-                        <button
-                            type="button"
-                            onClick={onSave}
-                            disabled={!canSave || saving}
-                            className="px-2 py-1 flex-1 rounded-md self-end bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
-                        >
-                            {saving ? "Saving…" : "Save changes"}
-                        </button>
-                    </input >
+                        {saving ? "Saving…" : "Save changes"}
+                    </button>
                 </Group>
 
                 {/* Size */}
