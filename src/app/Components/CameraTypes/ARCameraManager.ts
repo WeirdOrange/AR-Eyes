@@ -188,7 +188,7 @@ export class ARCameraManager {
                 const res = await fetch(imageBase64);
                 const blob = await res.blob();
                 const fileName = `AR_Eyes_${Date.now()}.jpg`;
-                const file = new File([blob], fileName, {type: "image/jpeg"});
+                const file = new File([blob], fileName, {type: "image/png"});
 
                 const newCapture: CaptureProps = {
                     id: fileName,

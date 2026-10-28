@@ -170,7 +170,7 @@ export default function PointCloudUploader() {
             <input 
                 type="file" 
                 multiple 
-                accept="image/jpeg, image/png"
+                accept="image/png, image/png"
                 onChange={(e) => setFiles(e.target.files)}
                 className="mb-4 block w-full border border-gray-200 p-2 rounded text-text"
             />

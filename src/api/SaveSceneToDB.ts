@@ -1,4 +1,4 @@
-import { Tools } from "@babylonjs/core";
+import { Color4, Tools } from "@babylonjs/core";
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { SceneManager } from "../app/Components/WebXRComponents/SceneManager"
 import { SerializeSceneData } from "../app/Components/WebXRComponents/DeserealizeScene"
@@ -10,11 +10,15 @@ const SUPABASE_ANON_KEY = import.meta.env.VITE_PUBLIC_SUPABASE_ANON_KEY;
 const R2_BUCKET_NAME = import.meta.env.VITE_R2_BUCKET_NAME;
 
 async function uploadThumbnail(sceneId: string, manager: SceneManager): Promise<string> {
+    const originalClearColor = manager.scene.clearColor.clone();
+    manager.scene.clearColor = new Color4(0, 0, 0, 0);
+
     const dataUrl = await Tools.CreateScreenshotUsingRenderTargetAsync(
         manager.engine, manager.camera,
-        { width: 1280, height: 720 }, "image/jpeg",
+        { width: 1280, height: 720 }, "image/png",
         1, false, undefined, false, false, true, 0.6
     );
+    manager.scene.clearColor = originalClearColor;
     const bytes = new Uint8Array(await (await fetch(dataUrl)).arrayBuffer());
     const key = `s${sceneId}/screenshot.jpg`;
 
@@ -22,7 +26,7 @@ async function uploadThumbnail(sceneId: string, manager: SceneManager): Promise<
         Bucket: R2_BUCKET_NAME,
         Key: key,
         Body: bytes,
-        ContentType: "image/jpeg",
+        ContentType: "image/png",
         ContentLength: bytes.length,
     }));
     return `${import.meta.env.VITE_R2_PUBLIC_URL}/${key}?t=${Date.now()}`;

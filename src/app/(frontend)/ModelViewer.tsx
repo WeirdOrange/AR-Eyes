@@ -1,6 +1,8 @@
+/* eslint-disable react-hooks/set-state-in-effect */
+/* eslint-disable react-hooks/immutability */
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { FiBox, FiCamera, FiEdit2, FiGrid, FiShare2 } from "react-icons/fi";
+import { FiBox, FiEdit2, FiGrid, FiShare2 } from "react-icons/fi";
 import { ModelSceneManager, DEFAULT_EDIT_STATE, editStatesEqual, normalizeEditState, type ModelEditState } from "../Components/ModelComponents/ModelSceneManager";
 import { ModelSidebar } from "../Components/ModelComponents/ModelSidebar";
 import ModelEditPanel from "../Components/ModelComponents/ModelEditPanel";
@@ -9,6 +11,7 @@ import { applyEdits, fetchModel, getCurrentUserId, restoreOriginalModel, setThum
 import { canEdit } from "../Components/WebXRComponents/SceneObject";
 import { uploadModelThumbnail } from "../../api/ThumbnailHelper";
 import type { SceneBuilderPageProps } from "./SceneBuilder";
+import { startTour } from "../Components/Tours/Tours.ts";
 
 export interface ModelViewerProps {
     id?: string;
@@ -81,9 +84,7 @@ export default function ModelViewer ({ selectedSceneId, mode = "edit" }: SceneBu
             })
             .catch((e: Error) => !cancelled && setRecordError(e.message));
         
-        console.log("State: ", state)
-        console.log("Record: ", record)
-        console.log("UserId: ", userId)
+        startTour("model-viewer");
         return () => { cancelled = true; };
     }, [id])
 
@@ -311,7 +312,7 @@ export default function ModelViewer ({ selectedSceneId, mode = "edit" }: SceneBu
             <ModelSidebar />
  
             {/* Title */}
-            <div className="absolute top-4 left-36 right-4 z-30 pointer-events-none md:right-auto md:max-w-[40vw]">
+            <div data-tour="model-title" className="absolute top-4 left-36 right-4 z-30 pointer-events-none md:right-auto md:max-w-[40vw]">
                 <p className="inline-block max-w-full truncate rounded-sm border-[0.4px] border-indigo-300 bg-light-purple px-3 py-2 text-xs font-dm text-dark-gray">
                     {displayName}
                     {dirty && isOwner && <span className="ml-2 text-purple-gray">· unsaved</span>}
@@ -356,7 +357,7 @@ export default function ModelViewer ({ selectedSceneId, mode = "edit" }: SceneBu
                     onRestoreOriginal={handleRestoreOriginal}
                     hasOriginal={Boolean(record?.r2_model_original_path)}
                     bakeBusy={bakeBusy} 
-                    thumbnailUrl={null} 
+                    thumbnailUrl={record?.r2_thumbnail_path || null} 
                     onSetThumbnail={handleSetThumbnail} 
                     thumbBusy={false}
                     />

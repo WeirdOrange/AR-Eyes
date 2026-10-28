@@ -9,7 +9,7 @@ import { useEditorStore, UseHistoryStore, useSceneStore } from "./SceneStore";
 import { getMeta, listSceneObjects } from "./SceneObject";
 import { v4 as uuidv4 } from 'uuid';
 
-type ActiveTool = 'select' | 'move' | 'rotate' | 'scale';
+type ActiveTool = 'select' | 'position' | 'rotate' | 'scale';
 type ToolsTabProps = SceneComponentProp & {userId?: string | null};
 
 const iconClass = (active: boolean, disabled = false) => `size-full rounded-xl hover:bg-text p-1 ${active ? "bg-blue-lavender" : ""} ${disabled ? "opacity-40" : ""}`;
@@ -51,7 +51,7 @@ export const ToolsTab = ({ manager, userId }: ToolsTabProps) => {
     }
 
     const handleMove = () => {
-        setSelectedTool("move");
+        setSelectedTool("position");
         setSceneTool('position');
     }
     const handleRotate = () => {
@@ -114,7 +114,7 @@ export const ToolsTab = ({ manager, userId }: ToolsTabProps) => {
                     <LuMousePointerClick className={iconClass(selectedTool === "select")} />
                 </button>
                 <button onClick={handleMove} disabled={isLocked} aria-label="Move" title="Move">
-                    <LuMove className={iconClass(selectedTool === "move", isLocked)} />
+                    <LuMove className={iconClass(selectedTool === "position", isLocked)} />
                 </button>
                 <button onClick={handleRotate} disabled={isLocked} aria-label="Rotate" title="Rotate">
                     <LuRotate3D className={iconClass(selectedTool === "rotate", isLocked)} />

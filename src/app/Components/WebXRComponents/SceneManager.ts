@@ -215,7 +215,6 @@ export class SceneManager {
             if (!node) return;
             const history = UseHistoryStore.getState();
  
-            // .equals() (value comparison), never != on vectors (reference comparison)
             if (kind === 'position' && startPos) {
                 const end = node.position.clone();
                 if (!startPos.equals(end)) history.executeCommand(new MoveMeshCommand(node.id, startPos, end), this);

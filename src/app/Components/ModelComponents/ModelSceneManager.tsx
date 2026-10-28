@@ -478,7 +478,7 @@ export class ModelSceneManager {
             canvas.getContext("2d")!.drawImage(bitmap, 0, 0);
             bitmap.close();
             return await new Promise<Blob>((resolve, reject) =>
-                canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't encode the thumbnail."))), "image/jpeg", 0.88));
+                canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't encode the thumbnail."))), "image/png", 0.88));
         } finally {
             this.scene.clearColor = previousClear;
             if (helperWasOn) this.cropHelper?.setEnabled(true);

@@ -72,7 +72,7 @@ export async function uploadModelAssets(
     let thumbnailFile: File | null = null;
     try {
         const blob = await withTimeout(generateThumbnail(file), THUMBNAIL_TIMEOUT_MS, "Thumbnail generation");
-        thumbnailFile = new File([blob], `${file.name.replace(/\.glb$/i, "")}_thumb.jpg`, { type: "image/jpeg" });
+        thumbnailFile = new File([blob], `${file.name.replace(/\.glb$/i, "")}_thumb.jpg`, { type: "image/png" });
     } catch (e) {
         console.warn("[upload] thumbnail failed, continuing without it:", e);
     }
@@ -91,7 +91,7 @@ export async function uploadModelAssets(
             const thumb = await postWithProgress(
                 `/api/uploadModel?fileName=${encodeURIComponent(thumbnailFile.name)}`,
                 thumbnailFile,
-                { ...auth, "Content-Type": "image/jpeg" }
+                { ...auth, "Content-Type": "image/png" }
             );
             thumbUrl = thumb.url;
         } catch (e) {

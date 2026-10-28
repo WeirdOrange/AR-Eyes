@@ -39,7 +39,6 @@ export default function ModelLibraryPage() {
     const [openDialog, setOpenDialog] = useState<boolean>();
 
     const handleFilesSelected = (files: File[]) => {
-        console.log("Files received in test: ", files);
         setSelectedFiles(files);
     }
 
@@ -57,7 +56,6 @@ export default function ModelLibraryPage() {
     
     const removeFile = (removalIndex: number) => {
         const filteredFiles = selectedFiles.filter((_, idx) => idx !== removalIndex);
-        console.log("Filtered Files: ", filteredFiles)
         setSelectedFiles(filteredFiles);
     };
 
@@ -146,7 +144,7 @@ export default function ModelLibraryPage() {
                                             onFilesSelected={handleFilesSelected} 
                                             maxSizeMB={5} 
                                             isDesktop={isDesktop}
-                                            allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 
+                                            allowedTypes={["image/png", "image/png", "image/jpg"]} 
                                         />
 
                                         <div className="max-h-[30vh] overflow-y-scroll">

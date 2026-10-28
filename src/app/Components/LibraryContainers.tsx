@@ -21,7 +21,7 @@ export default function LibraryContainers({ name, last_modified, avatar, imageSr
     return (
         <div className="relative w-full aspect-4/3 rounded-2xl bg-titan-white border-blue-periwinkle border-4 overflow-hidden
         cursor-pointer shadow-sm transition-transform hover:scale-[1.02]" onClick={handleClick}>
-            <div className="w-full h-full relative">
+            <div className="w-full h-full relative bg-titan-white">
                 <img src={imageSrc} alt={name} className='w-full h-full object-cover'/>
             </div>
             <div className="absolute bottom-0 left-0 w-full h-[30%] bg-container-partial-transparent-bg px-4 flex flex-col justify-center">

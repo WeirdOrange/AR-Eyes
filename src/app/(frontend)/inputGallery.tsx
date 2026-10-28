@@ -15,6 +15,7 @@ import ReconstructionResult from "../Components/ModelComponents/ReconstructionRe
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 import { useReconstruction, type ReconstructionVisibility } from "../Components/ModelComponents/UseReconstruction.ts";
 import { useMediaQuery } from "../Components/ModelComponents/UseMediaQuery.ts";
+import { useTour } from "../Components/Tours/useTours.tsx";
 
 const MAX_IMAGES = 150;
 
@@ -162,6 +163,8 @@ export default function InputGallery() {
         setIsPropOpen(false);
         imageRndrRef.current?.updateSize({ width: "50vw", height: "40vh" });
         void rec.start();
+        
+        useTour("model-processing");
     };
 
     const handleStop = async () => {
@@ -378,6 +381,7 @@ export default function InputGallery() {
 
             <div className="Properties">
                 <button
+                    data-tour="img-submit"
                     type="button"
                     onClick={() => setIsPropOpen(!isPropOpen)}
                     className="fixed top-0 bottom-0 -right-20 bg-blue-lavender text-light-white transition-colors hover:right-0 hover:bg-mooder-blue"

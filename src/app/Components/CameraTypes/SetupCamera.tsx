@@ -132,7 +132,7 @@ export function CameraNormalMode ({
             <Webcam
                 audio={false}
                 ref={webcamRef}
-                screenshotFormat="image/jpeg"
+                screenshotFormat="image/png"
                 screenshotQuality={1}
                 onUserMedia={handleUserMedia}
                 onUserMediaError={mediaError}

@@ -27,7 +27,7 @@ export default function TestComponent () {
             <DragNDropBox 
                 onFilesSelected={handleFilesSelected} 
                 maxSizeMB={5} 
-                allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 
+                allowedTypes={["image/png", "image/png", "image/jpg"]} 
             />
 
             <button
