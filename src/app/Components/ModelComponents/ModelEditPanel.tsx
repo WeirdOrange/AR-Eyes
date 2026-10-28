@@ -69,7 +69,7 @@ export default function ModelEditPanel({
             title="Edit model"
             onClose={onClose}
             footer={
-                <div className="flex flex-col gap-2 z-100">
+                <div className="flex gap-2 z-100">
                     {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
                     
                     <button
@@ -96,22 +96,25 @@ export default function ModelEditPanel({
             <div data-tour="model-toolbar" className="flex flex-col gap-6 pt-2 text-left">
                 {/* Name */}
                 <Group title="Name">
-                    <input
-                        type="text"
-                        value={name}
-                        maxLength={80}
-                        onChange={(e) => onNameChange(e.target.value)}
-                        placeholder="Model name"
-                        className="h-10 w-full rounded-md border border-indigo-300 bg-white px-3 text-sm font-barlow outline-none focus-visible:ring-2 focus-visible:ring-blue-lavender"
-                    />
-                    <button
-                        type="button"
-                        onClick={onSave}
-                        disabled={!canSave || saving}
-                        className="px-2 py-1 flex-1 rounded-md self-end bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
-                    >
-                        {saving ? "Saving…" : "Save changes"}
-                    </button>
+                    <div className="flex">
+                        <input
+                            type="text"
+                            value={name}
+                            maxLength={80}
+                            onChange={(e) => onNameChange(e.target.value)}
+                            placeholder="Model name"
+                            className="h-10 w-full rounded-md border border-indigo-300 bg-white px-3 text-sm font-barlow outline-none focus-visible:ring-2 focus-visible:ring-blue-lavender"
+                        />
+                        <button
+                            type="button"
+                            onClick={onSave}
+                            disabled={!canSave || saving}
+                            className="px-2 py-1 flex-1 rounded-md self-end bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
+                        >
+                            {saving ? "Saving…" : "Save changes"}
+                        </button>
+                    </div>
+                    
                 </Group>
 
                 {/* Size */}
