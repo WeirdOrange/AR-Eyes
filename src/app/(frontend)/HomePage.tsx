@@ -75,9 +75,6 @@ export default function Home() {
                         <Link to="/Scene-Library" className={`text-sm text-light-white font-barlow rounded-md py-2 px-4 transition-colors ${isActive('/Scene-Library') ? 'font-bold bg-white/20' : 'hover:bg-blue hover:font-bold'}`}>
                             Scenes
                         </Link>
-                        <Link to="/Model-Creation" className={`text-sm text-light-white font-barlow rounded-md py-2 px-4 transition-colors ${isActive('/Model-Creation') ? 'font-bold bg-white/20' : 'hover:bg-blue hover:font-bold'}`}>
-                            Help
-                        </Link>
                     </div>
 
                     {/* Profile & Mobile Toggle */}

@@ -76,7 +76,7 @@ export default function ModelEditPanel({
                         type="button"
                         onClick={onApplyEdits}
                         disabled={!pendingEdits || bakeBusy || saving}
-                        className="h-10 rounded-md bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
+                        className="w-full h-10 rounded-md bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
                     >
                         {bakeBusy ? "Applying… this can take a minute" : "Apply to the model files"}
                     </button>
@@ -85,7 +85,7 @@ export default function ModelEditPanel({
                             type="button"
                             onClick={onRestoreOriginal}
                             disabled={bakeBusy}
-                            className="h-9 rounded-md bg-light-gray text-xs font-dm text-dark-gray hover:bg-gray-300 disabled:opacity-40 disabled:pointer-events-none"
+                            className="w-full h-10 rounded-md bg-light-gray text-xs font-dm text-dark-gray hover:bg-gray-300 disabled:opacity-40 disabled:pointer-events-none"
                         >
                             Restore original files
                         </button>
@@ -96,7 +96,7 @@ export default function ModelEditPanel({
             <div data-tour="model-toolbar" className="flex flex-col gap-6 pt-2 text-left">
                 {/* Name */}
                 <Group title="Name">
-                    <div className="flex">
+                    <div className="flex gap-2">
                         <input
                             type="text"
                             value={name}
@@ -109,7 +109,7 @@ export default function ModelEditPanel({
                             type="button"
                             onClick={onSave}
                             disabled={!canSave || saving}
-                            className="px-2 py-1 flex-1 rounded-md self-end bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
+                            className="px-3 py-1 flex-1 rounded-md self-end bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
                         >
                             {saving ? "Saving…" : "Save changes"}
                         </button>

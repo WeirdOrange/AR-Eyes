@@ -100,8 +100,8 @@ export class SceneManager {
         });
         
         // Lighting
-        const light = new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
-        light.intensity = 0.7;
+        const light = new HemisphericLight("light1", new Vector3(0, 1.5, 0), this.scene);
+        light.intensity = 0.9;
 
         // Ground Plane
         const gridPlane = MeshBuilder.CreateGround("plane", {width:1000,height:1000, subdivisions:1}, this.scene);

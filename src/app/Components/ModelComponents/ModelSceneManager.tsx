@@ -144,6 +144,7 @@ export class ModelSceneManager {
         this.engine = new Engine(canvas, true);
         this.engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 2));
         this.scene = new Scene(this.engine);
+        this.scene.clearColor = new Color4(0,0,0,0)
 
         // Camera
         this.camera = new ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 10, Vector3.Zero(), this.scene);
