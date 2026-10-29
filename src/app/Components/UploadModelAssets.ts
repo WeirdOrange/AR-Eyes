@@ -68,7 +68,6 @@ export async function uploadModelAssets(
 
     report(0);
 
-    // The thumbnail is optional: if it hangs or throws, upload the model anyway.
     let thumbnailFile: File | null = null;
     try {
         const blob = await withTimeout(generateThumbnail(file), THUMBNAIL_TIMEOUT_MS, "Thumbnail generation");

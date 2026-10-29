@@ -114,7 +114,7 @@ export default function InputGallery() {
         visibility,
         getPreviewCanvas: () => previewRef.current?.querySelector("canvas") ?? null,
     });
-    const [showPoints, setShowPoints] = useState(true);
+    const [showPoints, setShowPoints] = useState(false);
 
     /* ---------------- desktop-only layout state (drawers + resizable gallery) ---------------- */
 
