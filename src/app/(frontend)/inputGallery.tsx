@@ -16,6 +16,7 @@ import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 import { useReconstruction, type ReconstructionVisibility } from "../Components/ModelComponents/UseReconstruction.ts";
 import { useMediaQuery } from "../Components/ModelComponents/UseMediaQuery.ts";
 import { useTour } from "../Components/Tours/useTours.tsx";
+import { startTour } from "../Components/Tours/Tours.ts";
 
 const MAX_IMAGES = 150;
 
@@ -66,7 +67,6 @@ export default function InputGallery() {
     }, [notice]);
 
     const handleAddFiles = (files: File[]) => {
-        // Skip duplicates (also within the batch) and respect the photo limit, which was declared but never enforced
         const known = new Set(imageFiles.map(idOf));
         const fresh: File[] = [];
         for (const f of files) {
@@ -102,7 +102,7 @@ export default function InputGallery() {
     const [nameError, setNameError] = useState<string | null>(null);
     const [modelDescription, setModelDescription] = useState("");
     const [visibility, setVisibility] = useState<ReconstructionVisibility>("private");
-    const [, setFileData] = useState(0); // OBJ / GLB choice; not sent to the server yet (same as before)
+    const [fileData, setFileData] = useState(0); // OBJ / GLB choice; not sent to the server yet (same as before)
 
     /* ---------------- pipeline ---------------- */
 
@@ -135,9 +135,10 @@ export default function InputGallery() {
     // When the model is ready, shrink the gallery to a strip, as before
     useEffect(() => {
         if (!rec.statusCode) return;
-        imageRndrRef.current?.updateSize({ width: "50vw", height: "20vh" });
-        imageRndrRef.current?.updatePosition({ x: 0, y: window.innerHeight * 0.8 });
-        setRndHeight(window.innerHeight * 0.2);
+        imageRndrRef.current?.updateSize({ width: "50vw", height: "30vh" });
+        imageRndrRef.current?.updatePosition({ x: 0, y: window.innerHeight * 0.7 });
+        setRndHeight(window.innerHeight * 0.3);
+        setEleHeight(window.innerHeight * 0.7);
     }, [rec.statusCode]);
 
     /* ---------------- mobile-only layout state ---------------- */
@@ -163,8 +164,6 @@ export default function InputGallery() {
         setIsPropOpen(false);
         imageRndrRef.current?.updateSize({ width: "50vw", height: "40vh" });
         void rec.start();
-        
-        useTour("model-processing");
     };
 
     const handleStop = async () => {
@@ -218,6 +217,10 @@ export default function InputGallery() {
             {notice}
         </div>
     );
+
+    useEffect(() => {
+        startTour("model-processing");
+    })
 
     /* ================================================================== */
     /* Phones                                                              */
