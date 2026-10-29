@@ -18,7 +18,7 @@ export async function uploadModelThumbnail(modelId: string, manager: ModelSceneM
         dataUrl = await Tools.CreateScreenshotUsingRenderTargetAsync(
             manager.engine, manager.camera,
             { width: Math.round(w * k), height: Math.round(h * k) },
-            "image/png", 4, false, undefined, false, false, true
+            "image/jpeg", 4, false, undefined, false, false, true
         );
     } finally {
         manager.scene.clearColor = prevClear;
@@ -33,7 +33,7 @@ export async function uploadModelThumbnail(modelId: string, manager: ModelSceneM
         bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, size, size
     );
     const blob = await new Promise<Blob>((resolve, reject) =>
-        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't encode thumbnail"))), "image/png")
+        canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't encode thumbnail"))), "image/jpeg")
     );
     const bytes = new Uint8Array(await blob.arrayBuffer());
 
@@ -42,7 +42,7 @@ export async function uploadModelThumbnail(modelId: string, manager: ModelSceneM
         Bucket: R2_BUCKET_NAME,
         Key: key,
         Body: bytes,
-        ContentType: "image/png",
+        ContentType: "image/jpeg",
         ContentLength: bytes.length,
     }));
 

@@ -129,7 +129,7 @@ export async function processImage (buffer: Buffer, filename: string, edits: ODM
 
     // Encode and Re-inject EXIF
     // const processedBuffer = await jimpImage.quality(100).getBufferAsync(Jimp.MIME_JPEG);
-    const processedBuffer = await jimpImage.getBuffer('image/png', {quality: 100});
+    const processedBuffer = await jimpImage.getBuffer('image/jpeg', {quality: 100});
 
     if (exifData) {
         const processedBinary = processedBuffer.toString('binary');

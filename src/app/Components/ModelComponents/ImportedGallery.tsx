@@ -98,7 +98,7 @@ export default function ImportedGallery({
                                 onFilesSelected={onDataSubmit}
                                 maxSizeMB={5}
                                 isDesktop={isDesktop}
-                                allowedTypes={["image/png", "image/png", "image/jpg"]}
+                                allowedTypes={["image/jpeg", "image/png", "image/jpg"]}
                             />
                         </div>
                     </aside>

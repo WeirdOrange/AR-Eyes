@@ -250,7 +250,7 @@ export function useReconstruction({ datasetImages, name, description, visibility
             if (sessionError || !session) throw new Error("You must be logged in to save models.");
 
             const canvas = getPreviewCanvas();
-            const screenshotBase64 = canvas ? canvas.toDataURL("image/png", 0.8) : null;
+            const screenshotBase64 = canvas ? canvas.toDataURL("image/jpeg", 0.8) : null;
 
             const response = await fetch(`${CLOUDCOMPARE_URL}/save-model`, {
                 method: "POST",

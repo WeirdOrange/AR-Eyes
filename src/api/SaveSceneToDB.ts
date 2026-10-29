@@ -15,7 +15,7 @@ async function uploadThumbnail(sceneId: string, manager: SceneManager): Promise<
 
     const dataUrl = await Tools.CreateScreenshotUsingRenderTargetAsync(
         manager.engine, manager.camera,
-        { width: 1280, height: 720 }, "image/png",
+        { width: 1280, height: 720 }, "image/jpeg",
         1, false, undefined, false, false, true, 0.6
     );
     manager.scene.clearColor = originalClearColor;
@@ -26,7 +26,7 @@ async function uploadThumbnail(sceneId: string, manager: SceneManager): Promise<
         Bucket: R2_BUCKET_NAME,
         Key: key,
         Body: bytes,
-        ContentType: "image/png",
+        ContentType: "image/jpeg",
         ContentLength: bytes.length,
     }));
     return `${import.meta.env.VITE_R2_PUBLIC_URL}/${key}?t=${Date.now()}`;

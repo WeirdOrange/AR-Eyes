@@ -67,7 +67,7 @@ export default function ConnectCameraPage() {
         const base64ToFile = async (base64String: string, filename:string) => {
             const res = await fetch(base64String);
             const blob = await res.blob();
-            return new File([blob], filename, {type: "image/png"});
+            return new File([blob], filename, {type: "image/jpeg"});
         }
 
         if (!webcamRef.current || !webcamRef.current.video || !webcamRef.current.video.srcObject) {

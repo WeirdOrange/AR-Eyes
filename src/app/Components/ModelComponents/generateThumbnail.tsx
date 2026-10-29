@@ -51,7 +51,7 @@ export async function generateThumbnail (file: File, { size = 512, timeoutMs = 2
         const dataUrl = await Tools.CreateScreenshotUsingRenderTargetAsync(
             engine, camera,
             { width: size, height: size },
-            "image/png", 4, false, undefined, false, false, true
+            "image/jpeg", 4, false, undefined, false, false, true
         );
         return await (await fetch(dataUrl)).blob();
 

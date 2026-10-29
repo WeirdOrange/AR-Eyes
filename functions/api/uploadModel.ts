@@ -7,8 +7,8 @@ export interface Env {
 const CONTENT_TYPES: Record<string, string> = {
     glb: "model/gltf-binary",
     gltf: "model/gltf+json",
-    jpg: "image/png",
-    jpeg: "image/png",
+    jpg: "image/jpg",
+    jpeg: "image/jpeg",
     png: "image/png",
 };
 const MAX_BYTES = 50 * 1024 * 1024;

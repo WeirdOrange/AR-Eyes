@@ -178,7 +178,7 @@ app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Resp
                 Bucket: process.env.R2_BUCKET_NAME,
                 Key: imgKey,
                 Body: buffer,
-                ContentType: 'image/png'
+                ContentType: 'image/jpeg'
             }));
             screenshotUrl = `${publicDomain}/${imgKey}`;
         }

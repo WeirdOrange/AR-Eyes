@@ -43,7 +43,7 @@ function makeGlb(N = 20) {
         nodes: [{ children: [1], translation: [10, 0, 0] }, { mesh: 0, scale: [2, 2, 2] }],
         meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, indices: 3, material: 0 }] }],
         materials: [{ pbrMetallicRoughness: { baseColorTexture: { index: 0 } } }],
-        textures: [{ source: 0 }], images: [{ bufferView: 4, mimeType: "image/png" }],
+        textures: [{ source: 0 }], images: [{ bufferView: 4, mimeType: "image/jpeg" }],
         accessors: [
             { bufferView: 0, componentType: 5126, count: verts, type: "VEC3", min: [0, 0, 0], max: [N, N, 0] },
             { bufferView: 1, componentType: 5126, count: verts, type: "VEC3" },

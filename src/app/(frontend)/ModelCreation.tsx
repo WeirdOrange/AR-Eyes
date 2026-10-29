@@ -144,7 +144,7 @@ export default function ModelLibraryPage() {
                                             onFilesSelected={handleFilesSelected} 
                                             maxSizeMB={5} 
                                             isDesktop={isDesktop}
-                                            allowedTypes={["image/png", "image/png", "image/jpg"]} 
+                                            allowedTypes={["image/jpeg", "image/png", "image/jpg"]} 
                                         />
 
                                         <div className="max-h-[30vh] overflow-y-scroll">
