@@ -7,7 +7,7 @@ export interface Env {
 const CONTENT_TYPES: Record<string, string> = {
     glb: "model/gltf-binary",
     gltf: "model/gltf+json",
-    jpg: "image/jpeg",
+    jpg: "image/jpg",
     jpeg: "image/jpeg",
     png: "image/png",
 };

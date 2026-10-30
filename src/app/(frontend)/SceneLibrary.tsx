@@ -226,15 +226,6 @@ export default function SceneLibraryPage() {
                             </div>
                         )}
                         
-                        {/* {tempData.map((item, index) => (
-                            <>
-                            {/* {index < 4 && (
-                                <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
-                            )}
-                                <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
-                            </>
-                        ))} */}
-                        
                         {!loading && scenes.map((scene, index) => (
                             <div data-tour={index === 0 ? "scene-card" : undefined}
                                 key={scene.id} 

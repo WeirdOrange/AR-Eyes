@@ -248,14 +248,6 @@ export default function SceneBuilderPage({ selectedSceneId, mode = "edit" }: Sce
       <div data-tour="viewer-bar" id="xr-overlay" className="pointer-events-none absolute inset-0 z-20 [&>*]:pointer-events-auto">
         <ViewerBar editHref={userId && userId === ownerId ? editorPath(activeSceneId) : undefined} />
         <ViewpointBar manager={manager} initialId={initialViewpointId} />
-        {arSupported && isSceneReady && (
-            <button
-                onClick={() => void manager?.enterAR()}
-                className="absolute bottom-24 w-full h-full left-1/2 -translate-x-1/2 rounded-full bg-dark-gray px-5 py-2 text-sm text-light-white shadow"
-            >
-                View in AR
-            </button>
-        )}
     </div>
     )}
     {!isEditor && <div data-tour="viewpoint-bar"><ViewpointBar manager={manager} /></div>}

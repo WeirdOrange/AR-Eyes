@@ -144,6 +144,7 @@ export class ModelSceneManager {
         this.engine = new Engine(canvas, true);
         this.engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 2));
         this.scene = new Scene(this.engine);
+        this.scene.clearColor = new Color4(0,0,0,0)
 
         // Camera
         this.camera = new ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 10, Vector3.Zero(), this.scene);
@@ -152,8 +153,8 @@ export class ModelSceneManager {
         this.camera.speed = 50
         
         // Lighting
-        const light = new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
-        light.intensity = 0.7;
+        const light = new HemisphericLight("light1", new Vector3(0, 1.5, 0), this.scene);
+        light.intensity = 0.9;
 
         this.editRoot = new TransformNode("editRoot", this.scene);
         this.contentRoot = new TransformNode("contentRoot", this.scene);

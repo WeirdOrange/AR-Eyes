@@ -33,10 +33,6 @@ export default function ShortNavBar() {
                     onClick={() => window.location.href = "/Scene-Library"}>
                         Scenes
                     </button>
-                    <button className="bg-transparent text-xs md:text-xs  text-light-white font-barlow rounded-md px-1 py-2 md:px-4 hover:bg-blue hover:font-bold"
-                    onClick={() => window.location.href = "/Model-Creation"}>
-                        Help
-                    </button>
                 </div>
                 <button className="bg-purple text-light-white px-2 rounded-full hover:bg-dark-purple"
                     onClick={() => window.location.href = "/Auth"}>

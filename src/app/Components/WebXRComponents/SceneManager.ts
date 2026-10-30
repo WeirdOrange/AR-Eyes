@@ -67,6 +67,7 @@ export class SceneManager {
         this.scene = new Scene(this.engine);
         this.scene.setRenderingOrder(0, occluderFirst);
         this.scene.fogMode = 3;
+        this.scene.clearColor = new Color4(0, 0, 0, 0);
 
         // Scene Input Controls
         this.inputManager = new SceneBuilderInput(this.scene);
@@ -99,8 +100,8 @@ export class SceneManager {
         });
         
         // Lighting
-        const light = new HemisphericLight("light1", new Vector3(0, 1, 0), this.scene);
-        light.intensity = 0.7;
+        const light = new HemisphericLight("light1", new Vector3(0, 1.5, 0), this.scene);
+        light.intensity = 0.9;
 
         // Ground Plane
         const gridPlane = MeshBuilder.CreateGround("plane", {width:1000,height:1000, subdivisions:1}, this.scene);
@@ -215,7 +216,6 @@ export class SceneManager {
             if (!node) return;
             const history = UseHistoryStore.getState();
  
-            // .equals() (value comparison), never != on vectors (reference comparison)
             if (kind === 'position' && startPos) {
                 const end = node.position.clone();
                 if (!startPos.equals(end)) history.executeCommand(new MoveMeshCommand(node.id, startPos, end), this);

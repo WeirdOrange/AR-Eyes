@@ -129,31 +129,28 @@ export class AddMeshObjCommand implements InputCommand {
 }
 
 export class MoveMeshCommand implements InputCommand {
-  private meshId: string;
-  private previousPosition: Vector3;
-  private newPosition: Vector3;
+    private meshId: string;
+    private previousPosition: Vector3;
+    private newPosition: Vector3;
 
-  constructor(meshId: string, previousPosition: Vector3, newPosition: Vector3) {
-    this.meshId = meshId;
-    this.previousPosition = previousPosition.clone();
-    this.newPosition = newPosition.clone();
-  }
-
-  execute(manager: SceneManager): void {
-    const mesh = manager.scene.getMeshById(this.meshId);
-    if (mesh) {
-      console.log("Executing Move to ", this.newPosition);
-      mesh.position.copyFrom(this.newPosition);
+    constructor(meshId: string, previousPosition: Vector3, newPosition: Vector3) {
+        this.meshId = meshId;
+        this.previousPosition = previousPosition.clone();
+        this.newPosition = newPosition.clone();
     }
-  }
 
-  undo(manager: SceneManager): void {
-    const mesh = manager.scene.getMeshById(this.meshId);
-    if (mesh) {
-      console.log("Undo Move to ", this.previousPosition);
-      mesh.position.copyFrom(this.previousPosition);
+    private apply(manager: SceneManager, position: Vector3): void {
+        const node = findObject(manager, this.meshId);
+        if (!node) {
+            console.warn("MoveMeshCommand: object not found", this.meshId);
+            return;
+        }
+        node.position.copyFrom(position);
+        node.computeWorldMatrix(true);
     }
-  }
+
+    execute(manager: SceneManager): void { this.apply(manager, this.newPosition); }
+    undo(manager: SceneManager): void { this.apply(manager, this.previousPosition); }
 }
 
 export class RotateMeshCommand implements InputCommand {

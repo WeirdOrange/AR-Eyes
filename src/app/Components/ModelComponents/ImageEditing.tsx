@@ -139,6 +139,7 @@ export default function ImageEditing({ elementHeight, isEditOpen, activeImage, t
     return (
         <>
             <button
+                data-tour="img-tools"
                 type="button"
                 onClick={toggleEditDrawer}
                 className="fixed top-0 bottom-0 -left-23 bg-blue-lavender text-light-white hover:bg-mooder-blue hover:left-0 transition-colors"

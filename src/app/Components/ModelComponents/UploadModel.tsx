@@ -73,7 +73,7 @@ export const uploadModel = async (file: File, opts: UploadOptions = {}): Promise
     let storedThumbnailPath: string | null = null;
     if (thumbnail && thumbnailUploadUrl && r2ThumbnailPath) {
         try {
-            await putWithProgress(thumbnailUploadUrl, thumbnail, "image/png");
+            await putWithProgress(thumbnailUploadUrl, thumbnail, "image/jpeg");
             storedThumbnailPath = r2ThumbnailPath;
         } catch (error) {
             console.warn("Thumbnail upload failed; the model will show without a preview:", error);

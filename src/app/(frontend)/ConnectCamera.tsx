@@ -10,6 +10,7 @@ import { ManualCameraControlPanel } from "../Components/CameraTypes/ManualCamera
 import { useNavigate } from "react-router-dom";
 import { useImageStore } from "../Components/ModelComponents/ModelStore.ts";
 import { PresetStatus } from "../Components/CameraTypes/PresetStatus.tsx";
+import { startTour } from "../Components/Tours/Tours.ts";
 
 export default function ConnectCameraPage() {
     const [deviceId, setDeviceId] = useState('');
@@ -153,6 +154,8 @@ export default function ConnectCameraPage() {
 
         // Listen for hardware changes (e.g., unplugging a USB webcam)
         navigator.mediaDevices.addEventListener('devicechange', checkCameras);
+        
+        startTour("camera-capture");
 
         // Cleanup listener when component unmounts
         return () => {
@@ -174,7 +177,7 @@ export default function ConnectCameraPage() {
                         </button>
                     </div>
 
-                    <div className="flex w-[50%] snap-x overflow-x-scroll scrollbar-minimal">
+                    <div data-tour="cam-modes" className="flex w-[50%] snap-x overflow-x-scroll scrollbar-minimal">
                         <button onClick={() => setCameraMode('manual')} className={cameraMode === 'manual' ? 
                             'snap-center shrink-0 font-bold text-light-purple p-4 transition-all' : 
                             'font-light shrink-0 text-xs text-purple-gray p-2'}>
@@ -258,7 +261,7 @@ export default function ConnectCameraPage() {
 
                 </div>
                 
-                <div className="footbar absolute z-20 w-dvw h-20 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
+                <div data-tour="cam-done" className="footbar absolute z-20 w-dvw h-20 bottom-0 bg-camera-bg bg-opacity-90 flex justify-between items-center shadow-[0_-4px_6px_rgba(0,0,0,0.1)]">
                     <div className="w-full text-left m-4 flex gap-2">
                         <button type="button" className="px-2 py-1 w-16 rounded-lg opacity-80 bg-dark-purple hover:bg-comfort-navy items-center justify-items-center"
                         onClick={() => setViewImage(true)}>

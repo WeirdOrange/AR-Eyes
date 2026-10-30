@@ -93,7 +93,6 @@ export default function ModelLibraryPage() {
             if (dbError) throw dbError;
 
             setModels(prev => prev.filter(m => m.id !== model.id));
-            console.log("Model deleted successfully.");
 
         } catch (error) {
             console.error("Error deleting model: ", error);
@@ -142,14 +141,12 @@ export default function ModelLibraryPage() {
                 setViewMode('explore');
             }
         })
-        startTour("model-library");
 
         return () => subscription.unsubscribe();
     }, [])
 
     useEffect(() => {
         if (isLoadingAuth) return;
-        console.log("Library Mode: ", viewMode)
 
         const fetchModels = async () => {
             try {
@@ -161,20 +158,15 @@ export default function ModelLibraryPage() {
                     query = query.eq('visibility', 'public');
                 }
 
-                console.log("Model Lib Query: ", query);
                 const {data, error} = await query;
-                console.log("Fetched Data: ", data);
 
                 if (error) throw error;
                 setModels(data || []);
 
-                // const response = await fetch("/api/fetchModel");
-                // const data = await response.json();
-
-                // if (error) {
-                //     const modelFiles = data.files.filter((f) => f.key.endsWith('.gltf') || f.key.endsWith('.glb') || f.key.endsWith('.obj'));
-                //     setModels(modelFiles);
-                // }
+                const timer = window.setTimeout(() => startTour("model-library"), 600);
+                return () => {
+                    window.clearTimeout(timer);
+                };
             } catch (error) {
                 console.error("Error fetching models:", error);
             } finally {
@@ -277,7 +269,6 @@ export default function ModelLibraryPage() {
                                     name={model.name} 
                                     last_modified={formatDateTime(model.modified_at)}
                                     avatar={model.public_profiles?.name ?? "Unknown"}
-                                    // Use stored thumbnail or fallback to temp image
                                     imageSrc={model.r2_thumbnail_path || tempImage} 
                                     ref={null} 
                                 />

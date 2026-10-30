@@ -23,8 +23,6 @@ export default function Onboarding() {
 
     }, [profile, user]);
 
-    // Show the intro sequence the first time this page opens. startTour() does nothing if it
-    // has already been seen; the replay button below forces it.
     useEffect(() => {
         const timer = window.setTimeout(() => startTour("onboarding"), 600); // let the form render first
         return () => {

@@ -30,9 +30,6 @@ const PIPELINE = "Capture → Align → Reconstruct → Refine → Optimize → 
 const STAY = "Please stay on this page until processing finishes.";
 
 const tours: Record<TourId, TourStep[]> = {
-  /* ---------------- Onboarding ----------------
-   * Steps 1-5 are centred overview cards (no element), so this tour also works when replayed
-   * from any page. Steps 6-8 point at the onboarding form and are skipped everywhere else. */
   onboarding: [
     { popover: { title: "Welcome to AR-EYES", description: "Turn photos into 3D models, arrange them into scenes, and view them in AR. Here’s a quick look at how it works." } },
     { popover: { title: "Photograph your subject", description: "Walk around an object and take overlapping photos with the guided camera, or upload photos you already have." } },
@@ -67,23 +64,23 @@ const tours: Record<TourId, TourStep[]> = {
   "camera-capture": [
     { popover: { title: "Capture for 3D", description: "Photogrammetry matches points across overlapping photos. A few habits make the difference between a clean model and a failed one." } },
     { element: t("cam-modes"), popover: { title: "Pick a camera mode", description: "Choose how you want to shoot: Normal, Manual, Auto Assist or AR.", side: "bottom" } },
-    { element: t("cam-viewfinder"), popover: { title: "Fill the frame", description: "Keep the subject sharp and filling roughly 60–80% of the view. Soft, even light works best, so skip the flash and harsh sun.", side: "top" } },
-    { element: t("cam-exposure"), popover: { title: "Lock exposure and focus", description: "Brightness that changes between shots makes colours inconsistent. Lock exposure and focus where your mode allows it, and don’t zoom while scanning.", side: "left" } },
+    { popover: { title: "Fill the frame", description: "Keep the subject sharp and filling roughly 60–80% of the view. Soft, even light works best, so skip the flash and harsh sun.", side: "top" } },
+    { popover: { title: "Lock exposure and focus", description: "Brightness that changes between shots makes colours inconsistent. Lock exposure and focus where your mode allows it, and don’t zoom while scanning.", side: "left" } },
     { element: t("cam-shutter"), popover: { title: "Walk three rings", description: "Circle the subject at a low, a middle and a high angle. Move about 10–15° between shots so each photo overlaps the last by 70% or more.", side: "top" } },
-    { element: t("cam-counter"), popover: { title: "Count sharp shots", description: "Aim for 60–150 sharp photos for a tabletop object. Retake any that came out blurry.", side: "bottom" } },
+    { popover: { title: "Count sharp shots", description: "Aim for 60–150 sharp photos for a tabletop object. Retake any that came out blurry.", side: "bottom" } },
     { element: t("cam-done"), popover: { title: "Finish and review", description: "When you’ve gone all the way around, finish here to review and edit your photos.", side: "top" } },
   ],
 
   "image-editing": [
-    { element: t("img-grid"), notice: "A smaller set of sharp photos beats a large set of soft ones.", popover: { title: "Review every photo", description: "Zoom in and remove anything blurry, dark or off-subject.", side: "top" } },
+    { notice: "A smaller set of sharp photos beats a large set of soft ones.", popover: { title: "Review every photo", description: "Zoom in and remove anything blurry, dark or off-subject.", side: "top" } },
     { element: t("img-tools"), popover: { title: "Edit before you submit", description: "Use the editing tools to fix photos that need it, and keep edits consistent across the set.", side: "left" } },
     { element: t("img-submit"), popover: { title: "Start building", description: "When you’re happy with the set, submit it. Our servers take over from here.", side: "top" } },
   ],
 
   "model-processing": [
     { notice: STAY, popover: { title: "Your model is being built", description: "Photogrammetry runs on our servers and can take a while." } },
-    { element: t("process-stages"), popover: { title: "Six stages", description: `${PIPELINE} Each one is ticked off as it completes.`, side: "bottom" } },
-    { element: t("process-status"), notice: STAY, popover: { title: "Live status", description: "Progress and any messages appear here. When it’s done, you can open your model in the viewer.", side: "top" } },
+    { popover: { title: "Six stages", description: `${PIPELINE} Each one is ticked off as it completes.`, side: "bottom" } },
+    { notice: STAY, popover: { title: "Live status", description: "Progress and any messages appear here. When it’s done, you can open your model in the viewer.", side: "top" } },
   ],
 
   "model-viewer": [

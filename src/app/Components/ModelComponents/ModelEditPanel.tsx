@@ -69,43 +69,56 @@ export default function ModelEditPanel({
             title="Edit model"
             onClose={onClose}
             footer={
-                <div className="flex flex-col gap-2 z-100">
+                <div className="flex gap-2 z-100">
                     {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-                    <div className="flex gap-2">
+                    
+                    <button
+                        type="button"
+                        onClick={onApplyEdits}
+                        disabled={!pendingEdits || bakeBusy || saving}
+                        className="w-full h-10 rounded-md bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
+                    >
+                        {bakeBusy ? "Applying… this can take a minute" : "Apply to the model files"}
+                    </button>
+                    {hasOriginal && (
                         <button
                             type="button"
-                            onClick={() => onEditChange(DEFAULT_EDIT_STATE)}
-                            className="h-10 flex-1 rounded-md bg-light-gray text-xs font-dm text-dark-gray hover:bg-gray-300"
+                            onClick={onRestoreOriginal}
+                            disabled={bakeBusy}
+                            className="w-full h-10 rounded-md bg-light-gray text-xs font-dm text-dark-gray hover:bg-gray-300 disabled:opacity-40 disabled:pointer-events-none"
                         >
-                            Reset edits
+                            Restore original files
                         </button>
+                    )}
+                </div>
+            }
+        >
+            <div data-tour="model-toolbar" className="flex flex-col gap-6 pt-2 text-left">
+                {/* Name */}
+                <Group title="Name">
+                    <div className="flex gap-2">
+                        <input
+                            type="text"
+                            value={name}
+                            maxLength={80}
+                            onChange={(e) => onNameChange(e.target.value)}
+                            placeholder="Model name"
+                            className="h-10 w-full rounded-md border border-indigo-300 bg-white px-3 text-sm font-barlow outline-none focus-visible:ring-2 focus-visible:ring-blue-lavender"
+                        />
                         <button
                             type="button"
                             onClick={onSave}
                             disabled={!canSave || saving}
-                            className="h-10 flex-1 rounded-md bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
+                            className="px-3 py-1 flex-1 rounded-md self-end bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
                         >
                             {saving ? "Saving…" : "Save changes"}
                         </button>
                     </div>
-                </div>
-            }
-        >
-            <div className="flex flex-col gap-6 pt-2 text-left">
-                {/* Name */}
-                <Group title="Name">
-                    <input
-                        type="text"
-                        value={name}
-                        maxLength={80}
-                        onChange={(e) => onNameChange(e.target.value)}
-                        placeholder="Model name"
-                        className="h-10 w-full rounded-md border border-indigo-300 bg-white px-3 text-sm font-barlow outline-none focus-visible:ring-2 focus-visible:ring-blue-lavender"
-                    />
+                    
                 </Group>
 
                 {/* Size */}
-                <Group title="Size">
+                <Group title="Size" data-tour="model-scale">
                     <SliderRow
                         label="Scale"
                         display={`${Math.round(edit.scale * 100)}%`}
@@ -116,9 +129,9 @@ export default function ModelEditPanel({
                     {fullSize ? (
                         <>
                             <div className="grid grid-cols-3 gap-2">
-                                <NumberField label="Width" value={fullSize.x} onCommit={(v) => setScale(v / baseSize!.x)} />
-                                <NumberField label="Height" value={fullSize.y} onCommit={(v) => setScale(v / baseSize!.y)} />
-                                <NumberField label="Depth" value={fullSize.z} onCommit={(v) => setScale(v / baseSize!.z)} />
+                                <NumberField label="Width (m)" value={fullSize.x} onCommit={(v) => setScale(v / baseSize!.x)} />
+                                <NumberField label="Height (m)" value={fullSize.y} onCommit={(v) => setScale(v / baseSize!.y)} />
+                                <NumberField label="Depth (m)" value={fullSize.z} onCommit={(v) => setScale(v / baseSize!.z)} />
                             </div>
                             <p className="text-[11px] leading-snug text-purple-gray">
                                 Photogrammetry models have no real-world scale. Type one measured dimension and the rest follows, proportionally.
@@ -131,30 +144,29 @@ export default function ModelEditPanel({
                         Fit to view
                     </button>
                 </Group>
-
-                {/* Rotation */}
-                <Group title="Rotation">
-                    {(["x", "y", "z"] as const).map((axis) => (
-                        <div key={axis} className="flex flex-col gap-1">
-                            <SliderRow
-                                label={`${axis.toUpperCase()} axis`}
-                                display={`${edit.rotation[axis]}°`}
-                                min={-180} max={180} step={1}
-                                value={edit.rotation[axis]}
-                                onChange={(v) => setRotation(axis, v)}
-                            />
-                            <div className="flex gap-2">
-                                <QuickButton onClick={() => setRotation(axis, edit.rotation[axis] - 90)}>−90°</QuickButton>
-                                <QuickButton onClick={() => setRotation(axis, edit.rotation[axis] + 90)}>+90°</QuickButton>
-                                <QuickButton onClick={() => setRotation(axis, 0)}>0°</QuickButton>
-                            </div>
-                        </div>
-                    ))}
+                
+                <Group title="Thumbnail">
+                    <div className="aspect-4/3 overflow-hidden rounded-lg border border-indigo-300/60 bg-light-purple">
+                        {thumbnailUrl ? (
+                            <img src={thumbnailUrl} alt="Current thumbnail" className="h-full w-full object-cover" />
+                        ) : (
+                            <div className="grid h-full place-content-center text-[11px] text-purple-gray">No thumbnail yet</div>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onSetThumbnail}
+                        disabled={thumbBusy || bakeBusy || saving}
+                        className="h-10 rounded-md bg-light-purple text-xs font-dm text-dark-gray hover:bg-blue-periwinkle disabled:opacity-40 disabled:pointer-events-none"
+                    >
+                        {thumbBusy ? "Saving thumbnail…" : "Use current view as thumbnail"}
+                    </button>
                     <p className="text-[11px] leading-snug text-purple-gray">
-                        Lying on its side? Try X −90° (many photogrammetry tools export Z-up).
+                        Turn the model to the angle you want, then save. This is what people see in the library and when you share it.
+                        On a phone, close this panel and use the Thumbnail button instead.
                     </p>
                 </Group>
-
+                
                 {/* Crop */}
                 <Group
                     title="Crop"
@@ -192,52 +204,27 @@ export default function ModelEditPanel({
                     </p>
                 </Group>
 
-                <Group title="Thumbnail">
-                    <div className="aspect-4/3 overflow-hidden rounded-lg border border-indigo-300/60 bg-light-purple">
-                        {thumbnailUrl ? (
-                            <img src={thumbnailUrl} alt="Current thumbnail" className="h-full w-full object-cover" />
-                        ) : (
-                            <div className="grid h-full place-content-center text-[11px] text-purple-gray">No thumbnail yet</div>
-                        )}
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onSetThumbnail}
-                        disabled={thumbBusy || bakeBusy || saving}
-                        className="h-10 rounded-md bg-light-purple text-xs font-dm text-dark-gray hover:bg-blue-periwinkle disabled:opacity-40 disabled:pointer-events-none"
-                    >
-                        {thumbBusy ? "Saving thumbnail…" : "Use current view as thumbnail"}
-                    </button>
+                {/* Rotation */}
+                <Group title="Rotation">
+                    {(["x", "y", "z"] as const).map((axis) => (
+                        <div key={axis} className="flex flex-col gap-1">
+                            <SliderRow
+                                label={`${axis.toUpperCase()} axis`}
+                                display={`${edit.rotation[axis]}°`}
+                                min={-180} max={180} step={1}
+                                value={edit.rotation[axis]}
+                                onChange={(v) => setRotation(axis, v)}
+                            />
+                            <div className="flex gap-2">
+                                <QuickButton onClick={() => setRotation(axis, edit.rotation[axis] - 90)}>−90°</QuickButton>
+                                <QuickButton onClick={() => setRotation(axis, edit.rotation[axis] + 90)}>+90°</QuickButton>
+                                <QuickButton onClick={() => setRotation(axis, 0)}>0°</QuickButton>
+                            </div>
+                        </div>
+                    ))}
                     <p className="text-[11px] leading-snug text-purple-gray">
-                        Turn the model to the angle you want, then save. This is what people see in the library and when you share it.
-                        On a phone, close this panel and use the Thumbnail button instead.
+                        Lying on its side? Try X −90° (many photogrammetry tools export Z-up).
                     </p>
-                </Group>
-
-                {/* Save keeps these as adjustable viewer settings; this writes them into the files */}
-                <Group title="Make permanent">
-                    <p className="text-[11px] leading-snug text-purple-gray">
-                        "Save changes" keeps the crop, size and rotation as settings in this viewer. Applying writes them into the model files
-                        themselves, so AR and every 3D scene use the corrected model. Your original files are kept and can be restored.
-                    </p>
-                    <button
-                        type="button"
-                        onClick={onApplyEdits}
-                        disabled={!pendingEdits || bakeBusy || saving}
-                        className="h-10 rounded-md bg-blue-lavender text-xs font-dm font-bold text-light-white hover:bg-mooder-blue disabled:opacity-40 disabled:pointer-events-none"
-                    >
-                        {bakeBusy ? "Applying… this can take a minute" : "Apply to the model files"}
-                    </button>
-                    {hasOriginal && (
-                        <button
-                            type="button"
-                            onClick={onRestoreOriginal}
-                            disabled={bakeBusy}
-                            className="h-9 rounded-md bg-light-gray text-xs font-dm text-dark-gray hover:bg-gray-300 disabled:opacity-40 disabled:pointer-events-none"
-                        >
-                            Restore original files
-                        </button>
-                    )}
                 </Group>
             </div>
         </PanelSheet>
