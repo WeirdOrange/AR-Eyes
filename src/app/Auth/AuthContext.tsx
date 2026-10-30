@@ -135,6 +135,6 @@ export const AuthProvider = ({children}: {children: React.ReactNode}) => {
 
 export const useAuth = (): AuthContextType => {
     const ctx = useContext(AuthContext);
-    if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>. Wrap your app (App.tsx or main.tsx) in it.");
+    if (!ctx) throw new Error("useAuth is placed incorrectly. Contact AR-Eyes developer if you see this error.");
     return ctx;
 };

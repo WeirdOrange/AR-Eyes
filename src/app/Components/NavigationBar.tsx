@@ -42,11 +42,6 @@ export default function NavigationBar() {
                         }`}>
                             Scenes
                         </Link>
-                        <Link to="/Model-Creation" className={`text-sm font-barlow rounded-md px-4 py-2 transition-colors ${
-                            isActive('/Model-Creation') ? 'text-white font-bold bg-blue/20' : 'text-light-white hover:bg-blue hover:font-bold'
-                        }`}>
-                            Help
-                        </Link>
                     </div>
 
                     <div className="flex items-center gap-3 md:border-l md:border-white/20 md:pl-2">
