@@ -3,7 +3,7 @@ import React from 'react';
 const PrivacyPolicy: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50 text-gray-800 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto bg-white p-8 shadow-sm rounded-xl">
+      <div className="max-w-3xl mx-auto bg-white p-8 shadow-sm rounded-xl text-left">
         <h1 className="text-3xl font-bold text-gray-900 mb-6">Privacy Policy for AR Eyes</h1>
         <p className="text-sm text-gray-500 mb-8">Effective Date: October 23, 2026</p>
 
@@ -52,7 +52,7 @@ const PrivacyPolicy: React.FC = () => {
             <br />
             <strong>Ivan Lai Yao En</strong>
             <br />
-            Email: [Insert Support Email]
+            Email: ivanlai2005@gmail.com
           </p>
         </section>
       </div>
