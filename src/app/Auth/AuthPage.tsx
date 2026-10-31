@@ -5,6 +5,20 @@ import { ArrowLeftIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "./AuthContext";
 import { pathFromState } from "./AuthRedirect";
 
+interface PasswordRule {
+  id: string;
+  label: string;
+  test: (password: string) => boolean;
+}
+
+const passwordRules: PasswordRule[] = [
+  { id: 'length', label: 'At least 8 characters', test: (val) => val.length >= 8 },
+  { id: 'uppercase', label: 'Includes an uppercase letter', test: (val) => /[A-Z]/.test(val) },
+  { id: 'lowercase', label: 'Includes a lowercase letter', test: (val) => /[a-z]/.test(val) },
+  { id: 'number', label: 'Includes a number', test: (val) => /\d/.test(val) },
+  { id: 'special', label: 'Includes a special character (!@#$%^&*)', test: (val) => /[!@#$%^&*(),.?":{}|<>]/.test(val) },
+];
+
 export default function AuthenticationPage () {
     const navigate = useNavigate();
     const location = useLocation();
@@ -21,12 +35,16 @@ export default function AuthenticationPage () {
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState<boolean>(false);
     const [confirmPassword, setConfirmPassword] = useState("");
+    const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
     const [fullName, setFullName] = useState("");
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [message, setMessage] = useState<string | null>(null);
+
+    const isAllPassed = passwordRules.every((rule) => rule.test(password));
 
     const handleAuth = async (e: SyntheticEvent) => {
         e.preventDefault();
@@ -231,28 +249,66 @@ export default function AuthenticationPage () {
                             />
 
                             <div className="text-left justify-start text-text text-[0.65rem] font-light font-dm">Password</div>
-                            <input 
-                                type="password" 
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                                minLength={6}
-                                className="w-full h-8 p-2 text-black bg-white rounded-lg text-xs border-[0.50px] border-slate-500 mb-4"
-                                placeholder="••••••••"
-                            />
-                            
-                            {!isLogin && !isMagicLogin && (
-                                <>
-                                <div className="text-left justify-start text-text text-[0.65rem] font-light font-dm">Confirm Password</div>
+                            <div className="relative">
                                 <input 
                                     type="password" 
-                                    value={confirmPassword}
-                                    onChange={(e) => setConfirmPassword(e.target.value)}
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
                                     required
                                     minLength={6}
                                     className="w-full h-8 p-2 text-black bg-white rounded-lg text-xs border-[0.50px] border-slate-500 mb-4"
                                     placeholder="••••••••"
                                 />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 hover:text-gray-700"
+                                >
+                                    {showPassword ? 'Hide' : 'Show'}
+                                </button>
+                            </div>
+                            
+                            {!isLogin && !isMagicLogin && (
+                                <>
+                                <div className="text-left justify-start text-text text-[0.65rem] font-light font-dm">Confirm Password</div>
+                                <div className="relative">
+                                    <input 
+                                        type="password" 
+                                        value={confirmPassword}
+                                        onChange={(e) => setConfirmPassword(e.target.value)}
+                                        required
+                                        minLength={6}
+                                        className="w-full h-8 p-2 text-black bg-white rounded-lg text-xs border-[0.50px] border-slate-500 mb-4"
+                                        placeholder="••••••••"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 hover:text-gray-700"
+                                    >
+                                        {showConfirmPassword ? 'Hide' : 'Show'}
+                                    </button>
+                                </div>
+
+                                <div className="space-y-1 text-sm">
+                                    <p className="font-semibold text-gray-700">Password Requirements:</p>
+                                    <ul className="space-y-1">
+                                    {passwordRules.map((rule) => {
+                                        const passed = rule.test(password);
+                                        return (
+                                        <li
+                                            key={rule.id}
+                                            className={`flex items-center gap-2 ${
+                                            passed ? 'text-green-600' : 'text-gray-500'
+                                            }`}
+                                        >
+                                            <span>{passed ? '✓' : '•'}</span>
+                                            <span>{rule.label}</span>
+                                        </li>
+                                        );
+                                    })}
+                                    </ul>
+                                </div>
                                 </>
                             )}
                             </>
@@ -262,7 +318,7 @@ export default function AuthenticationPage () {
                             <div className="flex flex-col gap-3 md:mt-6">
                                 <button 
                                     type="submit" 
-                                    disabled={loading}
+                                    disabled={!isAllPassed}
                                     className="w-full h-10 bg-violet-200 rounded-lg text-sm text-dark-blue shadow-md hover:bg-violet-300 transition-colors"
                                 >
                                     {loading ? "Processing..." : (isLogin ? "Sign In" : "Sign Up")}
