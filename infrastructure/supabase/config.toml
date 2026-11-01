@@ -251,6 +251,11 @@ sender_name = "AR-EYES"
 # subject = "You have been invited"
 # content_path = "./supabase/templates/invite.html"
 
+[auth.email.template.magic_link]
+subject = "Sign In with Magic Link!"
+# Path to your custom HTML template relative to the supabase directory
+content_path = "./supabase/templates/magicLink.html" 
+
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]
 # enabled = true

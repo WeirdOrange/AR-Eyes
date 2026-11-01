@@ -149,8 +149,10 @@ export class ModelSceneManager {
         // Camera
         this.camera = new ArcRotateCamera("camera", -Math.PI / 2, Math.PI / 2.5, 10, Vector3.Zero(), this.scene);
         this.camera.attachControl(canvas, true);
-        this.camera.wheelPrecision = 50
+        this.camera.wheelPrecision = 30
         this.camera.speed = 50
+        this.camera.lowerRadiusLimit = 0;
+        this.camera.upperRadiusLimit = null;
         
         // Lighting
         const light = new HemisphericLight("light1", new Vector3(0, 1.5, 0), this.scene);
