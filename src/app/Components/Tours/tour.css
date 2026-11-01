@@ -158,3 +158,10 @@
   font-weight: 800;
   font-size: 13px;
 }
+
+.tour-media img { 
+  display: block; 
+  width: 100%; 
+  height: 100%; 
+  object-fit: contain; 
+}
