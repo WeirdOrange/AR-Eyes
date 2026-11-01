@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import ProfileDropdown from './ProfileDropdown';
 import { FiMenu, FiX } from 'react-icons/fi';
+import { startTour } from './Tours/Tours';
 
 export default function NavigationBar() {
     const location = useLocation();
@@ -12,6 +13,10 @@ export default function NavigationBar() {
 
     // Helper to close the mobile menu when a link is clicked
     const handleLinkClick = () => setIsMobileMenuOpen(false);
+
+    const openHelper = () => {
+        startTour("onboarding");
+    }
 
     return (
         <nav className="w-full bg-moody-blue z-50 relative">
@@ -42,6 +47,12 @@ export default function NavigationBar() {
                         }`}>
                             Scenes
                         </Link>
+                        <button 
+                            onClick={openHelper}
+                            className={`text-sm font-barlow rounded-md px-4 py-2 transition-colors text-white font-bold bg-blue/20' `}
+                        >
+                            Help
+                        </button>
                     </div>
 
                     <div className="flex items-center gap-3 md:border-l md:border-white/20 md:pl-2">
