@@ -1,6 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import NavigationBar from "../Components/NavigationBar.tsx";
 import LibraryContainers from "../Components/LibraryContainers.tsx";
 import Footer from "../Components/Footer.tsx";
+import Pagination from "../Components/Pagination.tsx";
 
 import tempImage from '../assets/TempImages/tempImage.png'
 import { useState, useEffect } from "react";
@@ -8,6 +10,8 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase.ts";
 import { FiTrash2 } from "react-icons/fi";
 import { startTour } from "../Components/Tours/Tours.ts";
+
+const PAGE_SIZE = 20;
 
 export default function SceneLibraryPage() {
     const navigate = useNavigate();
@@ -18,7 +22,23 @@ export default function SceneLibraryPage() {
     const [scenes, setScenes] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
 
-    const handleDeleteScene = async (e: MouseEvent, scene: any) => {
+    const [page, setPage] = useState(1);            // 1-indexed
+    const [totalCount, setTotalCount] = useState(0);
+    const [reloadToken, setReloadToken] = useState(0); // bump to force a refetch
+    const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+
+    const handlePageChange = (newPage: number) => {
+        setPage(newPage);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const handleViewModeChange = (mode: 'personal' | 'explore') => {
+        if (mode === viewMode) return;
+        setViewMode(mode);
+        setPage(1);
+    };
+
+    const handleDeleteScene = async (e: React.MouseEvent, scene: any) => {
         e.stopPropagation();
 
         if (!window.confirm(`Are you sure you want to delete "${scene.name || 'Untitled Scene'}"? This cannot be undone.`)) {
@@ -40,7 +60,7 @@ export default function SceneLibraryPage() {
             ].filter(Boolean);
 
             if (keysToDelete.length > 0) {
-                const r2Res = await fetch('api/deleteR2Files', {
+                const r2Res = await fetch('/api/deleteR2Files', {
                     method: 'DELETE',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({keys: keysToDelete})
@@ -58,7 +78,8 @@ export default function SceneLibraryPage() {
                                                 .eq('id', scene.id);
             if (dbError) throw dbError;
 
-            setScenes(prev => prev.filter(s => s.id !== scene.id));
+            // Refetch so the current page refills to 20 items
+            setReloadToken(t => t + 1);
             console.log("Scene deleted successfully.");
         } catch (error) {
             console.error("Error deleting scene: ", error);
@@ -98,14 +119,21 @@ export default function SceneLibraryPage() {
 
     useEffect(() => {
         if (isLoadingAuth) return;
+
+        let ignore = false;
         
         const fetchMyScenes = async () => {
             setLoading(true);
 
             try {
+                const from = (page - 1) * PAGE_SIZE;
+                const to = from + PAGE_SIZE - 1;
+
                 let query = supabase.from('scenes')
-                    .select('id, public_profiles(name), name, r2_thumbnail_path, modified_at')
-                    .order('modified_at', {ascending: false});
+                    .select('id, public_profiles(name), name, r2_thumbnail_path, modified_at', { count: 'exact' })
+                    .order('modified_at', {ascending: false})
+                    .order('id', {ascending: true})
+                    .range(from, to);
 
                 if (viewMode === 'personal' && userId) {
                     query = query.eq('user_id', userId);
@@ -113,21 +141,30 @@ export default function SceneLibraryPage() {
                     query = query.eq('visibility', 'public');
                 }
 
-                console.log("Scene Lib Query: ", query);
-                const {data, error} = await query;
-                console.log("Fetched Data: ", data);
+                const {data, error, count} = await query;
+                if (ignore) return;
 
-                if (error) throw error;
+                if (error) {
+                    if (error.code === 'PGRST103' && page > 1) {
+                        setPage(p => Math.max(1, p - 1));
+                        return;
+                    }
+                    throw error;
+                }
+
                 setScenes(data || []);
+                setTotalCount(count ?? 0);
             } catch (error) {
                 console.error("Error fetching scenes: ", error);
             } finally {
-                setLoading(false);
+                if (!ignore) setLoading(false);
             }
         };
 
         fetchMyScenes();
-    }, [viewMode, userId, isLoadingAuth])
+
+        return () => { ignore = true; };
+    }, [viewMode, userId, isLoadingAuth, page, reloadToken])
 
     if (isLoadingAuth) return null;
     
@@ -168,7 +205,7 @@ export default function SceneLibraryPage() {
                     <div data-tour="scene-tabs" className="flex items-center w-full gap-2 mb-4">
                         {userId ? (
                             <button 
-                                onClick={() => setViewMode('personal')}
+                                onClick={() => handleViewModeChange('personal')}
                                 className={`text-md p-4 pt-1 pb-1 font-barlow rounded-lg transition-colors ${
                                     viewMode === 'personal' 
                                     ? "bg-light-gray text-dark-black font-medium" 
@@ -190,7 +227,7 @@ export default function SceneLibraryPage() {
                             </button>
                         )}
                         <button 
-                            onClick={() => setViewMode('explore')}
+                            onClick={() => handleViewModeChange('explore')}
                             className={`text-md p-4 pt-1 pb-1 font-barlow rounded-lg transition-colors ${
                                 viewMode === 'explore' 
                                 ? "bg-light-gray text-dark-black font-medium" 
@@ -235,7 +272,7 @@ export default function SceneLibraryPage() {
                                 <LibraryContainers 
                                     name={scene.name || "Untitled Scene"} 
                                     last_modified={formatDateTime(scene.modified_at)}
-                                    avatar={scene.public_profiles.name}
+                                    avatar={scene.public_profiles?.name ?? "Unknown"}
                                     imageSrc={scene.r2_thumbnail_path || tempImage} 
                                     ref={null} 
                                 />
@@ -254,6 +291,13 @@ export default function SceneLibraryPage() {
                         ))}
                         
                     </div>
+
+                    <Pagination
+                        currentPage={page}
+                        totalPages={totalPages}
+                        onPageChange={handlePageChange}
+                        disabled={loading}
+                    />
                 </div>
             </div>
 
