@@ -20,6 +20,7 @@ export type TourId =
 export type TourStep = DriveStep & { notice?: string; clip?: false | string };
 
 const CLIP_ROOT = "/tour-clips";
+const CLIP_EXT = "png";
 /** Set to false to hide the video area entirely on cards whose clip isn't recorded yet. */
 const SHOW_PLACEHOLDERS = true;
 
@@ -146,8 +147,6 @@ export function hasSeenTour(id: TourId): boolean {
 export function startTour(id: TourId, opts: { force?: boolean } = {}) {
   if (!opts.force && hasSeenTour(id)) return;
 
-  // Skip steps whose element isn't on screen, but remember each step's authored position
-  // so clip filenames stay stable (01.mp4 is always the first step in the list above).
   const authored = tours[id]
     .map((step, n) => ({ step, n }))
     .filter(({ step }) => !step.element || document.querySelector(step.element as string));
@@ -176,7 +175,7 @@ export function startTour(id: TourId, opts: { force?: boolean } = {}) {
       const i = state.activeIndex ?? 0;
       const { step, n } = authored[i];
       decoratePopover(popover, {
-        src: step.clip === false ? undefined : (step.clip ?? `${CLIP_ROOT}/${id}/${String(n + 1).padStart(2, "0")}.mp4`),
+        src: step.clip === false ? undefined : (step.clip ?? `${CLIP_ROOT}/${id}/${String(n + 1).padStart(2, "0")}.${CLIP_EXT}`),
         label: step.popover?.title ?? "Tour clip",
         placeholders: SHOW_PLACEHOLDERS,
         notice: step.notice,

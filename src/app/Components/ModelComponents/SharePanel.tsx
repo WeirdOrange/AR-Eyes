@@ -15,7 +15,7 @@ interface SharePanelProps {
 
 const OPTIONS: { value: Visibility; title: string; hint: string }[] = [
     { value: "private", title: "Only me", hint: "Nobody else can open this model, even with the link." },
-    { value: "public", title: "Anyone with the link", hint: "Also listed in Explore for the whole community." },
+    { value: "public", title: "Public", hint: "Anyone can view this model with the link." },
 ];
 
 export default function SharePanel({ modelId, modelName, visibility, isOwner, onVisibilityChange, onClose }: SharePanelProps) {

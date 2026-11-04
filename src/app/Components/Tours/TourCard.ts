@@ -3,13 +3,9 @@ import type { Config } from "driver.js";
 type PopoverDOM = Parameters<NonNullable<Config["onPopoverRender"]>>[0];
 
 export interface CardOptions {
-  /** Clip URL. Leave undefined for a card with no video area. */
   src?: string;
-  /** Aria label for the clip (the step title). */
   label: string;
-  /** If the clip is missing or fails to load: show a labelled placeholder (true) or drop the video area (false). */
   placeholders: boolean;
-  /** Optional highlighted callout shown under the description. */
   notice?: string;
   index: number;
   total: number;
@@ -23,10 +19,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   return node;
 }
 
-/**
- * driver.js builds its popover outside React/your framework, so the video card is plain DOM.
- * Runs on every step; the popover is rebuilt each time, which also discards the previous <video>.
- */
+const IMAGE = /\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i;
+
 export function decoratePopover(p: PopoverDOM, o: CardOptions): void {
   p.wrapper
     .querySelectorAll(":scope > .tour-media, :scope > .tour-segs, :scope > .tour-notice")
@@ -54,23 +48,32 @@ export function decoratePopover(p: PopoverDOM, o: CardOptions): void {
       ph.append(el("span", "tour-play", "▶"), el("span", "tour-path", o.src!.replace(/^\//, "")));
       media.replaceChildren(ph, segs);
     };
-
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const video = document.createElement("video");
-    video.muted = true;
-    video.setAttribute("muted", ""); // some browsers only honour the attribute for autoplay
-    video.loop = true;
-    video.playsInline = true;
-    video.preload = "auto";
-    video.autoplay = !reduceMotion;
-    video.controls = reduceMotion; // people who prefer reduced motion press play themselves
-    video.setAttribute("aria-label", o.label);
-    video.addEventListener("error", fallback, { once: true }); // 404 or undecodable file
-    video.src = o.src;
-
-    media.append(video, segs);
-    p.wrapper.prepend(media);
-    if (!reduceMotion) void video.play().catch(() => {});
+    
+    if (IMAGE.test(o.src)) {
+      const img = document.createElement("img");
+      img.alt = o.label;
+      img.decoding = "async";
+      img.addEventListener("error", fallback, { once: true });
+      img.src = o.src;
+      media.append(img, segs);
+      p.wrapper.prepend(media);
+    } else {
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const video = document.createElement("video");
+      video.muted = true;
+      video.setAttribute("muted", "");
+      video.loop = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.autoplay = !reduceMotion;
+      video.controls = reduceMotion;
+      video.setAttribute("aria-label", o.label);
+      video.addEventListener("error", fallback, { once: true });
+      video.src = o.src;
+      media.append(video, segs);
+      p.wrapper.prepend(media);
+      if (!reduceMotion) void video.play().catch(() => {});
+    }
   } else {
     soloSegs();
   }

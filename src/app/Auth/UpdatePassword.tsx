@@ -3,13 +3,30 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../../api/Supabase";
 import { useAuth } from "./AuthContext";
 
+interface PasswordRule {
+  id: string;
+  label: string;
+  test: (password: string) => boolean;
+}
+
+const passwordRules: PasswordRule[] = [
+  { id: 'length', label: 'At least 8 characters', test: (val) => val.length >= 8 },
+  { id: 'uppercase', label: 'Includes an uppercase letter', test: (val) => /[A-Z]/.test(val) },
+  { id: 'lowercase', label: 'Includes a lowercase letter', test: (val) => /[a-z]/.test(val) },
+  { id: 'number', label: 'Includes a number', test: (val) => /\d/.test(val) },
+  { id: 'special', label: 'Includes a special character (!@#$%^&*)', test: (val) => /[!@#$%^&*(),.?":{}|<>]/.test(val) },
+];
+
 export default function UpdatePassword() {
     const navigate = useNavigate();
     const {user, isLoading} = useAuth();
 
     const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState<boolean>(false);
+
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [submitted, setSubmitted] = useState(false);
 
    if (isLoading) {
         return <div className="flex justify-center items-center h-screen">Verifying link...</div>;
@@ -32,6 +49,7 @@ export default function UpdatePassword() {
         e.preventDefault();
         setLoading(true);
         setError(null);
+        setSubmitted(true);
 
         try {
             const {error} = await supabase.auth.updateUser({
@@ -55,15 +73,25 @@ export default function UpdatePassword() {
                 {error && <div className="mb-4 p-2 bg-red-100 text-red-600 rounded text-sm">{error}</div>}
                 
                 <form onSubmit={handleUpdatePassword}>
-                    <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        minLength={6}
-                        placeholder="Enter new password"
-                        className="w-full p-2 border border-gray-300 rounded mb-4"
-                    />
+                    <div className="relative mb-4">
+                        <input 
+                            type={showPassword ? 'text' : 'password'}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            minLength={6}
+                            className="w-full h-8 p-2 text-black bg-white rounded-lg text-xs border-[0.50px] border-slate-500"
+                            placeholder="••••••••"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 hover:text-gray-700"
+                        >
+                            {showPassword ? 'Hide' : 'Show'}
+                        </button>
+                    </div>
+                    
                     <button
                         type="submit"
                         disabled={loading}

@@ -12,13 +12,8 @@ import ModelCreationPage from "./app/(frontend)/ModelCreation.tsx";
 import ConnectCameraPage from "./app/(frontend)/ConnectCamera.tsx";
 import InputGallery from "./app/(frontend)/inputGallery.tsx";
 
-import BabylonARScene from "./app/Components/WebXRComponents/BBLTestARScene.tsx";
-import FloorPlanEditor from "./app/(frontend)/Connectiontest.tsx"
-import PointCloudUploader from "./app/(frontend)/PointCloudReference.tsx"
-import TestComponent from "./app/(frontend)/testComponents.tsx"
 import ModelViewer from "./app/(frontend)/ModelViewer.tsx";
 import AuthPage from "./app/Auth/AuthPage.tsx";
-import { AuthenticationPage } from "./app/(frontend)/test.tsx";
 import UpdatePassword from "./app/Auth/UpdatePassword.tsx";
 import AccountSettingsPage from "./app/(frontend)/SettingsPage.tsx";
 import Onboarding from "./app/(frontend)/Onboarding.tsx";

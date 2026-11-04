@@ -2,6 +2,7 @@
 import NavigationBar from "../Components/NavigationBar.tsx";
 import LibraryContainers from "../Components/LibraryContainers.tsx";
 import Footer from "../Components/Footer.tsx";
+import Pagination from "../Components/Pagination.tsx";
 
 import tempImage from '../assets/TempImages/temp2.png'
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +12,8 @@ import { FiTrash2 } from "react-icons/fi";
 import { supabase } from "../../api/Supabase.ts";
 import { startTour } from "../Components/Tours/Tours.ts";
 import { uploadModelAssets } from "../Components/UploadModelAssets.ts";
+
+const PAGE_SIZE = 20;
 
 export default function ModelLibraryPage() {
     const navigate = useNavigate();
@@ -22,17 +25,35 @@ export default function ModelLibraryPage() {
     const [models, setModels] = useState<any[]>([]);
     const [isLoadingData, setIsLoadingData] = useState(true);
 
+    const [page, setPage] = useState(1);            // 1-indexed
+    const [totalCount, setTotalCount] = useState(0);
+    const [reloadToken, setReloadToken] = useState(0); // bump to force a refetch
+    const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+
+    const tourStarted = useRef(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [uploadProgress, setUploadProgress] = useState<number | null>(null);
     const [uploadError, setUploadError] = useState<string | null>(null);
 
+    const handlePageChange = (newPage: number) => {
+        setPage(newPage);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const handleViewModeChange = (mode: 'personal' | 'explore') => {
+        if (mode === viewMode) return;
+        setViewMode(mode);
+        setPage(1);
+    };
+
     const uploadModel = async (file: File) => {
         setUploadError(null);
         setUploadProgress(0);
         try {
-            const row = await uploadModelAssets(file, { onProgress: setUploadProgress });
-            setModels(prev => [row, ...prev]);
+            await uploadModelAssets(file, { onProgress: setUploadProgress });
+            setPage(1);
+            setReloadToken(t => t + 1);
         } catch (error) {
             console.error("Model upload failed:", error);
             setUploadError(error instanceof Error ? error.message : "Upload failed.");
@@ -92,7 +113,8 @@ export default function ModelLibraryPage() {
                                                 .eq('id', model.id);
             if (dbError) throw dbError;
 
-            setModels(prev => prev.filter(m => m.id !== model.id));
+            // Refetch so the current page refills to 20 items
+            setReloadToken(t => t + 1);
 
         } catch (error) {
             console.error("Error deleting model: ", error);
@@ -148,9 +170,21 @@ export default function ModelLibraryPage() {
     useEffect(() => {
         if (isLoadingAuth) return;
 
+        let ignore = false; // drops stale responses if page/viewMode changes mid-request
+
         const fetchModels = async () => {
+            setIsLoadingData(true);
+
             try {
-                let query = supabase.from('models').select('*, public_profiles(name)').order('modified_at', {ascending: false});
+                const from = (page - 1) * PAGE_SIZE;
+                const to = from + PAGE_SIZE - 1;
+
+                let query = supabase
+                    .from('models')
+                    .select('*, public_profiles(name)', { count: 'exact' })
+                    .order('modified_at', {ascending: false})
+                    .order('id', {ascending: true}) // tie-breaker keeps page boundaries stable
+                    .range(from, to);
 
                 if (viewMode === 'personal' && userId) {
                     query = query.eq('user_id', userId);
@@ -158,24 +192,40 @@ export default function ModelLibraryPage() {
                     query = query.eq('visibility', 'public');
                 }
 
-                const {data, error} = await query;
+                const {data, error, count} = await query;
+                if (ignore) return;
 
-                if (error) throw error;
+                if (error) {
+                    // Page is past the end (e.g. last item on the last page was deleted)
+                    if (error.code === 'PGRST103' && page > 1) {
+                        setPage(p => Math.max(1, p - 1));
+                        return;
+                    }
+                    throw error;
+                }
+
                 setModels(data || []);
-
-                const timer = window.setTimeout(() => startTour("model-library"), 600);
-                return () => {
-                    window.clearTimeout(timer);
-                };
+                setTotalCount(count ?? 0);
             } catch (error) {
                 console.error("Error fetching models:", error);
             } finally {
-                setIsLoadingData(false);
+                if (!ignore) setIsLoadingData(false);
             }
         }
 
         fetchModels();
-    }, [viewMode, userId, isLoadingAuth]);
+
+        return () => { ignore = true; };
+    }, [viewMode, userId, isLoadingAuth, page, reloadToken]);
+
+    // Start the tour once, after the first load - not on every page change
+    useEffect(() => {
+        if (isLoadingAuth || isLoadingData || tourStarted.current) return;
+        tourStarted.current = true;
+
+        const timer = window.setTimeout(() => startTour("model-library"), 600);
+        return () => window.clearTimeout(timer);
+    }, [isLoadingAuth, isLoadingData]);
 
     return (
         <>
@@ -196,7 +246,7 @@ export default function ModelLibraryPage() {
                     <div data-tour="model-tabs" className="flex items-center w-full gap-2 mb-4">
                         {userId ? (
                             <button 
-                                onClick={() => setViewMode('personal')}
+                                onClick={() => handleViewModeChange('personal')}
                                 className={`text-md p-4 pt-1 pb-1 font-barlow rounded-lg transition-colors ${
                                     viewMode === 'personal' 
                                     ? "bg-light-gray text-dark-black font-medium" 
@@ -218,7 +268,7 @@ export default function ModelLibraryPage() {
                             </button>
                         )}
                         <button 
-                            onClick={() => setViewMode('explore')}
+                            onClick={() => handleViewModeChange('explore')}
                             className={`text-md p-4 pt-1 pb-1 font-barlow rounded-lg transition-colors ${
                                 viewMode === 'explore' 
                                 ? "bg-light-gray text-dark-black font-medium hover:bg-gray-400" 
@@ -294,30 +344,14 @@ export default function ModelLibraryPage() {
                                 No public models available to explore.
                             </div>
                         )}
-
-                        {/* {models.length > 0 && (
-                            (models.map((model) => {
-                                const fullUrl = `${r2_Bucket_Url}/${model.key}`;
-                                const modelName = model.key.split(/_(.+)/);
-                                
-                                return (
-                                    <button 
-                                    key={model.key}
-                                    onClick={() => handleLoadModelViewer(fullUrl, modelName)}
-                                    className="mb-2 h-12 w-full bg-blue-500 text-white text-xs pl-2 pr-2 border rounded-lg"
-                                    >
-                                    {modelName}
-                                    </button>
-                                );
-                            }))
-                        )} */}
-
-                        {/* {tempData.map((item, index) => (
-                            <LibraryContainers key={index} name={item.name} imageSrc={item.imageSrc} ref={null} />
-                        ))} */}
-                        
-                        
                     </div>
+
+                    <Pagination
+                        currentPage={page}
+                        totalPages={totalPages}
+                        onPageChange={handlePageChange}
+                        disabled={isLoadingData}
+                    />
                 </div>
             </div>
 
