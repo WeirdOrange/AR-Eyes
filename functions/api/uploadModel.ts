@@ -44,6 +44,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         const fileName = new URL(request.url).searchParams.get("fileName") || "unnamed_model.glb";
         const safeName = fileName.replace(/[^a-zA-Z0-9.-]/g, "_");
         const ext = safeName.split(".").pop()?.toLowerCase() ?? "";
+        if (safeName.length > 100) return json({ success: false, error: "File name too long" }, 400);
         const contentType = CONTENT_TYPES[ext];
         if (!contentType) return json({ success: false, error: `Unsupported file type: .${ext}` }, 400);
 

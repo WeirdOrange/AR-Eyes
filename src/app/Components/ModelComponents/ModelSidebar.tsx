@@ -27,7 +27,7 @@ export const ModelSidebar = () => {
     >
       <div className={`flex w-full h-full aspect-square rounded-md  justify-content-center items-center`}>
           <img src={logo} alt="" className="w-[80%] h-full object-fit" onClick={() => window.location.href = "/Model-Library"}/>
-          <RiArrowDropDownLine className="w-[20%] text-black" />
+          {/* <RiArrowDropDownLine className="w-[20%] text-black" /> */}
       </div>
     </motion.nav>
     
