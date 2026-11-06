@@ -267,9 +267,10 @@ export function useReconstruction({ datasetImages, name, description, visibility
             }
 
             const saved = await response.json();
+            console.log("Model saved successfully:", saved);
 
             navigate(saved.id ? `/model-viewer/${saved.id}` : "/model-viewer", {
-                state: { id: saved.id, modelUrl: saved.modelUrl, pointCloudUrl: saved?.plyUrl, fresh: true },
+                state: { id: saved.data.id, modelUrl: saved.modelUrl, pointCloudUrl: saved?.plyUrl, fresh: false },
             });
         } catch (error) {
             console.error("Save error:", error);

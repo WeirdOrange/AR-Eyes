@@ -202,6 +202,7 @@ app.post('/save-model', async (req: Request<{}, {}, SaveModelRequest>, res: Resp
 
         return res.json({
             success: true,
+            data,
             plyUrl,
             modelUrl,
             screenshotUrl,
