@@ -17,11 +17,11 @@ export default function Footer() {
                     End-to-end photogrammetry pipeline for professional AR and 3D scene creation. Explore the future of immersive experiences.
                 </p>
                 <div className="flex flex-row gap-5 mt-6">
-                    <AiOutlineYoutube className="text-text hover:text-white cursor-pointer transition-colors text-xl" />
-                    <FaInstagram className="text-text hover:text-white cursor-pointer transition-colors text-xl" />
-                    <FaXTwitter className="text-text hover:text-white cursor-pointer transition-colors text-xl" />
-                    <FaLinkedin className="text-text hover:text-white cursor-pointer transition-colors text-xl" />
-                    <BiLogoGmail className="text-text hover:text-white cursor-pointer transition-colors text-xl" />
+                    <Link to="/https://www.linkedin.com/in/ivan-lai-52175826b/" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1"><AiOutlineYoutube className="text-text hover:text-white cursor-pointer transition-colors text-xl" /></Link>
+                    <Link to="/https://www.linkedin.com/in/ivan-lai-52175826b/" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1"><FaInstagram className="text-text hover:text-white cursor-pointer transition-colors text-xl" /></Link>
+                    <Link to="/https://www.linkedin.com/in/ivan-lai-52175826b/" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1"><FaXTwitter className="text-text hover:text-white cursor-pointer transition-colors text-xl" /></Link>
+                    <Link to="/https://www.linkedin.com/in/ivan-lai-52175826b/" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1"><FaLinkedin className="text-text hover:text-white cursor-pointer transition-colors text-xl" /></Link>
+                    <Link to="/https://www.linkedin.com/in/ivan-lai-52175826b/" className="text-text text-sm font-barlow mt-3 hover:text-white cursor-pointer transition-colors block w-full py-1"><BiLogoGmail className="text-text hover:text-white cursor-pointer transition-colors text-xl" /></Link>
                 </div>
             </div>
 
