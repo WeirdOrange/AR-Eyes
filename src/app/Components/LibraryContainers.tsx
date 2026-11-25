@@ -24,8 +24,8 @@ export default function LibraryContainers({ name, last_modified, avatar, imageSr
             <div className="w-full h-full relative bg-titan-white">
                 <img src={imageSrc} alt={name} className='w-full h-full object-cover'/>
             </div>
-            <div className="absolute bottom-0 left-0 w-full h-[30%] bg-moody-blue-partial-transparent-bg px-4 flex flex-col justify-center">
-                <h3 className="text-titan-white text-sm font-semibold">{name}</h3>
+            <div className="absolute bottom-0 left-0 w-full h-[30%] bg-container-partial-transparent-bg px-4 flex flex-col justify-center">
+                <h3 className="text-titan-white text-sm font-semibold truncate">{name}</h3>
                 
                 <p className="text-gray-400 text-[10px] mt-0.5">Last Modified: {last_modified}</p>
                 
