@@ -113,13 +113,6 @@ export const getAdvancedCameraConstraints = (
             }
             break;
 
-        // case 'ar':
-        //     if (hasFocusMode) {
-        //         advanced.focusMode = "ar";
-        //         advanced.focusDistance = 0.5;
-        //     }
-        //     break;
-        
         case 'normal':
         default:
             if (capabilities.focusMode?.includes("continuous")) {
