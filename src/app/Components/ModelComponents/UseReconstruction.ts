@@ -270,7 +270,7 @@ export function useReconstruction({ datasetImages, name, description, visibility
             console.log("Model saved successfully:", saved);
 
             // navigate(saved.id ? `/model-viewer/${saved.id}` : "/model-viewer", {
-            //     state: { id: saved.data.id, modelUrl: saved.modelUrl, pointCloudUrl: saved?.plyUrl, fresh: false },
+            //     state: { id: saved.id, modelUrl: saved.modelUrl, pointCloudUrl: saved?.plyUrl, fresh: false },
             // });
             navigate('model-library')
         } catch (error) {
