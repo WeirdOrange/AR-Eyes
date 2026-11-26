@@ -137,7 +137,6 @@ export default function ModelLibraryPage() {
 
                                         <div className="w-full text-center mb-2 mt-2">
                                             <h1 className="text-3xl font-bold text-gray-800 mb-1">Image Upload</h1>
-                                            <p className="text-gray-600">Testing Image Upload Component.</p>
                                         </div>
 
                                         <DragNDropBox 

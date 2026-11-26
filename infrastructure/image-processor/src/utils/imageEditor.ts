@@ -90,7 +90,6 @@ export async function processImage (buffer: Buffer, filename: string, edits: ODM
         const cv = await getCV();
 
         const mat = new cv.Mat(
-            jimpImage.bitmap.height,
             jimpImage.bitmap.width,
             cv.CV_8UC4,
         )

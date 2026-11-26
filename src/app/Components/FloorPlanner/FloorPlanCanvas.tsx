@@ -19,8 +19,8 @@ import { DEFAULT_WALL_COLOR, type WallType } from "./WallBuilder";
 import { ColorField } from "../WebXRComponents/ObjectProperty/ColorField";
 import { planSignature, useFloorPlanStore } from "./FloorPlanStore";
 
-const CLICK_DRAG_PX = 4;     // movement beyond this turns a click into a drag
-const SNAP_CORNER_PX = 12;  // snap radius is now in pixels, so it feels the same at every zoom
+const CLICK_DRAG_PX = 4;
+const SNAP_CORNER_PX = 12;
 const HIT_WALL_PX = 15;
 
 interface View { zoom: number; cx: number; cy: number } // cx, cy = plan point (metres) at the middle of the canvas

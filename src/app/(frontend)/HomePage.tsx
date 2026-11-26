@@ -11,6 +11,7 @@ import sceneImage from '../assets/TempImages/SceneBuilder.png'
 import tempVideo from '../assets/TempImages/videoPlaceholder.mp4'
 import ProfileDropdown from "../Components/ProfileDropdown";
 import HeroSlider from "../Components/HeroSlider";
+import { startTour } from "../Components/Tours/Tours";
 
 export default function Home() {
     const { scrollY } = useScroll()
@@ -46,6 +47,10 @@ export default function Home() {
     const isActive = (path: string) => location.pathname === path;
     const handleLinkClick = () => setIsMobileMenuOpen(false);
 
+    const openHelper = () => {
+        startTour("onboarding", { force:true });
+    }
+    
     return (
         <div className="h-auto overflow-x-hidden bg-light-white">
             <motion.header
@@ -75,6 +80,13 @@ export default function Home() {
                         <Link to="/Scene-Library" className={`text-sm text-light-white font-barlow rounded-md py-2 px-4 transition-colors ${isActive('/Scene-Library') ? 'font-bold bg-white/20' : 'hover:bg-blue hover:font-bold'}`}>
                             Scenes
                         </Link>
+                        
+                        <button 
+                            onClick={openHelper}
+                            className={`text-sm font-barlow rounded-md px-4 py-2 transition-colors text-light-white hover:bg-blue hover:font-bold `}
+                        >
+                            Help
+                        </button>
                     </div>
 
                     {/* Profile & Mobile Toggle */}
@@ -235,7 +247,7 @@ export default function Home() {
                     </div>
                 </section>
                 
-                <div className="relative z-30 w-full max-w-4xl mx-auto px-6 mt-8 md:-mt-20 mb-12">
+                {/* <div className="relative z-30 w-full max-w-4xl mx-auto px-6 mt-8 md:-mt-20 mb-12">
                     <div className="bg-red-50 border-l-4 border-red-600 p-6 rounded-r-lg shadow-md text-left">
                         <h3 className="text-red-800 font-bold text-lg mb-2 font-barlow">Acceptable Use & Compliance Policy</h3>
                         <p className="text-red-900 text-sm mb-3 font-barlow leading-relaxed">
@@ -245,7 +257,7 @@ export default function Home() {
                             <strong>Google API Usage:</strong> AR Eyes uses Google APIs strictly for secure user authentication (OAuth). We do not use Google APIs for image processing, generative AI, or 3D reconstruction.
                         </p>
                     </div>
-                </div>
+                </div> */}
 
             </div>
             <Footer />

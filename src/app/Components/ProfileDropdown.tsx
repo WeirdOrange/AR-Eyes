@@ -66,7 +66,7 @@ export default function ProfileDropdown () {
         return (
             <button 
                 onClick={() => navigate("/auth")}
-                className="bg-light-gray text-dark-gray w-full px-8 py-1 font-mono font-bold text-[0.65rem] rounded-full shadow-xs justify-items-right hover:bg-dark-purple"
+                className="bg-light-gray text-dark-gray w-full px-8 py-1 font-mono font-bold text-[0.65rem] rounded-full shadow-xs justify-items-right hover:bg-trendy-blue hover:text-light-white transition"
             >
                 Sign In
             </button>
